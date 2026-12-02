@@ -34,6 +34,9 @@ public partial class Prologue : ChapterBase
     private ulong lastActivityMsec;
     private const ulong IdleHintDelayMsec = 12000; // 12 秒没动静就给个微光提示
 
+    // 开场钩子：intro_a 说到"循环到了副歌——"就停住，等玩家亲手点桌上的耳机再把歌听完
+    private bool introHookPending;
+
     public override void _Ready()
     {
         base._Ready(); // 基类负责找节点、绑定返回按钮、存档
@@ -107,6 +110,17 @@ public partial class Prologue : ChapterBase
         if (!hotspotsRoot.Visible || foundItems.Count >= 3)
             return;
 
+        // 开场钩子期间只给耳机呼吸，别把还没解锁的电脑和窗户也点亮
+        if (introHookPending)
+        {
+            if (Time.GetTicksMsec() - lastActivityMsec >= IdleHintDelayMsec)
+            {
+                lastActivityMsec = Time.GetTicksMsec();
+                HotspotGlow.Pulse(glows["earphones"], 0f);
+            }
+            return;
+        }
+
         if (Time.GetTicksMsec() - lastActivityMsec < IdleHintDelayMsec)
             return;
 
@@ -145,8 +159,33 @@ public partial class Prologue : ChapterBase
             titleLabel.Visible = false;
             subtitleLabel.Visible = false;
 
-            DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
+            DialogueManager.Instance.PlaySequence(ChapterId, "intro_a", OnIntroHookReady);
         }));
+    }
+
+    /// <summary>
+    /// 开场钩子：歌刚循环到副歌，先让玩家自己点一下桌上的耳机——
+    /// 开头三十秒就有一次亲手操作，而不是连点十二下对白。
+    /// </summary>
+    private void OnIntroHookReady()
+    {
+        introHookPending = true;
+        hotspotsRoot.Visible = true;
+        hintLabel.Visible = true;
+        hintLabel.Text = "点一下桌上的耳机，把副歌听完。";
+        GetNode<Button>("Hotspots/ComputerBtn").Disabled = true;
+        GetNode<Button>("Hotspots/WindowBtn").Disabled = true;
+        lastActivityMsec = Time.GetTicksMsec();
+    }
+
+    private void PlayIntroRest()
+    {
+        introHookPending = false;
+        GetNode<Button>("Hotspots/ComputerBtn").Disabled = false;
+        GetNode<Button>("Hotspots/WindowBtn").Disabled = false;
+        hotspotsRoot.Visible = false;
+        hintLabel.Visible = false;
+        DialogueManager.Instance.PlaySequence(ChapterId, "intro_b", OnIntroFinished);
     }
 
     /// <summary>
@@ -180,6 +219,13 @@ public partial class Prologue : ChapterBase
     /// </summary>
     private void OnHotspotPressed(string itemId, string buttonPath)
     {
+        // 开场钩子优先：这一下是"戴上耳机听完副歌"，不算探索计数
+        if (introHookPending && itemId == "earphones")
+        {
+            PlayIntroRest();
+            return;
+        }
+
         var dm = DialogueManager.Instance;
         if (dm == null || dm.IsBusy || dm.IsUiSuppressed)
             return; // 对话进行中 / 手机背包电脑开着一个 → 忽略

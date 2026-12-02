@@ -53,7 +53,7 @@ public partial class Ch07 : ChapterBase
 
     protected override void OnChapterReady()
     {
-        GD.Print("第七章：碧蓝蓝天 —— 被朋友捞出来的那个傍晚");
+        GD.Print("第七章：来了就行 —— 被朋友捞出来的那个傍晚");
 
         AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 1.5f);
 
@@ -81,10 +81,10 @@ public partial class Ch07 : ChapterBase
         glows["rain"] = HotspotGlow.Attach(rainBtn);
 
         // 热点按美术图比例登记。实验室是第一人称书桌，兰亭是雨窗边的一桌。
-        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.44f, 0.73f, 0.13f, 0.12f)); // 记录本上的手机
-        ArtAnchor.TrackFraction(menuBtn, new Rect2(0.04f, 0.64f, 0.12f, 0.24f)); // 左下空白菜单
-        ArtAnchor.TrackFraction(friendsBtn, new Rect2(0.08f, 0.16f, 0.88f, 0.46f)); // 陆洵、金艮、俊杰、三金
-        ArtAnchor.TrackFraction(rainBtn, new Rect2(0.00f, 0.12f, 0.40f, 0.26f)); // 左侧雨窗
+        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.51f, 0.65f, 0.07f, 0.08f)); // 小圆桌上的手机
+        ArtAnchor.TrackFraction(menuBtn, new Rect2(0.86f, 0.44f, 0.12f, 0.12f)); // 台球桌后面的餐厅
+        ArtAnchor.TrackFraction(friendsBtn, new Rect2(0.74f, 0.54f, 0.22f, 0.16f)); // 台球桌
+        ArtAnchor.TrackFraction(rainBtn, new Rect2(0.32f, 0.02f, 0.40f, 0.52f)); // 对着湖的雨窗
 
         // "点万物有回应"：实验室的和兰亭的各一套，跟着阶段开关
         flavorLab = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };

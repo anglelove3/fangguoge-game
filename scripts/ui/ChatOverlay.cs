@@ -77,7 +77,8 @@ public partial class ChatOverlay : Control
     private MailAppPage mailPage;       // QQ邮箱
     private AiChatPage aiPage;          // DeepSeek
     private NotesAppPage notesPage;     // 备忘录（第十六章新增）
-    private DemoAppPage demoPage;       // 抖音等七个演示 App 共用的页
+    private SearchAppPage searchPage;   // 百度（搜索历史做实）
+    private DemoAppPage demoPage;       // 抖音等演示 App 共用的页
     private Button homeChip;            // 底部横条左侧的"主屏"小钮
 
     // 聊天页节点
@@ -314,12 +315,13 @@ public partial class ChatOverlay : Control
         || (albumPage != null && albumPage.Visible)
         || (mailPage != null && mailPage.Visible)
         || (aiPage != null && aiPage.Visible)
+        || (searchPage != null && searchPage.Visible)
         || (demoPage != null && demoPage.Visible);
 
     /// <summary>让当前可见的 App 先消化 Esc（内部层级）；true = 已消化</summary>
     private bool TryAppGoBack()
     {
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, searchPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != null && app.Visible)
@@ -344,6 +346,7 @@ public partial class ChatOverlay : Control
         if (albumPage != null) albumPage.Visible = page == albumPage;
         if (mailPage != null) mailPage.Visible = page == mailPage;
         if (aiPage != null) aiPage.Visible = page == aiPage;
+        if (searchPage != null) searchPage.Visible = page == searchPage;
         if (demoPage != null) demoPage.Visible = page == demoPage;
 
         // 锁屏/桌面上没有"回主屏"这回事，其他页面都挂着"主屏"小钮
@@ -458,9 +461,10 @@ public partial class ChatOverlay : Control
         mailPage = new MailAppPage();
         aiPage = new AiChatPage();
         notesPage = new NotesAppPage();
+        searchPage = new SearchAppPage();
         demoPage = new DemoAppPage();
 
-        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, demoPage, qqPage };
+        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, demoPage, qqPage };
         foreach (var page in pages)
         {
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -474,7 +478,7 @@ public partial class ChatOverlay : Control
         desktopPage.AppLaunched += LaunchApp;
 
         // App 的返回键回桌面；小提示接进手机统一的 toast
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             app.BackRequested += ShowDesktop;
@@ -530,6 +534,10 @@ public partial class ChatOverlay : Control
             case "qq":
                 SetPage(qqPage);
                 qqPage.OnShown();
+                break;
+            case "baidu":
+                SetPage(searchPage);
+                searchPage.OnShown();
                 break;
             default:
                 demoPage.Open(def);
@@ -1890,7 +1898,9 @@ public partial class ChatOverlay : Control
     /// <summary>群聊气泡上方的发言人昵称（微信式蓝灰小字；跟随微信备注，F17）</summary>
     private static Control MakeSenderName(string name)
     {
-        var label = new Label { Text = WeChatData.ResolveSpeaker(name), MouseFilter = MouseFilterEnum.Ignore };
+        var member = WeChatData.FindByName(name);
+        string shown = member != null ? WeChatData.DisplayName(member) : name;
+        var label = new Label { Text = shown, MouseFilter = MouseFilterEnum.Ignore };
         label.AddThemeFontSizeOverride("font_size", 22);
         label.AddThemeColorOverride("font_color", new Color(0.42f, 0.48f, 0.62f));
         var margin = UiKit.WrapMargin(label, 12, 0, 0, 0);

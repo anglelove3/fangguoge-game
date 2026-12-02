@@ -21,12 +21,12 @@ public partial class ShatterPhoto : Control
     private readonly List<(Vector2 a, Vector2 b)> cracks = new();
     private readonly System.Random rng = new();
 
-    private const float Show = 2.2f;     // 静看
+    private const float Quiet = 2.2f;    // 静看
     private const float Crack = 0.75f;   // 裂纹扩散
     private const float Shatter = 2.2f;  // 碎片落尽
     private const float Black = 1.1f;    // 黑场
     private const float Line = 2.6f;     // 字幕
-    private static float Total => Show + Crack + Shatter + Black + Line;
+    private static float Total => Quiet + Crack + Shatter + Black + Line;
 
     private ColorRect dim;
     private Panel frame;
@@ -112,18 +112,19 @@ public partial class ShatterPhoto : Control
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         t += (float)delta;
         float dt = (float)delta;
 
         // 阶段一：压暗 + 静看
-        if (t < Show)
+        if (t < Quiet)
         {
             dim.Color = new Color(0f, 0f, 0f, Mathf.Clamp(t / 0.8f, 0f, 1f) * 0.82f);
         }
         // 阶段二：裂纹扩散（擦玻璃声）
-        else if (t < Show + Crack && !shardSpawned)
+        else if (t < Quiet + Crack && !shardSpawned)
         {
-            if (t - Show < dt * 1.5f)
+            if (t - Quiet < dt * 1.5f)
                 AudioManager.Instance?.PlaySfx(AudioManager.SfxScaleCreak, -10f, 0.06f, 1.6f);
             dim.Color = new Color(0f, 0f, 0f, 0.82f);
         }
@@ -152,7 +153,7 @@ public partial class ShatterPhoto : Control
         }
 
         // 黑场
-        float blackStart = Show + Crack + Shatter;
+        float blackStart = Quiet + Crack + Shatter;
         if (t >= blackStart && t < blackStart + Black)
         {
             dim.Color = new Color(0f, 0f, 0f, Mathf.Lerp(0.82f, 1f, (t - blackStart) / Black));
@@ -205,7 +206,7 @@ public partial class ShatterPhoto : Control
         // 碎片
         if (shardSpawned)
         {
-            float age = t - (Show + Crack);
+            float age = t - (Quiet + Crack);
             float alpha = Mathf.Clamp(1f - (age - 1.2f) / 1f, 0f, 1f);
             if (alpha <= 0.01f)
                 return;
@@ -220,7 +221,7 @@ public partial class ShatterPhoto : Control
         }
 
         // 裂纹（逐条出现）
-        float crackT = Mathf.Clamp((t - Show) / Crack, 0f, 1f);
+        float crackT = Mathf.Clamp((t - Quiet) / Crack, 0f, 1f);
         int shown = (int)(crackT * cracks.Count);
         for (int i = 0; i < shown && i < cracks.Count; i++)
         {

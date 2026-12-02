@@ -49,6 +49,28 @@ public partial class MainMenu : Control
             }
         }
 
+        // 自由挑战入口：约会章打过冷场保卫战之后，主菜单常驻一个可反复打开的挑战
+        // （菜单阶段先把存档读进来，解锁判定和成长加成才有账可查；继续游戏会再读一次，无碍）
+        if (GameManager.Instance.HasSaveFile())
+            GameManager.Instance.LoadGame();
+        if (GameManager.Instance.HasChoice("ch18_cold"))
+        {
+            var coldBtn = new Button
+            {
+                Text = "冷场保卫战 · 自由挑战",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            coldBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(coldBtn);
+            int anchor = continueButton != null ? continueButton.GetIndex() : 0;
+            vbox.MoveChild(coldBtn, anchor + 1);
+            coldBtn.Pressed += OnColdFreePressed;
+            WireButtonJuice(coldBtn);
+        }
+
         // 绑定按钮事件
         startButton.Pressed += OnStartGamePressed;
         settingsButton.Pressed += OnSettingsPressed;
@@ -257,9 +279,47 @@ public partial class MainMenu : Control
             return;
 
         // 第三轮反馈 9：点继续游戏 → 在已经玩过的章节里自己选（不用只从存档那一章续）
-        int current = GameManager.Instance.CurrentChapter;
-        int maxChapter = current >= 99 ? ChapterJump.LastChapter : Mathf.Clamp(current, 0, ChapterJump.LastChapter);
+        // 解锁上限看"最远玩到过哪章"，不是当前停在哪章——重玩早期章节不该把入口冲掉
+        int furthest = GameManager.Instance.FurthestChapter;
+        int maxChapter = furthest >= 99 ? 99 : furthest;
         ChapterJump.ShowPanel(this, maxChapter);
+    }
+
+    /// <summary>自由挑战：五波之后冷场返场，直到气氛见底；最佳评级与卡册、成长补差额都记账</summary>
+    private void OnColdFreePressed()
+    {
+        var cold = new ColdTable { Endless = true };
+        cold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(cold);
+        cold.Finished += result =>
+        {
+            if (GodotObject.IsInstanceValid(cold))
+                cold.QueueFree();
+            OnColdFreeFinished(result);
+        };
+    }
+
+    private void OnColdFreeFinished(ColdTable.Result result)
+    {
+        var gm = GameManager.Instance;
+
+        int prevBest = gm.GetChoice("cold_free_best");
+        if (prevBest < 0 || result.Grade < prevBest)
+            gm.RecordChoice("cold_free_best", result.Grade);
+        foreach (var cardId in result.CardsUsed)
+            gm.RecordChoice($"ch18_card_{cardId}", 1);
+
+        // 成长只按最佳评级补差额：反复挑战能练手、能补卡册，但不能刷成长
+        int want = NumericData.BattleAward(result.Grade);
+        int already = Math.Max(0, gm.GetChoice("cold_free_growth_awarded"));
+        if (want > already)
+        {
+            gm.AddGrowth(want - already);
+            gm.RecordChoice("cold_free_growth_awarded", want);
+        }
+
+        string gradeName = result.Grade switch { 0 => "S", 1 => "A", _ => "B" };
+        DialogueManager.Instance?.ShowMetaToast("自由挑战战报", $"评级 {gradeName} · 守住了 {result.Waves} 波");
     }
 
     /// <summary>

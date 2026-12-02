@@ -29,7 +29,7 @@ public static class WeChatData
     /// </summary>
     public static ContactsData LoadContacts()
     {
-        int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         var visible = new ContactsData { Contacts = new List<ContactData>() };
         var gm = GameManager.Instance;
         foreach (var c in RawContacts.Contacts)
@@ -73,7 +73,7 @@ public static class WeChatData
     public static List<ContactData> PendingFriends()
     {
         var list = new List<ContactData>();
-        int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         foreach (var c in RawContacts.Contacts)
         {
             if (!c.RequiresFriend || c.AfterChapter > chapter)
@@ -87,15 +87,19 @@ public static class WeChatData
 
     /// <summary>
     /// 这个人显示出来叫什么。
-    /// 玩家改过备注 → 用存档里的备注（第十七轮：备注是真的备注，不是演一下就没）；
-    /// 没改过 → 用 contacts.json 里的本名。会话列表 / 通讯录 / 聊天页顶栏都走这里。
+    /// 玩家改过备注 → 用存档里的备注；
+    /// 没改过、但联系人有微信网名 → 用网名（江晚萤刚加上时是「月亮汽水」）；
+    /// 都没有 → 用 contacts.json 里的本名。会话列表 / 通讯录 / 聊天页顶栏都走这里。
+    /// 当面说话的字幕不走这里，仍叫本名，直到备注落档。
     /// </summary>
     public static string DisplayName(ContactData c)
     {
         if (c == null)
             return "";
         var remark = GameManager.Instance?.RemarkOf(c.Id);
-        return string.IsNullOrEmpty(remark) ? c.Name : remark;
+        if (!string.IsNullOrEmpty(remark))
+            return remark;
+        return string.IsNullOrEmpty(c.WechatName) ? c.Name : c.WechatName;
     }
 
     /// <summary>
@@ -107,7 +111,7 @@ public static class WeChatData
     {
         momentsRaw ??= Load<MomentsData>("res://data/moments.json") ?? new MomentsData();
 
-        int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         var gm = GameManager.Instance;
         var visible = new MomentsData { Cover = momentsRaw.Cover, Posts = new List<MomentPost>() };
         foreach (var p in momentsRaw.Posts)
@@ -118,6 +122,13 @@ public static class WeChatData
             // 按 authorId 判定，别拿昵称比——昵称随时能改，id 才是程序的代号。
             if (!string.IsNullOrEmpty(p.AuthorId) && gm != null && gm.IsDeleted(p.AuthorId))
                 continue;
+            // 选择余波：做过某个选择（且选的是那一个答案）才会刷出这一条
+            if (!string.IsNullOrEmpty(p.RequiresChoice))
+            {
+                int picked = gm?.GetChoice(p.RequiresChoice) ?? -1;
+                if (picked < 0 || (p.RequiresValue >= 0 && picked != p.RequiresValue))
+                    continue;
+            }
             visible.Posts.Add(p);
         }
         return visible;
@@ -144,7 +155,8 @@ public static class WeChatData
     /// 说话人显示名（第十九轮 F17）：对白字幕 / 群聊昵称统一走这里——
     /// 玩家给 ta 改过微信备注，字幕上就叫备注；没改过就叫本名。
     /// 「江洁」和「三点水」从此在任何界面都是同一个人。
-    /// 只认联系人本名（contacts.json 的 name）；旁白、小米师妹等非联系人原样返回。
+    /// 只认联系人本名（contacts.json 的 name）。没改备注时字幕仍叫本名，
+    /// 不把微信网名写进当面的对白。旁白、小米师妹等非联系人原样返回。
     /// </summary>
     public static string ResolveSpeaker(string speaker)
     {
@@ -152,8 +164,10 @@ public static class WeChatData
             return speaker;
         foreach (var c in RawContacts.Contacts)
         {
-            if (c.Name == speaker)
-                return DisplayName(c);
+            if (c.Name != speaker)
+                continue;
+            var remark = GameManager.Instance?.RemarkOf(c.Id);
+            return string.IsNullOrEmpty(remark) ? speaker : remark;
         }
         return speaker;
     }
@@ -189,6 +203,8 @@ public class ContactData
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
+    /// <summary>微信网名。没改备注之前，列表和聊天标题显示这个，不显示本名。</summary>
+    public string WechatName { get; set; } = "";
     public string Avatar { get; set; } = "";   // 头像图路径；留空 = 用名字首字生成色块头像
     public string ChatFile { get; set; } = ""; // 非空时聊天内容读 data/chat/{ChatFile}.json（同桌走这条）
 
@@ -207,7 +223,7 @@ public class ContactData
         {
             if (ChatFileFrom is not { Count: > 0 })
                 return ChatFile;
-            int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+            int chapter = GameManager.Instance?.StoryChapter ?? 0;
             string pick = null;
             int pickFrom = -1;
             foreach (var kv in ChatFileFrom)
@@ -362,6 +378,13 @@ public class MomentPost
     /// 用来让朋友圈跟着剧情走：人还是那些人，时间线却在动。
     /// </summary>
     public int AfterChapter { get; set; }
+
+    /// <summary>
+    /// 选择余波门控（可选）：只有玩家做过这个选择（id 如 ch14_heartbeat）才刷得出来。
+    /// RequiresValue >= 0 时还要选项序号对上——同一处选择的不同答案，会有不同的回响。
+    /// </summary>
+    public string RequiresChoice { get; set; } = "";
+    public int RequiresValue { get; set; } = -1;
 
     /// <summary>
     /// 玩家评论后作者回复的概率（第二十四轮 F34，0~1，默认 1.0 必回）。

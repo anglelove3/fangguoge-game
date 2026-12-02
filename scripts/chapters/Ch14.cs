@@ -37,6 +37,51 @@ public partial class Ch14 : ChapterBase
             RecordChoice(v, 0);
     }
 
+    /// <summary>
+    /// 约会夜里的微信按饭桌上的说法分三份。旧档只记过「约过了」、没有新选项时，按当时对白里说出口的那一版补上。
+    /// </summary>
+    private void RememberDateNight()
+    {
+        var gm = GameManager.Instance;
+        if (gm.HasChoice("ch18_next_said") || gm.HasChoice("ch18_next_ticket") || gm.HasChoice("ch18_next_note"))
+            return;
+
+        int next = gm.GetChoice("ch18_next");
+        if (next < 0 && gm.HasRelationshipEvent("jie", "ch18_date"))
+            next = 0;
+        string branch = next switch
+        {
+            0 => "ch18_next_said",
+            1 => "ch18_next_ticket",
+            2 => "ch18_next_note",
+            _ => "",
+        };
+        if (branch != "")
+            gm.RecordChoice(branch, next);
+    }
+
+    /// <summary>约会时他仍说要去出站口。三月七日他去了车站，她先到校门口。</summary>
+    private bool SheArrivedFirst => GameManager.Instance.HasChoice("ch18_next_said");
+
+    /// <summary>「好看」说没说出口。旧档只有 ch18_notice 的序号，补上微信和备忘录用的钥匙。</summary>
+    private void RememberPretty()
+    {
+        var gm = GameManager.Instance;
+        if (gm.HasChoice("ch18_notice_said") || gm.HasChoice("ch18_notice_seat") || gm.HasChoice("ch18_notice_cup"))
+            return;
+
+        int notice = gm.GetChoice("ch18_notice");
+        string branch = notice switch
+        {
+            0 => "ch18_notice_said",
+            1 => "ch18_notice_seat",
+            2 => "ch18_notice_cup",
+            _ => "",
+        };
+        if (branch != "")
+            gm.RecordChoice(branch, notice);
+    }
+
     // ==================== 节点 ====================
 
     private TextureRect bgGate;
@@ -87,7 +132,7 @@ public partial class Ch14 : ChapterBase
 
     protected override void OnChapterReady()
     {
-        GD.Print("第十四章：爱就梭哈 —— 不算里程");
+        GD.Print("第十四章：不算了 —— 不算里程");
 
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch14.json") ?? new ChapterConfig();
 
@@ -156,9 +201,14 @@ public partial class Ch14 : ChapterBase
         flavorLab.Visible = false;
         phoneBtn.Visible = true;
 
-        // 她上午和傍晚的两段消息都先摆在那儿——他在门口站了一个小时，才有资格说"刚看到"
+        // 先补齐约会夜里的钥匙，再决定三月七日谁先到
+        RememberDateNight();
+        RememberPretty();
         UnlockGate("morning");
-        UnlockGate("arrive");
+        if (SheArrivedFirst)
+            UnlockGate("late");
+        else
+            UnlockGate("arrive");
         LiveEvents.GiveUnread(cfg.JieContact, 2);
 
         var tween = CreateTween();
@@ -166,7 +216,8 @@ public partial class Ch14 : ChapterBase
         tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
         tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
 
-        DialogueManager.Instance.PlaySequence(ChapterId, "gate_wait", OnIntroFinished);
+        DialogueManager.Instance.PlaySequence(ChapterId,
+            SheArrivedFirst ? "gate_wait_late" : "gate_wait", OnIntroFinished);
     }
 
     private Control MakeFlavorLayer(string flavorId)
@@ -268,7 +319,9 @@ public partial class Ch14 : ChapterBase
         switch (phase)
         {
             case Phase.Gate:
-                ShowHint(phoneDone ? "hint.ch14_gate_go" : "hint.ch14_phone");
+                ShowHint(phoneDone
+                    ? "hint.ch14_gate_go"
+                    : (SheArrivedFirst ? "hint.ch14_phone_late" : "hint.ch14_phone"));
                 return;
 
             case Phase.Campus:
@@ -339,11 +392,29 @@ public partial class Ch14 : ChapterBase
         if (dm == null || dm.IsBusy)
             return;
 
-        dm.PlaySequence(ChapterId, "gate_meet", () =>
+        void AfterMeet()
         {
             walkBtn.Visible = true;
             UpdateHint();
-        });
+        }
+
+        void AfterArrive()
+        {
+            string open = GameManager.Instance.GetChoice("ch18_notice") switch
+            {
+                0 => "gate_open_said",
+                1 => "gate_open_seat",
+                2 => "gate_open_cup",
+                _ => "",
+            };
+            string meet = SheArrivedFirst ? "gate_meet_late" : "gate_meet";
+            if (open == "")
+                dm.PlaySequence(ChapterId, meet, AfterMeet);
+            else
+                dm.PlaySequence(ChapterId, open, () => dm.PlaySequence(ChapterId, meet, AfterMeet));
+        }
+
+        dm.PlaySequence(ChapterId, SheArrivedFirst ? "gate_arrive_late" : "gate_arrive", AfterArrive);
     }
 
     private void OnWalkPressed()

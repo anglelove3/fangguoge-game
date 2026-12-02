@@ -52,7 +52,7 @@
       "name": "百度",
       "glyph": "度",
       "color": "#2C63D9",
-      "kind": "demo",
+      "kind": "real",
       "lines": [
         "热搜：今日降温提醒 / 图书馆新规 / 论文查重怎么过",
         "你搜了「怎么跟导师开口请假」，又关掉了。"
@@ -117,6 +117,17 @@
       "glyph": "备",
       "color": "#F2C14E",
       "kind": "real"
+    },
+    {
+      "id": "growth",
+      "name": "开始懂了",
+      "glyph": "懂",
+      "color": "#7A9B6D",
+      "kind": "demo",
+      "lines": [
+        "这本小册子从你走进第一章那天就开始记了。",
+        "不懂的地方不用急——它一格一格往前走。"
+      ]
     }
   ],
   "music": {
@@ -185,6 +196,16 @@
     {
       "photo": "res://assets/art/backgrounds/night_stall_v1.png",
       "caption": "路边摊的灯，一盏一盏地亮。"
+    },
+    {
+      "photo": "res://assets/art/backgrounds/ch18_date_v1.jpg",
+      "caption": "Moment 店员拍的。糊了一点，没删。",
+      "requiresChoice": "ch18_reward_photo"
+    },
+    {
+      "photo": "res://assets/art/backgrounds/plaza_night_v7.jpg",
+      "caption": "赣江边，秋水广场。她说这一张别删。",
+      "requiresChoice": "ch20_photo"
     }
   ],
   "mail": [
@@ -267,5 +288,62 @@
         "a": "关掉朋友圈，喝口热水，去睡。明天下午三点的你，比现在的你更适合处理这件事。"
       }
     ]
-  }
+  },
+  "search": [
+    {
+      "afterChapter": 0,
+      "query": "Gymnopédie No.1 谁弹的版本最好",
+      "note": "最后循环了一晚上萨蒂。"
+    },
+    {
+      "afterChapter": 2,
+      "query": "南京到长沙 高铁 多久",
+      "note": "看完就把票买了。"
+    },
+    {
+      "afterChapter": 5,
+      "query": "失眠 快速入睡",
+      "note": "看到第三页，睡着了。"
+    },
+    {
+      "afterChapter": 6,
+      "query": "凌晨睡不着 该不该给老朋友打电话",
+      "note": "搜完，还是打了。"
+    },
+    {
+      "afterChapter": 10,
+      "query": "怎么自然地约人出来 不尴尬",
+      "note": "答案没用上，话是自己说出口的。"
+    },
+    {
+      "afterChapter": 12,
+      "query": "电动车 续航400公里 真假",
+      "note": "半路充了三次电，但到了。"
+    },
+    {
+      "afterChapter": 13,
+      "query": "暖宝宝 贴哪里最暖",
+      "note": "贴在她手套里。"
+    },
+    {
+      "afterChapter": 16,
+      "query": "台风天 窗户哐哐响 怎么办",
+      "note": "最后写了一句：今天天气晴。"
+    },
+    {
+      "afterChapter": 19,
+      "query": "南昌拌粉 微辣 是什么辣度",
+      "note": "结论：换着吃最稳。"
+    },
+    {
+      "afterChapter": 20,
+      "query": "脚后跟磨破 还能走路吗",
+      "note": "先蹲下来看看，再说别的。"
+    },
+    {
+      "afterChapter": 21,
+      "query": "赶海 潮汐表 怎么看",
+      "note": "潮水退了，贝壳留下来了。"
+    }
+  ]
 }

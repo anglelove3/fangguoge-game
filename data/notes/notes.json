@@ -1,5 +1,5 @@
 {
-  "_comment": "备忘录（第十六章新增的 App，data/notes/ 新目录）。本章写入『今天天气晴』。三种态由 NotesApp 运行时按 GameManager.HasChoice(\"ch16_final\") 的选项序号渲染，不写盘：sent = 已发出 / soft = 改成了别的 / deleted = 灰色草稿。结局章（第十七章）在此基础上按结局 key 追加回收文案。",
+  "_comment": "备忘录。今天天气晴按 ch16_final 分三态，后来的一行要等第十七章走完。没说出口只在约会时把好看咽回去之后出现，微信里没有这句。",
 
   "notes": [
     {
@@ -26,6 +26,132 @@
         "deleted": {
           "footer": "草稿 · 未发送",
           "extra": "五个字没发出去。人先到了说好的城市。",
+          "tint": "grey"
+        }
+      }
+    },
+    {
+      "id": "ch18_unsaid",
+      "chapter": 18,
+      "requiresChoice": "ch18_notice_seat",
+      "fixedState": "draft",
+      "date": "2 月 28 日 · 夜里",
+      "title": "没说出口",
+      "body": [
+        "你今天很好看。",
+        "写到这里就停了。"
+      ],
+      "states": {
+        "draft": {
+          "footer": "草稿 · 未发送",
+          "tint": "grey"
+        }
+      }
+    },
+    {
+      "id": "ch18_cold_s",
+      "chapter": 18,
+      "requiresChoice": "ch18_cold_s",
+      "fixedState": "kept",
+      "date": "2 月 28 日 · 夜里",
+      "title": "冷场保卫战 · S",
+      "body": [
+        "Moment，五波。最后一波是冷场王。",
+        "S 评级。金卡压在战报下面：她先笑了一下。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "票根压着",
+          "tint": "warm"
+        }
+      }
+    },
+    {
+      "id": "ch18_cold_a",
+      "chapter": 18,
+      "requiresChoice": "ch18_cold_a",
+      "fixedState": "kept",
+      "date": "2 月 28 日 · 夜里",
+      "title": "冷场保卫战 · A",
+      "body": [
+        "Moment，五波走完。",
+        "A 评级。合照糊了一点，没删。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "票根压着",
+          "tint": "grey"
+        }
+      }
+    },
+    {
+      "id": "ch18_cold_b",
+      "chapter": 18,
+      "requiresChoice": "ch18_cold_b",
+      "fixedState": "kept",
+      "date": "2 月 28 日 · 夜里",
+      "title": "冷场保卫战 · B",
+      "body": [
+        "Moment，五波走完。",
+        "B 评级。她没划掉，还写：下次早布阵。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "她推过来的",
+          "tint": "grey"
+        }
+      }
+    },
+    {
+      "id": "ch17_desk_pair",
+      "chapter": 17,
+      "requiresChoice": "ch17_desk_pair",
+      "fixedState": "kept",
+      "date": "后来 · 下午",
+      "title": "桌上",
+      "body": [
+        "耳机还是一对。右边那只线短一点。",
+        "珠串搁在旁边。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "还在桌上",
+          "tint": "warm"
+        }
+      }
+    },
+    {
+      "id": "ch17_desk_his",
+      "chapter": 17,
+      "requiresChoice": "ch17_desk_his",
+      "fixedState": "kept",
+      "date": "后来 · 下午",
+      "title": "抽屉",
+      "body": [
+        "耳机在抽屉里，只剩他那一半。",
+        "珠串单独搁在桌上。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "收起来了",
+          "tint": "grey"
+        }
+      }
+    },
+    {
+      "id": "ch17_desk_quiet",
+      "chapter": 17,
+      "requiresChoice": "ch17_desk_quiet",
+      "fixedState": "kept",
+      "date": "后来 · 下午",
+      "title": "桌上",
+      "body": [
+        "珠串搁在桌上。",
+        "耳机不在这儿。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "就这些",
           "tint": "grey"
         }
       }

@@ -170,8 +170,9 @@ public partial class DialogueManager : CanvasLayer
 				priorityControls.RemoveAt(i); // 场景已切走，顺手清掉
 				continue;
 			}
-			// 外扩 8px：手指点得稍微偏一点也算数
-			if (c.GetGlobalRect().Grow(8).HasPoint(globalPos))
+			// 外扩 14px：窗口缩放后按钮在屏幕上只有几十像素，点偏一点也算数
+			// （实机试玩时 8px 容差下连点两次都落空，被当成"推进对白"吃掉了）
+			if (c.GetGlobalRect().Grow(14).HasPoint(globalPos))
 				return c;
 		}
 		return null;
@@ -179,6 +180,66 @@ public partial class DialogueManager : CanvasLayer
 
 	/// <summary>自动播放开关（Tab 切换）</summary>
 	public bool AutoPlay { get; private set; }
+
+	/// <summary>已读跳过开关（S 切换）：读过的句子自动快进，遇到没读过的句子或选项自动停下</summary>
+	public bool SkipRead { get; private set; }
+
+	private string currentLineKey = "";
+	private bool currentLineSeen;
+
+	private AchievementToast metaToast;
+
+	// 对白回想：这一局说过的话（选项也记一行），H 打开面板
+	private readonly List<(string Speaker, string Text)> history = new();
+	private BacklogPanel backlogPanel;
+	private bool backlogOpen;
+
+	/// <summary>记一行回想（上限 300 行，老的挤掉）</summary>
+	private void RecordHistory(string speaker, string text)
+	{
+		if (string.IsNullOrEmpty(text))
+			return;
+		history.Add((speaker ?? "", text));
+		if (history.Count > 300)
+			history.RemoveAt(0);
+	}
+
+	/// <summary>开/合对白回想面板</summary>
+	public void ToggleBacklog()
+	{
+		backlogOpen = !backlogOpen;
+		if (backlogOpen)
+			backlogPanel?.Open(history);
+		else
+			backlogPanel?.ClosePanel();
+		AudioManager.Instance?.PlaySfx(AudioManager.SfxClick, -16f);
+	}
+
+	/// <summary>切换已读跳过</summary>
+	public void ToggleSkipRead()
+	{
+		SkipRead = !SkipRead;
+		holdTimer = 0;
+		dialogueBox?.SetSkipBadgeVisible(SkipRead);
+		AudioManager.Instance?.PlaySfx(AudioManager.SfxClick, -16f);
+		GD.Print($"[对话] 已读跳过：{(SkipRead ? "开" : "关")}");
+	}
+
+	/// <summary>元系统提示（成就 / 抉择重写）：外部系统转发到这里显示</summary>
+	public void ShowMetaToast(string title, string body) => metaToast?.Show(title, body);
+
+	/// <summary>某次选择记账后：记进回想，并检查是不是玩家从回顾页回来重演的那一处</summary>
+	private void NotifyChoiceRecorded(string choiceId, string optionText = "")
+	{
+		if (!string.IsNullOrEmpty(optionText))
+			RecordHistory("我", $"（选了）{optionText}");
+		if (string.IsNullOrEmpty(GameManager.ReplayTargetChoice) || GameManager.ReplayTargetChoice != choiceId)
+			return;
+		GameManager.ReplayTargetChoice = "";
+		GameManager.ReplayTargetChapterId = "";
+		GameManager.Instance.RecordChoice("replay_done", 1);
+		ShowMetaToast("抉择重写", "这一处，你选了另一条路。之后的回响，会跟着变。");
+	}
 
 	/// <summary>按住 Ctrl = 快进（字瞬间出全，句与句之间几乎不停）</summary>
 	private const double FastForwardDwell = 0.18;
@@ -204,8 +265,18 @@ public partial class DialogueManager : CanvasLayer
 		if (uiSuppressed)
 			return;
 
+		if (backlogOpen)
+			return; // 回想面板开着：自动播放/快进/已读跳过全停
+
 		// 还在逐字显示：按住 Ctrl 就把这一句全部显示出来
 		if (state == State.Typing && Input.IsKeyPressed(Key.Ctrl))
+		{
+			dialogueBox.CompleteTyping();
+			return;
+		}
+
+		// 已读跳过：读过的句子不等打字机
+		if (state == State.Typing && SkipRead && currentLineSeen)
 		{
 			dialogueBox.CompleteTyping();
 			return;
@@ -214,6 +285,26 @@ public partial class DialogueManager : CanvasLayer
 		if (state != State.WaitingAdvance)
 		{
 			holdTimer = 0;
+			return;
+		}
+
+		// 已读跳过：这一句读过 → 几乎不停地翻过去；没读过 → 自动关掉开关，把句子留给玩家
+		if (SkipRead)
+		{
+			if (!currentLineSeen)
+			{
+				SkipRead = false;
+				dialogueBox?.SetSkipBadgeVisible(false);
+				holdTimer = 0;
+				GD.Print("[对话] 已读跳过：遇到新句子，停下");
+				return;
+			}
+			holdTimer += delta;
+			if (holdTimer >= 0.12)
+			{
+				holdTimer = 0;
+				ShowNextLine();
+			}
 			return;
 		}
 
@@ -268,6 +359,15 @@ public partial class DialogueManager : CanvasLayer
 		statToast = toastScene.Instantiate<StatToast>();
 		AddChild(statToast);
 
+		// 元系统提示浮层（成就解锁 / 抉择重写）：GameManager 只发信号，这里负责显示
+		metaToast = new AchievementToast { Name = "AchievementToast" };
+		AddChild(metaToast);
+		GameManager.MetaToast += ShowMetaToast;
+
+		// 对白回想面板（H 打开）
+		backlogPanel = new BacklogPanel { Name = "BacklogPanel" };
+		AddChild(backlogPanel);
+
 		GD.Print("[对话系统] 已加载");
 	}
 
@@ -292,6 +392,16 @@ public partial class DialogueManager : CanvasLayer
 		currentChapterId = chapterId;
 		lineQueue = new Queue<DialogueLine>(lines);
 		onSequenceFinished = onFinished;
+
+		// 抉择重演：从回顾页点进这一章时，自动打开已读跳过——一路翻到那处抉择再停下
+		if (!string.IsNullOrEmpty(GameManager.ReplayTargetChoice)
+			&& GameManager.ReplayTargetChapterId == chapterId && !SkipRead)
+		{
+			SkipRead = true;
+			dialogueBox?.SetSkipBadgeVisible(true);
+			ShowMetaToast("重演这一处", "已读对白会自动快进，到那一处抉择会停下来。");
+		}
+
 		ShowNextLine();
 	}
 
@@ -375,6 +485,7 @@ public partial class DialogueManager : CanvasLayer
 
 				// 记录选择（结局判定 + 选择回顾会用到）
 				GameManager.Instance.RecordChoice($"{chapterId}_{choiceGroupId}", index);
+				NotifyChoiceRecorded($"{chapterId}_{choiceGroupId}", option.Text);
 
 				state = State.Idle;
 				onSelected?.Invoke(index);
@@ -395,6 +506,7 @@ public partial class DialogueManager : CanvasLayer
 
 			// 记录选择（结局判定会用到）
 			GameManager.Instance.RecordChoice($"{chapterId}_{choiceGroupId}", index);
+			NotifyChoiceRecorded($"{chapterId}_{choiceGroupId}", option.Text);
 
 			state = State.Idle;
 			onSelected?.Invoke(index);
@@ -409,6 +521,11 @@ public partial class DialogueManager : CanvasLayer
 		lineQueue.Clear();
 		onSequenceFinished = null;
 		state = State.Idle;
+		if (backlogOpen)
+		{
+			backlogOpen = false;
+			backlogPanel?.ClosePanel();
+		}
 		dialogueBox?.HideBox();
 		choicePanel?.Hide();
 		heartChips?.HideAll();
@@ -451,6 +568,13 @@ public partial class DialogueManager : CanvasLayer
 		lastSpeaker = speakerShown;
 		lastText = line.Text;
 		lastPortrait = line.Portrait;
+
+		// 已读标记：先查这一句读过没有，再记下"这一遍也读了"（已读跳过靠它认路）
+		currentLineKey = $"{currentChapterId}|{speakerShown}|{line.Text}";
+		currentLineSeen = GameManager.Instance?.IsLineSeen(currentLineKey) ?? false;
+		GameManager.Instance?.MarkLineSeen(currentLineKey);
+
+		RecordHistory(speakerShown, line.Text);
 		dialogueBox.ShowLine(speakerShown, line.Text, portraitId: line.Portrait);
 	}
 
@@ -484,6 +608,7 @@ public partial class DialogueManager : CanvasLayer
 
 			// 记录这条心声（结束页"选择回顾"会用到），但不加好感/勇气
 			GameManager.Instance.RecordChoice($"{currentChapterId}_heart_{heartId}", index);
+			NotifyChoiceRecorded($"{currentChapterId}_heart_{heartId}", option.Text);
 			heartChips.HideAll();
 
 			// 第二十四轮 F32：章节可以监听心声选择，挂配套演出（如第二章窗玻璃写字）
@@ -530,12 +655,47 @@ public partial class DialogueManager : CanvasLayer
 		if (uiSuppressed) // 手机等全屏模态界面打开时，输入全部交给它们
 			return;
 
+		// 回想面板开着：H/Esc/左键合上，滚轮放给列表，其余输入不推进对白
+		if (backlogOpen)
+		{
+			if (@event is InputEventKey bk && bk.Pressed && !bk.Echo
+				&& (bk.Keycode == Key.H || bk.Keycode == Key.Escape))
+			{
+				GetViewport().SetInputAsHandled();
+				ToggleBacklog();
+			}
+			else if (@event is InputEventMouseButton bm && bm.Pressed && bm.ButtonIndex == MouseButton.Left)
+			{
+				GetViewport().SetInputAsHandled();
+				ToggleBacklog();
+			}
+			return;
+		}
+
+		// ---- H：对白回想（任何时候都能翻回去看）----
+		if (@event is InputEventKey hKey
+			&& hKey.Pressed && !hKey.Echo && hKey.Keycode == Key.H)
+		{
+			GetViewport().SetInputAsHandled();
+			ToggleBacklog();
+			return;
+		}
+
 		// ---- Tab：切换自动播放（任何对话状态下都可以）----
 		if (@event is InputEventKey tabKey
 			&& tabKey.Pressed && !tabKey.Echo && tabKey.Keycode == Key.Tab)
 		{
 			GetViewport().SetInputAsHandled();
 			ToggleAutoPlay();
+			return;
+		}
+
+		// ---- S：切换已读跳过（读过的句子自动翻过，新句子和选项会停下）----
+		if (@event is InputEventKey skipKey
+			&& skipKey.Pressed && !skipKey.Echo && skipKey.Keycode == Key.S)
+		{
+			GetViewport().SetInputAsHandled();
+			ToggleSkipRead();
 			return;
 		}
 

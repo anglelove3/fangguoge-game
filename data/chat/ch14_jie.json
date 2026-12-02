@@ -1,7 +1,48 @@
 {
   "title": "江晚萤",
-  "_comment": "第十四章私聊。上午报行程（她不许接，理由是他一接她就要走——嘴硬式的撒娇），傍晚到门口。第二段里「买酱油」是正片第一句的回声，先看手机再接话，顺序刚好。",
+  "_comment": "第十四章私聊。2 月 28 日夜里先留「好看」：说出口、递杯子各一份；咽回去的那句不进微信。然后是下周六怎么约定的三份。再然后才是 3 月 7 日上午和傍晚。",
   "messages": [
+    { "type": "divider", "text": "上周六 夜里 10:05", "gateChoice": "ch18_notice_said" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "你说的那句，我记下了。", "gateChoice": "ch18_notice_said" },
+    { "sender": "me", "type": "text", "text": "嗯。", "gateChoice": "ch18_notice_said" },
+
+    { "type": "divider", "text": "上周六 夜里 10:05", "gateChoice": "ch18_notice_cup" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "你的手是冷的。杯子是热的。", "gateChoice": "ch18_notice_cup" },
+    { "sender": "me", "type": "text", "text": "嗯。", "gateChoice": "ch18_notice_cup" },
+
+    { "type": "divider", "text": "上周六 夜里 10:12", "gateChoice": "ch18_cold_s" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "S。金卡别弄丢。", "gateChoice": "ch18_cold_s" },
+    { "sender": "me", "type": "text", "text": "合照在相册里。", "gateChoice": "ch18_cold_s" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "我把你备注改了：守住饭桌的人。", "gateChoice": "ch18_cold_s" },
+
+    { "type": "divider", "text": "上周六 夜里 10:12", "gateChoice": "ch18_cold_a" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "A。照片糊了一点。", "gateChoice": "ch18_cold_a" },
+    { "sender": "me", "type": "text", "text": "没删。", "gateChoice": "ch18_cold_a" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "我把你备注改了：合照别删。", "gateChoice": "ch18_cold_a" },
+
+    { "type": "divider", "text": "上周六 夜里 10:12", "gateChoice": "ch18_cold_b" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "B 就 B。下次布阵早一点。", "gateChoice": "ch18_cold_b" },
+    { "sender": "me", "type": "text", "text": "嗯。", "gateChoice": "ch18_cold_b" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "我把你备注改了：下次早布阵。", "gateChoice": "ch18_cold_b" },
+
+    { "type": "divider", "text": "上周六 夜里 10:18", "gateChoice": "ch18_next_said" },
+    { "sender": "me", "type": "text", "text": "到旅馆了。", "gateChoice": "ch18_next_said" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "嗯。", "gateChoice": "ch18_next_said" },
+    { "sender": "me", "type": "text", "text": "下周六下午五点。我还是去出站口。", "gateChoice": "ch18_next_said" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "别接。时间我记着。", "gateChoice": "ch18_next_said" },
+
+    { "type": "divider", "text": "上周六 夜里 10:18", "gateChoice": "ch18_next_ticket" },
+    { "sender": "me", "type": "text", "text": "车次发你。下午五点到。", "gateChoice": "ch18_next_ticket" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "收到。", "gateChoice": "ch18_next_ticket" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "人别来。我自己找门。", "gateChoice": "ch18_next_ticket" },
+    { "sender": "me", "type": "text", "text": "知道。时间你留着。", "gateChoice": "ch18_next_ticket" },
+
+    { "type": "divider", "text": "上周六 夜里 10:21", "gateChoice": "ch18_next_note" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "纸巾我叠起来了。", "gateChoice": "ch18_next_note" },
+    { "sender": "me", "type": "text", "text": "下周六下午五点。", "gateChoice": "ch18_next_note" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "看见了。别接。", "gateChoice": "ch18_next_note" },
+    { "sender": "me", "type": "text", "text": "嗯。", "gateChoice": "ch18_next_note" },
+
     { "type": "divider", "text": "周六 上午 9:12", "gateChoice": "ch14_gate_morning" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "我今天过来。", "gateChoice": "ch14_gate_morning" },
     { "sender": "me", "type": "text", "text": "几点到。我去接。", "gateChoice": "ch14_gate_morning" },
@@ -11,6 +52,13 @@
     { "sender": "me", "type": "text", "text": "……", "gateChoice": "ch14_gate_morning" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "校门口等着就行。别举牌子。", "gateChoice": "ch14_gate_morning" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "带个袋子。我妈塞的东西，我一个人拎不动。", "gateChoice": "ch14_gate_morning" },
+
+    { "type": "divider", "text": "周六 傍晚 5:03", "gateChoice": "ch14_gate_late" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "到了。在门口。", "gateChoice": "ch14_gate_late" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "你在哪。", "gateChoice": "ch14_gate_late" },
+    { "sender": "me", "type": "text", "text": "在出站口。你不在这儿。", "gateChoice": "ch14_gate_late" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "我说了校门口。", "gateChoice": "ch14_gate_late" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "袋子要破了。", "gateChoice": "ch14_gate_late" },
 
     { "type": "divider", "text": "周六 傍晚 5:03", "gateChoice": "ch14_gate_arrive" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "到了。在门口。", "gateChoice": "ch14_gate_arrive" },

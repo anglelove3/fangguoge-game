@@ -1,142 +1,267 @@
 using Godot;
 
 /// <summary>
-/// 第二章《一千公里》——「在窗玻璃上，把两座城市连成线」演出（第二十四轮 F32）
+/// 第二章《一千公里》——在窗玻璃上把两座城连起来。
 ///
-/// 全屏一层：整块玻璃蒙上哈气 → 指尖从「他」这一端划出一条弧线，
-/// 一头浮出「安徽·马鞍山」，另一头浮出「四川·成都」，一线牵两城；
-/// 最后一颗光点沿着线从这头走到那头——一千公里，也就一拃的长度。
-///
-/// 纯代码绘制（雾面用多层半透明圆斑叠加，线条用贝塞尔采样），零新素材。
-/// 播完自毁；对白与演出并行，不阻塞叙事。
+/// 玻璃先哈上一层雾，两头亮出「江左·临浦」和「南泽·浣溪」。
+/// 玩家从这头按住拖到那头，雾上只留下一条弧线；没拖到就收回。
+/// 拖到之后，一颗光点沿线走过去，整段再淡出。
+/// 只有按在起点上的拖动才吃掉鼠标，对白和宿舍热点照常能点。
 /// </summary>
 public partial class WindowFog : Control
 {
     private float t;
+    private float lineP;
+    private float afterT = -1f;
+    private bool dragging;
+    private bool retracting;
     private bool finished;
 
-    // 时序（秒）
-    private const float FogIn = 1.2f;      // 哈气
-    private const float Pause = 0.4f;
-    private const float DrawLine = 1.6f;   // 划线
-    private const float NamesIn = 0.8f;    // 地名浮现
-    private const float StarWalk = 1.4f;   // 光点沿线
-    private const float HoldEnd = 1.2f;
-    private const float FadeOut = 0.9f;
-    private static float Total => FogIn + Pause + DrawLine + NamesIn + StarWalk + HoldEnd + FadeOut;
+    private const float FogIn = 1.1f;
+    private const float StarWalk = 1.4f;
+    private const float HoldEnd = 1.0f;
+    private const float FadeOut = 0.8f;
+    private const string NameHere = "江左·临浦";
+    private const string NameThere = "南泽·浣溪";
 
-    // 线的起止（屏幕比例坐标：起=他的城市侧，终=她的城市侧）
-    private static readonly Vector2 From = new(0.26f, 0.66f);
-    private static readonly Vector2 To = new(0.74f, 0.38f);
+    // 落在阳台门的玻璃上，不压到左边床的手机，也不把地名贴到右边架子上。
+    private static readonly Vector2 From = new(0.35f, 0.50f);
+    private static readonly Vector2 To = new(0.44f, 0.26f);
+
+    private Font drawFont;
+
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        SetAnchorsPreset(LayoutPreset.FullRect);
+    }
 
     public override void _Process(double delta)
     {
-        t += (float)delta;
-        if (t >= Total && !finished)
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
+        float dt = (float)delta;
+        t += dt;
+
+        if (retracting)
         {
-            finished = true;
-            QueueFree();
-            return;
+            lineP = Mathf.MoveToward(lineP, 0f, dt * 1.6f);
+            if (lineP <= 0f)
+                retracting = false;
         }
+
+        if (afterT >= 0f)
+        {
+            afterT += dt;
+            if (afterT >= StarWalk + HoldEnd + FadeOut && !finished)
+            {
+                finished = true;
+                QueueFree();
+                return;
+            }
+        }
+
         QueueRedraw();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (finished || afterT >= 0f || t < FogIn * 0.85f)
+            return;
+
+        var size = GetViewportRect().Size;
+        var a = OnGlass(From, size);
+        var b = OnGlass(To, size);
+        float radius = HandleRadius(size);
+
+        if (@event is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left)
+        {
+            if (mb.Pressed)
+            {
+                if (mb.Position.DistanceTo(a) <= radius)
+                {
+                    dragging = true;
+                    retracting = false;
+                    lineP = 0.04f;
+                    GetViewport().SetInputAsHandled();
+                }
+            }
+            else if (dragging)
+            {
+                dragging = false;
+                if (Reached(a, b, mb.Position, radius))
+                    FinishLink();
+                else
+                    retracting = true;
+                GetViewport().SetInputAsHandled();
+            }
+        }
+        else if (@event is InputEventMouseMotion mm && dragging)
+        {
+            float along = Along(a, b, mm.Position, radius);
+            if (along >= 0f)
+                lineP = along;
+            if (Reached(a, b, mm.Position, radius))
+            {
+                dragging = false;
+                FinishLink();
+            }
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     public override void _Draw()
     {
         var size = GetViewportRect().Size;
-        var a = new Vector2(From.X * size.X, From.Y * size.Y);
-        var b = new Vector2(To.X * size.X, To.Y * size.Y);
-        // 控制点：让线带一点「手指划过」的自然弧度
-        var ctrl = new Vector2((a.X + b.X) * 0.5f, Mathf.Min(a.Y, b.Y) - size.Y * 0.10f);
+        var a = OnGlass(From, size);
+        var b = OnGlass(To, size);
+        var ctrl = new Vector2((a.X + b.X) * 0.5f, Mathf.Min(a.Y, b.Y) - size.Y * 0.05f);
+        float fade = FadeAlpha();
+        if (fade <= 0f)
+            return;
 
-        float local(float segStart, float segDur) => Mathf.Clamp((t - segStart) / segDur, 0f, 1f);
-
-        // ---- 1. 哈气雾面（多层圆斑，从中心往外洇开） ----
-        float fog = local(0f, FogIn);
+        float fog = Mathf.Clamp(t / FogIn, 0f, 1f) * fade;
         if (fog > 0f)
+            DrawFog(size, fog);
+
+        bool waiting = afterT < 0f && t >= FogIn * 0.85f;
+        if (waiting || lineP > 0f || afterT >= 0f)
         {
-            var rng = new RandomNumberGenerator();
-            rng.Seed = 20261015; // 固定种子：雾斑位置稳定不闪
-            for (int i = 0; i < 26; i++)
-            {
-                float fx = (0.12f + rng.Randf() * 0.76f) * size.X;
-                float fy = (0.18f + rng.Randf() * 0.60f) * size.Y;
-                float fr = (40f + rng.Randf() * 90f) * size.Y / 1080f;
-                float fa = fog * 0.10f * (0.6f + rng.Randf() * 0.4f);
-                DrawCircle(new Vector2(fx, fy), fr, new Color(0.92f, 0.95f, 1f, fa));
-            }
-            // 整体薄雾罩
-            DrawRect(new Rect2(0, 0, size.X, size.Y), new Color(0.90f, 0.94f, 1f, fog * 0.10f));
+            DrawHandle(a, waiting && !dragging, fade);
+            DrawHandle(b, false, fade * (lineP > 0.45f ? 1f : 0.55f));
         }
 
-        // ---- 2. 指尖划线（哈气完成后开始） ----
-        float lineP = local(FogIn + Pause, DrawLine);
         if (lineP > 0f)
-        {
-            // 划过的部分：亮线 + 雾被指尖抹开的透明痕
-            var pts = new System.Collections.Generic.List<Vector2>();
-            int steps = 42;
-            for (int i = 0; i <= steps; i++)
-            {
-                float u = i / (float)steps;
-                if (u > lineP) break;
-                pts.Add(Bezier(a, ctrl, b, u));
-            }
-            if (pts.Count >= 2)
-            {
-                // 抹开的透明痕（宽、半透黑——像雾被擦掉）
-                DrawPolyline(pts.ToArray(), new Color(0.05f, 0.05f, 0.10f, 0.28f), 22f);
-                // 线本体（暖白，两段：粗芯 + 亮边）
-                DrawPolyline(pts.ToArray(), new Color(1f, 0.95f, 0.82f, 0.5f), 6f);
-                DrawPolyline(pts.ToArray(), new Color(1f, 0.99f, 0.92f, 0.9f), 2.4f);
+            DrawArcLine(a, ctrl, b, lineP, fade, dragging);
 
-                // 指尖光点（划线进行中的移动亮点）
-                if (lineP < 1f)
-                    DrawCircle(pts[^1], 7f, new Color(1f, 0.98f, 0.9f, 0.95f));
-            }
+        if (t >= FogIn * 0.85f)
+        {
+            DrawName(size, a, NameHere, fade, below: true);
+            DrawName(size, b, NameThere, fade, below: false);
+            if (waiting && !dragging && lineP < 0.05f)
+                DrawHint(size, a, fade);
         }
 
-        // ---- 3. 两端地名浮现 ----
-        float nameP = local(FogIn + Pause + DrawLine, NamesIn);
-        if (nameP > 0f)
+        if (afterT >= 0f && afterT < StarWalk)
         {
-            DrawName(size, a, "安徽·马鞍山", nameP, below: true);
-            DrawName(size, b, "四川·成都", nameP, below: false);
-        }
-
-        // ---- 4. 光点沿线从这头走到那头 ----
-        float starT0 = FogIn + Pause + DrawLine + NamesIn;
-        float starP = local(starT0, StarWalk);
-        if (starP > 0f && starP < 1f)
-        {
+            float starP = afterT / StarWalk;
             var pos = Bezier(a, ctrl, b, starP);
             float tw = 0.75f + 0.25f * Mathf.Sin(t * 9f);
-            DrawCircle(pos, 6f, new Color(1f, 0.97f, 0.86f, 0.95f * tw));
-            DrawArc(pos, 13f, 0f, Mathf.Tau, 24, new Color(1f, 0.95f, 0.8f, 0.5f * tw), 2f);
+            DrawCircle(pos, 6f, new Color(1f, 0.97f, 0.86f, 0.95f * tw * fade));
+            DrawArc(pos, 13f, 0f, Mathf.Tau, 24, new Color(1f, 0.95f, 0.8f, 0.5f * tw * fade), 2f);
         }
-
-        // ---- 5. 收尾淡出 ----
-        float fadeStart = Total - FadeOut;
-        if (t > fadeStart)
-            DrawRect(new Rect2(0, 0, size.X, size.Y), new Color(0, 0, 0, (t - fadeStart) / FadeOut));
     }
 
-    private Font drawFont;
-    private void DrawName(Vector2 size, Vector2 anchor, string text, float p, bool below)
+    private void FinishLink()
+    {
+        lineP = 1f;
+        retracting = false;
+        afterT = 0f;
+    }
+
+    private float FadeAlpha()
+    {
+        if (afterT < 0f)
+            return 1f;
+        float start = StarWalk + HoldEnd;
+        if (afterT <= start)
+            return 1f;
+        return 1f - Mathf.Clamp((afterT - start) / FadeOut, 0f, 1f);
+    }
+
+    private void DrawFog(Vector2 size, float fog)
+    {
+        var rng = new RandomNumberGenerator { Seed = 20261015 };
+        for (int i = 0; i < 18; i++)
+        {
+            float fx = (0.28f + rng.Randf() * 0.24f) * size.X;
+            float fy = (0.16f + rng.Randf() * 0.46f) * size.Y;
+            float fr = (28f + rng.Randf() * 54f) * size.Y / 1080f;
+            float fa = fog * 0.16f * (0.55f + rng.Randf() * 0.45f);
+            DrawCircle(new Vector2(fx, fy), fr, new Color(0.92f, 0.95f, 1f, fa));
+        }
+    }
+
+    private void DrawHandle(Vector2 pos, bool pulse, float fade)
+    {
+        float tw = pulse ? 0.65f + 0.35f * Mathf.Sin(t * 4.5f) : 0.8f;
+        DrawCircle(pos, 16f, new Color(1f, 0.96f, 0.86f, 0.16f * tw * fade));
+        DrawArc(pos, 11f, 0f, Mathf.Tau, 24, new Color(1f, 0.97f, 0.88f, 0.75f * tw * fade), 1.6f);
+        DrawCircle(pos, 3.5f, new Color(1f, 0.98f, 0.92f, 0.95f * fade));
+    }
+
+    private void DrawArcLine(Vector2 a, Vector2 ctrl, Vector2 b, float amount, float fade, bool showFinger)
+    {
+        var pts = new System.Collections.Generic.List<Vector2>();
+        const int steps = 36;
+        for (int i = 0; i <= steps; i++)
+        {
+            float u = i / (float)steps;
+            if (u > amount)
+                break;
+            pts.Add(Bezier(a, ctrl, b, u));
+        }
+        if (pts.Count < 2)
+            return;
+
+        DrawPolyline(pts.ToArray(), new Color(0.05f, 0.05f, 0.10f, 0.28f * fade), 18f);
+        DrawPolyline(pts.ToArray(), new Color(1f, 0.95f, 0.82f, 0.45f * fade), 5f);
+        DrawPolyline(pts.ToArray(), new Color(1f, 0.99f, 0.92f, 0.9f * fade), 2.2f);
+        if (showFinger)
+            DrawCircle(pts[^1], 6f, new Color(1f, 0.98f, 0.9f, 0.95f * fade));
+    }
+
+    private void DrawName(Vector2 size, Vector2 anchor, string text, float fade, bool below)
     {
         drawFont ??= GetThemeDefaultFont();
-        float fa = p;
-        var sz = drawFont.GetStringSize(text, HorizontalAlignment.Left, -1, 30);
+        var sz = drawFont.GetStringSize(text, HorizontalAlignment.Left, -1, 28);
         var pos = new Vector2(
-            Mathf.Clamp(anchor.X - sz.X * 0.5f, 24f, size.X - sz.X - 24f),
-            anchor.Y + (below ? 46f : -sz.Y - 40f));
-        DrawString(drawFont, pos + new Vector2(2, 2), text, HorizontalAlignment.Left, -1, 30, new Color(0, 0, 0, 0.4f * fa));
-        DrawString(drawFont, pos, text, HorizontalAlignment.Left, -1, 30, new Color(1f, 0.97f, 0.9f, 0.95f * fa));
-        // 地名下的小横线（像手写落款）
-        DrawLine(new Vector2(pos.X, pos.Y + sz.Y + 8), new Vector2(pos.X + sz.X * p, pos.Y + sz.Y + 8),
-            new Color(1f, 0.95f, 0.82f, 0.7f * fa), 2f);
+            Mathf.Clamp(anchor.X - sz.X * 0.5f, 16f, size.X - sz.X - 16f),
+            anchor.Y + (below ? 28f : -sz.Y - 18f));
+        DrawString(drawFont, pos + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, 28, new Color(0, 0, 0, 0.45f * fade));
+        DrawString(drawFont, pos, text, HorizontalAlignment.Left, -1, 28, new Color(1f, 0.97f, 0.9f, 0.95f * fade));
     }
 
-    private static Vector2 Bezier(Vector2 a, Vector2 c, Vector2 b, float t) =>
-        (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+    private void DrawHint(Vector2 size, Vector2 anchor, float fade)
+    {
+        drawFont ??= GetThemeDefaultFont();
+        const string hint = "按住，拖到另一座城";
+        var sz = drawFont.GetStringSize(hint, HorizontalAlignment.Left, -1, 20);
+        var pos = new Vector2(
+            Mathf.Clamp(anchor.X - sz.X * 0.5f, 16f, size.X - sz.X - 16f),
+            anchor.Y + 62f);
+        DrawString(drawFont, pos, hint, HorizontalAlignment.Left, -1, 20, new Color(1f, 0.96f, 0.88f, 0.7f * fade));
+    }
+
+    private static bool Reached(Vector2 a, Vector2 b, Vector2 mouse, float radius)
+    {
+        if (mouse.DistanceTo(b) <= radius * 1.2f)
+            return true;
+        float along = Along(a, b, mouse, radius);
+        return along >= 0.92f && mouse.DistanceTo(b) <= radius * 1.8f;
+    }
+
+    /// <summary>手指还在弧线走廊里时，返回 0 到 1；偏得太远就返回 -1，线停在原地。</summary>
+    private static float Along(Vector2 a, Vector2 b, Vector2 mouse, float radius)
+    {
+        var ab = b - a;
+        float span = ab.Length();
+        if (span < 1f)
+            return 0f;
+        var dir = ab / span;
+        float along = Mathf.Clamp((mouse - a).Dot(dir) / span, 0f, 1f);
+        float perp = Mathf.Abs((mouse - a).Cross(dir));
+        if (perp > radius * 2.6f && mouse.DistanceTo(b) > radius * 1.8f)
+            return -1f;
+        if (mouse.DistanceTo(b) <= radius * 1.2f)
+            return 1f;
+        return along;
+    }
+
+    private static float HandleRadius(Vector2 size) => Mathf.Max(34f, size.Y * 0.05f);
+
+    private static Vector2 OnGlass(Vector2 fraction, Vector2 size) =>
+        new(fraction.X * size.X, fraction.Y * size.Y);
+
+    private static Vector2 Bezier(Vector2 a, Vector2 c, Vector2 b, float u) =>
+        (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
 }

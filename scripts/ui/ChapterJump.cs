@@ -1,4 +1,5 @@
 using Godot;
+using System;
 
 /// <summary>
 /// 章节直达（第三轮 F8：主菜单与通关结局页共用）
@@ -6,8 +7,17 @@ using Godot;
 /// </summary>
 public static class ChapterJump
 {
-    /// <summary>目前开发到的最后一章</summary>
+    /// <summary>目前开发到的最后一章。18 是插章，不占这个号。</summary>
     public const int LastChapter = 17;
+
+    /// <summary>约会章。故事上在第十三章之后、第十四章之前，存档号单独用 18。</summary>
+    public const int DateChapter = 18;
+
+    /// <summary>章节直达和结束页用的故事顺序。19/20/21 是第十七章之后的旅行篇。</summary>
+    public static readonly int[] StoryOrder =
+    {
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 14, 15, 16, 17, 19, 20, 21,
+    };
 
     public static readonly string[] ChapterNames =
     {
@@ -37,6 +47,26 @@ public static class ChapterJump
         0 => "res://scenes/chapters/prologue/prologue.tscn",
         _ => $"res://scenes/chapters/ch{chapter:00}/ch{chapter:00}.tscn",
     };
+
+    public static string DisplayName(int chapter) => chapter switch
+    {
+        18 => "约会 · 只有两个人",
+        19 => "旅行篇 · 去南昌",
+        20 => "旅行篇 · 赣江的夜",
+        21 => "旅行篇 · 潮水",
+        _ => chapter >= 0 && chapter < ChapterNames.Length ? ChapterNames[chapter] : $"第 {chapter} 章",
+    };
+
+    /// <summary>继续游戏里，这个章号现在能不能选。</summary>
+    public static bool IsUnlocked(int chapter, int reached)
+    {
+        if (reached >= 99)
+            return true;
+        if (chapter == DateChapter)
+            return reached == DateChapter || reached >= 14;
+        int progress = reached == DateChapter ? 13 : reached;
+        return chapter <= progress;
+    }
 
     /// <summary>在 host 上弹章节选择面板，点选即跳章</summary>
     public static void ShowPanel(Control host) => ShowPanel(host, LastChapter);
@@ -69,7 +99,13 @@ public static class ChapterJump
         layer.AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
         panel.OffsetLeft = -215; panel.OffsetRight = 215;
-        panel.OffsetTop = -300; panel.OffsetBottom = 300;
+        // 面板高度随条目数走：只解锁了两三章的时候别撑出一个 600 高的大空框
+        int rowCount = 0;
+        foreach (int ch in StoryOrder)
+            rowCount++;
+        float needH = 36 + 44 + rowCount * 46 + 24;
+        float halfH = Math.Min(320f, needH / 2f);
+        panel.OffsetTop = -halfH; panel.OffsetBottom = halfH;
 
         var col = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         col.AddThemeConstantOverride("separation", 4);
@@ -103,26 +139,33 @@ public static class ChapterJump
         list.AddThemeConstantOverride("separation", 2);
         scroll.AddChild(list);
 
-        int showMax = Mathf.Clamp(maxChapter, 0, LastChapter);
-        for (int i = 0; i <= showMax; i++)
+        foreach (int chapter in StoryOrder)
         {
-            int chapter = i;
+            bool unlocked = IsUnlocked(chapter, maxChapter);
+            int pick = chapter;
             var btn = new Button
             {
-                Text = i < ChapterNames.Length ? ChapterNames[i] : $"第 {i} 章",
+                Text = unlocked ? DisplayName(pick) : $"{DisplayName(pick)} · 还没走到",
                 Alignment = HorizontalAlignment.Left,
                 FocusMode = Control.FocusModeEnum.None,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0, 42),
+                Disabled = !unlocked,
             };
-            btn.AddThemeFontSizeOverride("font_size", 21);
+            btn.AddThemeFontSizeOverride("font_size", 22);
+            btn.AddThemeColorOverride("font_disabled_color", new Color(0.55f, 0.55f, 0.58f, 0.7f));
             btn.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.04f) });
             btn.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = new Color(0.90f, 0.80f, 0.55f, 0.16f) });
-            btn.Pressed += () =>
+            btn.AddThemeStyleboxOverride("disabled", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.015f) });
+            if (unlocked)
             {
-                layer.QueueFree();
-                GameManager.Instance.ChangeSceneWithTransition(ScenePath(chapter));
-            };
+                btn.Pressed += () =>
+                {
+                    layer.QueueFree();
+                    GameManager.Instance.ChangeSceneWithTransition(ScenePath(pick));
+                };
+            }
             list.AddChild(btn);
         }
     }

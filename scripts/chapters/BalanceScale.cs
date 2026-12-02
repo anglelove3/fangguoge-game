@@ -87,7 +87,23 @@ public partial class BalanceScale : Node2D
     public Vector2 LeftPanDropLocal() => PanLocal(true, targetAngle) + new Vector2(0, -30f);
 
     /// <summary>左盘落点的全局坐标（给 Control 层的 Tween 用）</summary>
-    public Vector2 LeftPanDropGlobal() => GetGlobalTransform() * LeftPanDropLocal();
+    public Vector2 LeftPanDropGlobal() => ToGlobal(LeftPanDropLocal());
+
+    /// <summary>右盘盘面的全局坐标。贴图在的时候按水彩天平的右托盘算，不按程序化吊绳。</summary>
+    public Vector2 RightPanDropGlobal()
+    {
+        EnsureTexture();
+        if (scaleTex != null)
+        {
+            const float drawW = 660f;
+            float k = drawW / scaleTex.GetWidth();
+            var size = scaleTex.GetSize() * k;
+            var topLeft = new Vector2(-0.50f, -0.10f) * size + new Vector2(26f, 0f);
+            // 右托盘中心 (0.82, 0.54)，略高于盘底，钥匙落在盘里
+            return ToGlobal(topLeft + new Vector2(0.82f, 0.54f) * size);
+        }
+        return ToGlobal(PanLocal(false, targetAngle) + new Vector2(0, -28f));
+    }
 
     public override void _Ready()
     {
@@ -95,6 +111,7 @@ public partial class BalanceScale : Node2D
         // 用实际视口宽度重新居中（Node2D 在 stretch 画布空间里，vp 即画布尺寸）
         var vp = GetViewportRect().Size;
         Position = new Vector2(vp.X / 2f, Position.Y);
+        EnsureTexture();
     }
 
     private float redrawAcc;
@@ -120,18 +137,23 @@ public partial class BalanceScale : Node2D
     private Texture2D scaleTex;
     private bool texChecked;
 
+    private void EnsureTexture()
+    {
+        if (texChecked)
+            return;
+        texChecked = true;
+        const string path = "res://assets/art/props/balance_scale_v1.png";
+        if (ResourceLoader.Exists(path))
+            scaleTex = GD.Load<Texture2D>(path);
+    }
+
     public override void _Draw()
     {
         float shown = currentAngle + IdleAmp * Mathf.Sin(timeAcc * 1.15f);
 
         // 第三轮：水彩天平贴图（与分屏两幅画的画风统一）——整图绕横杆中点旋转表达倾斜，
         // 贴图缺失时回退到下面的程序化绘制
-        if (!texChecked)
-        {
-            texChecked = true;
-            if (ResourceLoader.Exists("res://assets/art/props/balance_scale_v1.png"))
-                scaleTex = GD.Load<Texture2D>("res://assets/art/props/balance_scale_v1.png");
-        }
+        EnsureTexture();
         if (scaleTex != null)
         {
             // 图 1006x581：横杆中点在图内 (0.50, 0.10)、托盘中心 (±0.32, 0.57)。

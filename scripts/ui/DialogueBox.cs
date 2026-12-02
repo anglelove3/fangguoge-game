@@ -131,6 +131,11 @@ public partial class DialogueBox : Control
         // "自动播放中"角标贴着面板上沿走
         autoBadge.OffsetTop = panel.OffsetTop - 42f;
         autoBadge.OffsetBottom = panel.OffsetTop - 8f;
+        if (skipBadge != null)
+        {
+            skipBadge.OffsetTop = autoBadge.OffsetTop;
+            skipBadge.OffsetBottom = autoBadge.OffsetBottom;
+        }
     }
 
     private void SetHint(bool on)
@@ -144,6 +149,32 @@ public partial class DialogueBox : Control
     public void SetAutoBadgeVisible(bool visible)
     {
         autoBadge.Visible = visible;
+    }
+
+    private Label skipBadge; // "已读跳过中"小角标（S 切换；代码创建，贴在自动角标左边）
+
+    /// <summary>显示/隐藏"已读跳过中"角标（S 切换时由 DialogueManager 调用）</summary>
+    public void SetSkipBadgeVisible(bool visible)
+    {
+        if (skipBadge == null)
+        {
+            skipBadge = new Label
+            {
+                Text = "已读跳过中 · S 关闭",
+                MouseFilter = MouseFilterEnum.Ignore,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            skipBadge.AddThemeFontSizeOverride("font_size", 20);
+            skipBadge.AddThemeColorOverride("font_color", new Color(0.98f, 0.90f, 0.72f, 0.95f));
+            skipBadge.AnchorLeft = 0.5f; skipBadge.AnchorRight = 0.5f;
+            skipBadge.AnchorTop = 1f; skipBadge.AnchorBottom = 1f;
+            skipBadge.OffsetLeft = -560; skipBadge.OffsetRight = -260;
+            skipBadge.OffsetTop = autoBadge.OffsetTop; skipBadge.OffsetBottom = autoBadge.OffsetBottom;
+            AddChild(skipBadge);
+        }
+        skipBadge.Visible = visible;
+        if (visible)
+            FitPanel();
     }
 
     /// <summary>

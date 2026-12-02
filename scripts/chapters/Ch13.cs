@@ -104,7 +104,7 @@ public partial class Ch13 : ChapterBase
         shopExitGlow = HotspotGlow.Attach(shopExitBtn);
 
         // 热点位置按"美术图比例"登记
-        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.902f, 0.859f, 0.094f, 0.086f)); // 兜里的手机
+        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.38f, 0.40f, 0.14f, 0.16f)); // 弯腰查线时夹克胸口的手机
         ArtAnchor.TrackFraction(gateBtn, new Rect2(0.45f, 0.24f, 0.16f, 0.38f));      // 老街尽头，往堤去
         ArtAnchor.TrackFraction(shopExitBtn, new Rect2(0.00f, 0.14f, 0.13f, 0.62f));  // 小馆左侧门口
 
@@ -501,8 +501,8 @@ public partial class Ch13 : ChapterBase
             drift.TweenProperty(bg, "scale", new Vector2(1.045f, 1.045f), 20.0)
                 .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
         }
-        // 2026-10-19：第十四章《爱就梭哈》上线，这里不再直接进结束页
-        GoToNextChapter("res://scenes/chapters/ch14/ch14.tscn", 14);
+        // 约会章插在十里长亭和她来学校之间：他自己买票，只有两个人
+        GoToNextChapter("res://scenes/chapters/ch18/ch18.tscn", 18);
     }
 
     // ==================== 小工具 ====================

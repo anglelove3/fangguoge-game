@@ -124,6 +124,12 @@ for dirpath, _, files in os.walk("data/dialogues"):
         n = int(m.group(1))
         p = os.path.join(dirpath, f)
         raw = open(p, encoding="utf-8").read()
+        if n >= 18:
+            # 18 是约会插章，19/20 是第十七章之后的旅行篇：标题与章末卡都不带章号，只写「完」
+            if "—— 完 ——" not in raw:
+                problems.append(f"[CARD] {p} 缺章末卡（插章/旅行篇应为「—— 完 ——」）")
+            card_checked += 1
+            continue
         found = card_re.findall(raw)
         if not found:
             problems.append(f"[CARD] {p} 缺章末卡")
@@ -173,6 +179,12 @@ def tscn_paths(path):
     return out
 
 node_checked = 0
+# 全局动态节点名：HotspotGlow 这类组件会在运行时给别的节点挂子节点（如 SoftGlow），
+# 它们不在任何 tscn 里，但 GetNode 是合法的——按全库 Name 赋值收集，避免误报。
+global_built = set()
+for _cs in _glob.glob("scripts/**/*.cs", recursive=True):
+    global_built |= set(re.findall(r'Name\s*=\s*"([^"]+)"', open(_cs, encoding="utf-8").read()))
+
 for cs in sorted(_glob.glob("scripts/chapters/Ch*.cs")):
     m = re.search(r"Ch(\d+)\.cs$", cs)
     if not m:
@@ -190,7 +202,7 @@ for cs in sorted(_glob.glob("scripts/chapters/Ch*.cs")):
         if "{" in ref:
             continue  # 动态路径跳过
         node_checked += 1
-        if ref not in paths and ref not in self_built:
+        if ref not in paths and ref not in self_built and ref not in global_built:
             problems.append(f"[NODE] {cs} 找不到节点「{ref}」（场景 {tscn}）")
 
 print(f"节点契约：{node_checked} 处 GetNode 已核对")

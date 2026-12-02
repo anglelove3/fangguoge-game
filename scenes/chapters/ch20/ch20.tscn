@@ -1,0 +1,134 @@
+[gd_scene load_steps=6 format=3 uid="uid://ch20trip0001"]
+
+[ext_resource type="Script" path="res://scripts/chapters/Ch20.cs" id="1_ch20"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_xiaoguan_v12.jpg" id="2_morning"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_old_street_v3.jpg" id="3_day"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/plaza_night_v7.jpg" id="4_night"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch12_road_v2.jpg" id="5_road"]
+
+[node name="Ch20" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ch20")
+ChapterTitle = "赣江的夜"
+ChapterSubtitle = "旅行是把日子过慢一点"
+ChapterIndex = 20
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_morning")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Day" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_day")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Night" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_night")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Road" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_road")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Hotspots" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ChapterTitle" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.42
+anchor_right = 0.5
+anchor_bottom = 0.42
+offset_left = -520.0
+offset_top = -130.0
+offset_right = 520.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.29, 0.22, 0.16, 1)
+theme_override_colors/font_outline_color = Color(0.96, 0.92, 0.84, 0.75)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 72
+text = "赣江的夜"
+horizontal_alignment = 1
+
+[node name="ChapterSubtitle" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.42
+anchor_right = 0.5
+anchor_bottom = 0.42
+offset_left = -520.0
+offset_top = 70.0
+offset_right = 520.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.45, 0.34, 0.24, 1)
+theme_override_font_sizes/font_size = 26
+text = "旅行是把日子过慢一点"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -340.0
+offset_top = 24.0
+offset_right = 340.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.06, 0.8)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1

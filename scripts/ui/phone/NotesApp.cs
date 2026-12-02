@@ -9,7 +9,8 @@ using System.Collections.Generic;
 ///   0 发给她   → 暖色脚注「已发送 · 她回：你们那里明明是台风。」
 ///   1 改成别的 → 灰色「已改成别的发出。这条留在草稿箱。」
 ///   2 删掉     → 灰色「草稿 · 未发送」
-/// 第十七章（结局）在此基础上按结局追加回收文案——直接扩 json 的 states 即可，不动这个类。
+/// 第十七章走完之后，才在脚注下补一行后来的事（states[].extra）。
+/// 没走到那一章之前不显示，避免在台风夜里提前看见「后来见了面」。
 ///
 /// 【为什么状态不写进 json】
 /// json 是静态文案；玩家选了什么在存档里（choiceHistory）。用存档状态决定显示哪一态，
@@ -30,6 +31,10 @@ public partial class NotesAppPage : PhoneAppPage
     {
         public string Id { get; set; } = "";
         public int Chapter { get; set; }
+        /// <summary>非空时，只有存档里有这把钥匙才出现。用来藏「没说出口」的草稿。</summary>
+        public string RequiresChoice { get; set; } = "";
+        /// <summary>非空时直接用 states 里的这一态，不看 ch16_final。</summary>
+        public string FixedState { get; set; } = "";
         public string Date { get; set; } = "";
         public string Title { get; set; } = "";
         public List<string> Body { get; set; } = new();
@@ -40,6 +45,12 @@ public partial class NotesAppPage : PhoneAppPage
     {
         public List<NoteEntry> Notes { get; set; } = new();
     }
+
+    /// <summary>第十七章的小屋已经记进关系账，或这局已经通关。此前不把「后来」写进备忘录。</summary>
+    private static bool EndingRemembered =>
+        GameManager.Instance != null
+        && (GameManager.Instance.Cleared
+            || GameManager.Instance.HasRelationshipEvent("jie", "ch17_home"));
 
     private static NotesFile data;
     private static NotesFile Data =>
@@ -150,10 +161,32 @@ public partial class NotesAppPage : PhoneAppPage
             return;
         }
 
+        int story = GameManager.Instance?.StoryChapter ?? 0;
+        int shown = 0;
         foreach (var note in notes)
         {
-            var card = MakeNoteCard(note);
-            listColumn.AddChild(card);
+            if (!string.IsNullOrEmpty(note.RequiresChoice))
+            {
+                if (GameManager.Instance?.HasChoice(note.RequiresChoice) != true)
+                    continue;
+            }
+            else if (note.Chapter > story)
+            {
+                continue;
+            }
+            listColumn.AddChild(MakeNoteCard(note));
+            shown++;
+        }
+        if (shown == 0)
+        {
+            var empty = new Label
+            {
+                Text = "（没有备忘录）",
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            empty.AddThemeFontSizeOverride("font_size", 24);
+            empty.AddThemeColorOverride("font_color", InkGrey);
+            listColumn.AddChild(empty);
         }
     }
 
@@ -356,7 +389,7 @@ public partial class NotesAppPage : PhoneAppPage
         }
 
         string footer = state?.Footer ?? "";
-        if (!string.IsNullOrEmpty(state?.Extra))
+        if (EndingRemembered && !string.IsNullOrEmpty(state?.Extra))
             footer = string.IsNullOrEmpty(footer) ? state.Extra : footer + "\n" + state.Extra;
         detailFooter.Text = footer;
         // 暖色（已发出）用一点赭红，草稿用灰
@@ -374,6 +407,9 @@ public partial class NotesAppPage : PhoneAppPage
     {
         if (note.States == null || note.States.Count == 0)
             return null;
+        if (!string.IsNullOrEmpty(note.FixedState)
+            && note.States.TryGetValue(note.FixedState, out var fixedState))
+            return fixedState;
         int idx = GameManager.Instance?.GetChoice("ch16_final") ?? -1;
         string key = idx switch
         {

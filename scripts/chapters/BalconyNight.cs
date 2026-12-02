@@ -61,6 +61,7 @@ public partial class BalconyNight : Control
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         float dt = (float)delta;
         time += dt;
         fadeIn = Mathf.Min(1f, fadeIn + dt / 0.9f);

@@ -62,7 +62,7 @@ public static class StoryClock
         if (chapterId == "prologue")
             return 0;
         if (chapterId.StartsWith("ch") && int.TryParse(chapterId.Substring(2), out int n))
-            return n;
+            return n == 18 ? 13 : n; // 约会章插在十三和十四之间，手机内容不提前
         return -1;
     }
 

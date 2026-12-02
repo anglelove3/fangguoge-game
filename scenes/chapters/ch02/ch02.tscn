@@ -1,7 +1,7 @@
 [gd_scene load_steps=12 format=3 uid="uid://ch02scene001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch02.cs" id="1_ch02"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/dorm_tidy_night_v2.jpg" id="2_dorm"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/dorm_tidy_night_v3.jpg" id="2_dorm"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)
@@ -122,10 +122,10 @@ mouse_filter = 2
 [node name="PhoneBtn" type="Button" parent="Hotspots"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.895
-anchor_top = 0.835
-anchor_right = 0.999
-anchor_bottom = 0.929
+anchor_left = 0.25
+anchor_top = 0.62
+anchor_right = 0.33
+anchor_bottom = 0.74
 grow_horizontal = 2
 grow_vertical = 2
 mouse_default_cursor_shape = 2

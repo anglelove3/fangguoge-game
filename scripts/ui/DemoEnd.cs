@@ -31,11 +31,52 @@ public partial class DemoEnd : Control
         reviewTitle.Text = DataStore.Text("demo_end.review_title");
         hint.Text = DataStore.Text("demo_end.hint");
 
+        // 章名跟 ChapterJump 走，避免结束页还写着旧章名、而且只列到第十二章。
+        var sub = GetNode<Label>("Center/VBox/SubTitle");
+        var names = new List<string>();
+        foreach (int chapter in ChapterJump.StoryOrder)
+            names.Add(ChapterJump.DisplayName(chapter));
+        var lines = new List<string>();
+        for (int i = 0; i < names.Count; i += 3)
+        {
+            int n = Math.Min(3, names.Count - i);
+            lines.Add(string.Join("    ", names.GetRange(i, n)));
+        }
+        sub.Text = string.Join("\n", lines);
+
+        // 本局结局的专属尾声：四种后来各有一段话，只给走到的人看（图鉴里其他后来只留名字）
+        var vbox = GetNode<VBoxContainer>("Center/VBox");
+        var endingNow = GameManager.Instance.GetEndingType();
+        var (endingName, endingKey) = endingNow switch
+        {
+            EndingType.SunnyDay => ("晴天", "demo_end.epilogue_sunny"),
+            EndingType.SouthWind => ("南风", "demo_end.epilogue_south"),
+            EndingType.NowIUnderstand => ("开始懂了", "demo_end.epilogue_understand"),
+            _ => ("寄居蟹", "demo_end.epilogue_hermit"),
+        };
+        var epilogue = new Label
+        {
+            Text = $"—— {endingName} ——\n{DataStore.Text(endingKey)}",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            CustomMinimumSize = new Vector2(1080, 0),
+        };
+        epilogue.AddThemeFontSizeOverride("font_size", 23);
+        epilogue.AddThemeColorOverride("font_color", new Color(0.96f, 0.90f, 0.74f));
+        vbox.AddChild(epilogue);
+        vbox.MoveChild(epilogue, sub.GetIndex() + 1);
+
         var box = GetNode<VBoxContainer>("Center/VBox/ReviewScroll/ReviewBox");
         BuildReview(box);
 
         // 第三轮：那些「没有选项的选择」——钥匙/刀/照片/前女友/河水
         BuildHiddenChoices(box);
+
+        // 结局图鉴：只记"走到过哪一种后来"，不报数字、不写条件（不鼓励刷分，只给二周目一个念想）
+        BuildEndingCollection(box);
+
+        // 成就墙：做过的事会被记住（跨周目保留）
+        BuildAchievements(box);
 
         var backBtn = GetNode<Button>("Center/VBox/BackButton");
         backBtn.Pressed += OnBackPressed;
@@ -49,7 +90,7 @@ public partial class DemoEnd : Control
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
         replayBtn.AddThemeFontSizeOverride("font_size", 22);
-        replayBtn.Pressed += () => ChapterJump.ShowPanel(this);
+        replayBtn.Pressed += () => ChapterJump.ShowPanel(this, GameManager.Instance.FurthestChapter);
         backBtn.GetParent().AddChild(replayBtn);
         backBtn.GetParent().MoveChild(replayBtn, backBtn.GetIndex());
 
@@ -79,7 +120,63 @@ public partial class DemoEnd : Control
                 ? dm.GetChoiceOptionText(item.Chapter, item.GroupId, index)
                 : "";
 
-            box.AddChild(MakeRow(item.Where, item.Label, answer));
+            // 玩到过的一处，行尾给一颗"重演这一处"：跳回那一章，已读对白自动快进，到抉择点停下重选
+            Action replay = null;
+            if (index >= 0)
+            {
+                int chapterIndex = ChapterIndexOf(item.Chapter);
+                if (chapterIndex >= 0)
+                {
+                    string choiceId = item.Choice, chapterId = item.Chapter;
+                    replay = () =>
+                    {
+                        GameManager.ReplayTargetChoice = choiceId;
+                        GameManager.ReplayTargetChapterId = chapterId;
+                        GameManager.Instance.ChangeSceneWithTransition(ChapterJump.ScenePath(chapterIndex), chapterIndex);
+                    };
+                }
+            }
+
+            box.AddChild(MakeRow(item.Where, item.Label, answer, replay));
+        }
+    }
+
+    /// <summary>对白文件 id（prologue / ch01…）→ 章节号</summary>
+    private static int ChapterIndexOf(string chapterId)
+    {
+        if (chapterId == "prologue")
+            return 0;
+        if (!string.IsNullOrEmpty(chapterId) && chapterId.StartsWith("ch")
+            && int.TryParse(chapterId.Substring(2), out int n))
+            return n;
+        return -1;
+    }
+
+    /// <summary>成就墙：点亮的写名字，没点亮的只留一格空位</summary>
+    private void BuildAchievements(VBoxContainer box)
+    {
+        var gm = GameManager.Instance;
+
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
+
+        var head = new Label { Text = $"这一路留下的印子 · {gm.AchievementCount} / {Achievements.All.Count}" };
+        head.AddThemeFontSizeOverride("font_size", 20);
+        head.AddThemeColorOverride("font_color", new Color(0.62f, 0.55f, 0.42f));
+        box.AddChild(head);
+
+        foreach (var def in Achievements.All)
+        {
+            bool got = gm.HasAchievement(def.Id);
+            var l = new Label
+            {
+                Text = got ? $"· 《{def.Name}》{def.Desc}" : "· 还没点亮的一格。",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            l.AddThemeFontSizeOverride("font_size", 19);
+            l.AddThemeColorOverride("font_color", got
+                ? new Color(0.85f, 0.78f, 0.62f)
+                : new Color(0.55f, 0.55f, 0.58f, 0.7f));
+            box.AddChild(l);
         }
     }
 
@@ -102,8 +199,31 @@ public partial class DemoEnd : Control
             lines.Add(ex == 0 ? "她的微信，你删了。" : "她的微信，你还留着。");
         if (h.TryGetValue("river_wait", out var wait) && wait == 1)
             lines.Add("在河边，你什么都没选，只看了很久的河水。");
+        if (h.TryGetValue("ch18_cold", out var cold))
+        {
+            lines.Add(cold == 0
+                ? "冷场保卫战打了个 S。金卡上那一下，是她先笑的；她给你的备注是‘守住饭桌的人’。"
+                : cold == 1
+                    ? "冷场保卫战打了个 A。合照糊了一点，还在相册里；她给你的备注是‘合照别删’。"
+                    : "冷场保卫战打了个 B。战报还在；她给你的备注是‘下次早布阵’。");
 
-        if (lines.Count == 0)
+            var catalog = ColdTable.CardCatalog();
+            int cardCount = 0;
+            foreach (var card in catalog)
+                if (h.ContainsKey($"ch18_card_{card.Id}"))
+                    cardCount++;
+            if (cardCount > 0)
+                lines.Add($"冷场卡册收了 {cardCount} / {catalog.Count} 张牌。背包里能逐张翻。");
+        }
+
+        // 成长曲线（数值策划线）：每打穿一章记一个累计点，文末画成真曲线图
+        var gm = GameManager.Instance;
+        var curveVals = new System.Collections.Generic.List<int>();
+        foreach (int ch in ChapterJump.StoryOrder)
+            if (h.TryGetValue($"growth_curve_{ch}", out var gv))
+                curveVals.Add(gv);
+
+        if (lines.Count == 0 && curveVals.Count == 0)
             return;
 
         box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
@@ -120,10 +240,81 @@ public partial class DemoEnd : Control
             l.AddThemeColorOverride("font_color", new Color(0.78f, 0.74f, 0.66f));
             box.AddChild(l);
         }
+
+        if (curveVals.Count > 0)
+        {
+            var stages = NumericData.Data.Growth.Stages;
+            int top = stages.Count > 0 ? stages[stages.Count - 1].Min : 170;
+            foreach (int v in curveVals)
+                top = System.Math.Max(top, v);
+            var chart = new GrowthChart
+            {
+                Values = curveVals,
+                MaxY = System.Math.Max(20, top),
+                CustomMinimumSize = new Vector2(1080, 176),
+            };
+            foreach (var s in stages)
+                if (s.Min > 0)
+                    chart.Thresholds.Add((s.Min, s.Title));
+            box.AddChild(chart);
+
+            var next = NumericData.NextStage(gm.Growth);
+            string tail = next == null
+                ? "曲线走到了最后一格。"
+                : $"距《{next.Title}》还差 {next.Min - gm.Growth} 点。";
+            var cap = new Label
+            {
+                Text = $"成长曲线 · 现在是《{gm.GrowthStageTitle}》（{gm.Growth} 点）。{tail}",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            cap.AddThemeFontSizeOverride("font_size", 19);
+            cap.AddThemeColorOverride("font_color", new Color(0.78f, 0.74f, 0.66f));
+            box.AddChild(cap);
+        }
+    }
+
+    /// <summary>
+    /// 结局图鉴：本局走到的结局先记进存档（跨周目累计），然后把四种后来摆出来——
+    /// 走到过的写名字，没走到的只写一句"还没走到"，不提示条件、不出现任何数字。
+    /// </summary>
+    private void BuildEndingCollection(VBoxContainer box)
+    {
+        var gm = GameManager.Instance;
+        var ending = gm.GetEndingType();
+        gm.RecordChoice($"ending_seen_{(int)ending}", 1);
+
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
+
+        var head = new Label { Text = "走到的后来" };
+        head.AddThemeFontSizeOverride("font_size", 20);
+        head.AddThemeColorOverride("font_color", new Color(0.62f, 0.55f, 0.42f));
+        box.AddChild(head);
+
+        var entries = new (EndingType Type, string Name)[]
+        {
+            (EndingType.SunnyDay, "晴天"),
+            (EndingType.SouthWind, "南风"),
+            (EndingType.HermitCrab, "寄居蟹"),
+            (EndingType.NowIUnderstand, "开始懂了"),
+        };
+        foreach (var (type, name) in entries)
+        {
+            bool seen = gm.HasChoice($"ending_seen_{(int)type}");
+            var l = new Label
+            {
+                Text = seen ? $"· 《{name}》——你走到过这里。" : "· 还没走到这一种后来。",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            l.AddThemeFontSizeOverride("font_size", 19);
+            l.AddThemeColorOverride("font_color", seen
+                ? new Color(0.85f, 0.78f, 0.62f)
+                : new Color(0.55f, 0.55f, 0.58f, 0.7f));
+            box.AddChild(l);
+        }
     }
 
     /// <summary>一行回顾：左边"第几章"，右边"那处选择你答的是……"</summary>
-    private Control MakeRow(string where, string question, string answer)
+    private Control MakeRow(string where, string question, string answer, Action onReplay = null)
     {
         // 有的选项本身就是台词（第十章那种「就是……还想再见。」），外面已经带书名号了。
         // 回顾页还要再套一层，就会印成「「……」」——两头都尖，读着像打错了。
@@ -168,6 +359,23 @@ public partial class DemoEnd : Control
         body.AddThemeColorOverride("font_color", got ? AnswerColor : MissingColor);
         row.AddChild(body);
 
+        if (onReplay != null)
+        {
+            var replayBtn = new Button
+            {
+                Text = "重演这一处",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            };
+            replayBtn.AddThemeFontSizeOverride("font_size", 19);
+            replayBtn.AddThemeColorOverride("font_color", new Color(0.85f, 0.78f, 0.62f));
+            replayBtn.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.05f) });
+            replayBtn.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = new Color(0.90f, 0.80f, 0.55f, 0.18f) });
+            replayBtn.Pressed += () => onReplay();
+            row.AddChild(replayBtn);
+        }
+
         // 一条条浮上来（和选项面板同一股"发牌"味道）
         row.Modulate = new Color(1, 1, 1, 0);
         var tween = row.CreateTween();
@@ -179,5 +387,65 @@ public partial class DemoEnd : Control
     private void OnBackPressed()
     {
         GameManager.Instance.ReturnToMainMenu();
+    }
+}
+
+/// <summary>
+/// 成长曲线图（数值策划线）：逐章累计点连成折线，阶段线压在后面——
+/// 一眼能看见自己在哪一章跨进了下一阶段。
+/// </summary>
+public partial class GrowthChart : Control
+{
+    public System.Collections.Generic.List<int> Values = new();
+    public System.Collections.Generic.List<(int Min, string Title)> Thresholds = new();
+    public int MaxY = 170;
+
+    public override void _Draw()
+    {
+        if (Values.Count == 0)
+            return;
+        var size = Size;
+        float padL = 14f, padR = 14f, padT = 18f, padB = 26f;
+        float w = size.X - padL - padR;
+        float h = size.Y - padT - padB;
+        if (w <= 10 || h <= 10)
+            return;
+
+        var axis = new Color(0.62f, 0.55f, 0.42f, 0.55f);
+        var faint = new Color(0.62f, 0.55f, 0.42f, 0.22f);
+        var lineColor = new Color(0.92f, 0.74f, 0.42f);
+        var font = GetThemeDefaultFont();
+        int fontSize = 15;
+
+        float YFor(int v) => padT + h - Mathf.Clamp(v / (float)System.Math.Max(1, MaxY), 0f, 1f) * h;
+
+        // 阶段参考线（虚线感：分段画）+ 阶段名压在左端
+        foreach (var (min, title) in Thresholds)
+        {
+            float y = YFor(min);
+            for (float x = padL; x < padL + w - 8; x += 14)
+                DrawLine(new Vector2(x, y), new Vector2(x + 8, y), faint, 1f);
+            DrawString(font, new Vector2(padL + 4, y - 4), title, HorizontalAlignment.Left, -1, fontSize, faint);
+        }
+
+        // 底轴
+        DrawLine(new Vector2(padL, padT + h), new Vector2(padL + w, padT + h), axis, 1.5f);
+
+        // 折线与点
+        var pts = new Vector2[Values.Count];
+        for (int i = 0; i < Values.Count; i++)
+        {
+            float x = Values.Count == 1 ? padL + w / 2f : padL + w * i / (Values.Count - 1);
+            pts[i] = new Vector2(x, YFor(Values[i]));
+        }
+        if (pts.Length > 1)
+            DrawPolyline(pts, lineColor, 2.5f, true);
+        for (int i = 0; i < pts.Length; i++)
+        {
+            bool last = i == pts.Length - 1;
+            DrawCircle(pts[i], last ? 6f : 4f, lineColor);
+            DrawString(font, pts[i] + new Vector2(-8, -10), Values[i].ToString(),
+                HorizontalAlignment.Left, -1, fontSize, new Color(0.85f, 0.8f, 0.7f));
+        }
     }
 }

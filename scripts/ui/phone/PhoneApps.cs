@@ -746,7 +746,13 @@ public partial class AlbumAppPage : PhoneAppPage
         pad.AddChild(grid);
 
         photos.Clear();
-        photos.AddRange(PhoneData.Data.Album);
+        foreach (var photo in PhoneData.Data.Album)
+        {
+            if (!string.IsNullOrEmpty(photo.RequiresChoice) &&
+                !(GameManager.Instance?.ChoiceHistory.ContainsKey(photo.RequiresChoice) ?? false))
+                continue;
+            photos.Add(photo);
+        }
         for (int i = 0; i < photos.Count; i++)
         {
             int idx = i;
@@ -1527,7 +1533,125 @@ public partial class AiChatPage : PhoneAppPage
     }
 }
 
-// ==================== 演示页（抖音/百度/支付宝/美团/小红书/QQ/淘宝） ====================
+// ==================== 百度（搜索历史） ====================
+
+/// <summary>
+/// 百度做实：不是搜索框，是一份"半夜搜过什么"的历史。
+/// 搜过什么跟着剧情长——人到哪一章，心事就搜到哪一章。
+/// </summary>
+public partial class SearchAppPage : PhoneAppPage
+{
+    private static readonly Color BaiduBlue = new(0.16f, 0.20f, 0.85f);
+    private static readonly Color InkDark = new(0.13f, 0.13f, 0.15f);
+    private static readonly Color InkGrey = new(0.55f, 0.55f, 0.58f);
+
+    private VBoxContainer listBox;
+
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Stop;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+
+        var (_, box, _) = MakeHeader(BaiduBlue);
+        AddBackAndTitle(box, PhoneData.App("baidu")?.Name ?? "百度", Colors.White);
+
+        var scroll = new ScrollContainer { MouseFilter = MouseFilterEnum.Stop };
+        scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        scroll.OffsetTop = 116;
+        scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        AddChild(scroll);
+
+        listBox = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        listBox.AddThemeConstantOverride("separation", 14);
+        var wrap = UiKit.WrapMargin(listBox, 26, 0, 26, 20);
+        wrap.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        scroll.AddChild(wrap);
+
+        Rebuild();
+    }
+
+    public override void OnShown() => Rebuild();
+
+    private void Rebuild()
+    {
+        if (listBox == null)
+            return;
+        foreach (var child in listBox.GetChildren())
+            child.QueueFree();
+
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
+        var visible = new List<PhoneData.SearchEntry>();
+        foreach (var e in PhoneData.Data.Search)
+            if (e.AfterChapter <= chapter)
+                visible.Add(e);
+        visible.Reverse(); // 最近搜的在最上面
+
+        var head = new Label
+        {
+            Text = "搜索历史",
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        head.AddThemeFontSizeOverride("font_size", 24);
+        head.AddThemeColorOverride("font_color", InkGrey);
+        listBox.AddChild(head);
+
+        if (visible.Count == 0)
+        {
+            var empty = new Label { Text = "还没搜过什么。", MouseFilter = MouseFilterEnum.Ignore };
+            empty.AddThemeFontSizeOverride("font_size", 22);
+            empty.AddThemeColorOverride("font_color", InkGrey);
+            listBox.AddChild(empty);
+            return;
+        }
+
+        foreach (var e in visible)
+        {
+            var row = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", 2);
+
+            var q = new Label
+            {
+                Text = "⌕ " + e.Query,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            q.AddThemeFontSizeOverride("font_size", 26);
+            q.AddThemeColorOverride("font_color", InkDark);
+            row.AddChild(q);
+
+            if (!string.IsNullOrEmpty(e.Note))
+            {
+                var n = new Label
+                {
+                    Text = e.Note,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                n.AddThemeFontSizeOverride("font_size", 20);
+                n.AddThemeColorOverride("font_color", InkGrey);
+                row.AddChild(n);
+            }
+
+            listBox.AddChild(row);
+
+            var sep = new ColorRect { Color = new Color(0, 0, 0, 0.06f), MouseFilter = MouseFilterEnum.Ignore };
+            sep.CustomMinimumSize = new Vector2(0, 1);
+            listBox.AddChild(sep);
+        }
+
+        var foot = new Label
+        {
+            Text = "—— 都是些没说出口之前，先在心里过了一遍的话。",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        foot.AddThemeFontSizeOverride("font_size", 20);
+        foot.AddThemeColorOverride("font_color", InkGrey);
+        listBox.AddChild(foot);
+    }
+}
+
+// ==================== 演示页（抖音/支付宝/美团/小红书/淘宝） ====================
 
 /// <summary>演示 App：换个头像板 + 几行彩蛋文案，看看就好</summary>
 public partial class DemoAppPage : PhoneAppPage
@@ -1626,6 +1750,13 @@ public partial class DemoAppPage : PhoneAppPage
             linesBox.AddChild(l);
         }
 
+        // 「开始懂了」App：静态文案之外摆真实数据 —— 当前阶段、到下一阶段的进度、逐章曲线点
+        if (def.Id == "growth")
+        {
+            GameManager.Instance?.MarkPageSeen("growth_app"); // 看过了，桌面红点消掉
+            AddGrowthCard(linesBox);
+        }
+
         // 页脚小字
         var footer = new Label
         {
@@ -1638,5 +1769,76 @@ public partial class DemoAppPage : PhoneAppPage
         col.AddChild(footer);
 
         col.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+    }
+
+    /// <summary>成长卡（数值策划线）：阶段称号 + 进度条 + 五阶段台阶 + 逐章累计点，全是存档里的真数。</summary>
+    private void AddGrowthCard(VBoxContainer box)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        var stage = NumericData.StageOf(gm.Growth);
+        var next = NumericData.NextStage(gm.Growth);
+        var ink = new Color(0.16f, 0.16f, 0.18f);
+        var sub = new Color(0.45f, 0.45f, 0.48f);
+
+        Label Make(string text, int size, Color color)
+        {
+            var l = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+            l.AddThemeFontSizeOverride("font_size", size);
+            l.AddThemeColorOverride("font_color", color);
+            return l;
+        }
+
+        box.AddChild(Make($"当前阶段 · 《{stage.Title}》", 30, ink));
+        box.AddChild(Make(stage.Perk, 22, sub));
+        box.AddChild(Make($"成长值 {gm.Growth}", 22, ink));
+
+        var bar = new ProgressBar
+        {
+            MinValue = 0,
+            MaxValue = 100,
+            ShowPercentage = false,
+            CustomMinimumSize = new Vector2(0, 18),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        if (next == null)
+        {
+            bar.Value = 100;
+            box.AddChild(bar);
+            box.AddChild(Make("已经走到最后一格了。", 22, sub));
+        }
+        else
+        {
+            double span = Math.Max(1, next.Min - stage.Min);
+            bar.Value = Math.Clamp((gm.Growth - stage.Min) / span * 100.0, 0, 100);
+            box.AddChild(bar);
+            box.AddChild(Make($"距《{next.Title}》还差 {next.Min - gm.Growth} 点（{next.Perk}）", 22, sub));
+        }
+        var bg = new StyleBoxFlat { BgColor = new Color(0.88f, 0.87f, 0.82f) };
+        bg.SetCornerRadiusAll(9);
+        var fill = new StyleBoxFlat { BgColor = new Color(0.48f, 0.61f, 0.43f) };
+        fill.SetCornerRadiusAll(9);
+        bar.AddThemeStyleboxOverride("background", bg);
+        bar.AddThemeStyleboxOverride("fill", fill);
+
+        var ladder = new List<string>();
+        foreach (var s in NumericData.Data.Growth.Stages)
+            ladder.Add(gm.Growth >= s.Min ? $"✓ 《{s.Title}》" : $"· 《{s.Title}》（{s.Min} 点起）");
+        box.AddChild(Make(string.Join("\n", ladder), 22, ink));
+
+        var pts = new List<string>();
+        foreach (int ch in ChapterJump.StoryOrder)
+            if (gm.HasChoice($"growth_curve_{ch}"))
+                pts.Add($"{ChapterJump.DisplayName(ch)} · 累计 {gm.GetChoice($"growth_curve_{ch}")}");
+        if (pts.Count > 0)
+        {
+            box.AddChild(Make("这一路的脚印", 24, ink));
+            box.AddChild(Make(string.Join("\n", pts), 21, sub));
+        }
+        else
+        {
+            box.AddChild(Make("打完第一章，这里会留下第一个脚印。", 21, sub));
+        }
     }
 }

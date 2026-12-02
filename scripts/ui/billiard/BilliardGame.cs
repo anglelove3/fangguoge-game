@@ -218,8 +218,8 @@ public partial class BilliardGame : Control
     }
 
     /// <summary>
-    /// 认输按钮（第三轮反馈）：放在右下角"返回菜单"左边，低调一点。
-    /// 点一下先确认，再按"输"结算——不改变剧情分支，只是别让玩家被迫打完。
+    /// 认输按钮：放在右下角"返回菜单"左边。
+    /// 点一下直接按输结算，说完就离开台面，剧情照常往下走。
     /// </summary>
     private void BuildResignButton()
     {
@@ -253,21 +253,31 @@ public partial class BilliardGame : Control
         AddChild(resignBtn);
     }
 
+    private bool resigned;
+
     private void OnResignPressed()
     {
-        if (closing || gs == GState.Outro)
+        if (closing || resigned || gs == GState.Outro)
             return;
-        ConfirmHost.Ask("billiard_resign_title", "billiard_resign_body", DoResign);
+        DoResign();
     }
 
-    /// <summary>确认认输 → 走输的结算（点评 + 记选择 + 关台面 → 章节继续）</summary>
+    /// <summary>认输：不弹确认。记成这一局输掉，说完就关台面，章节接着往下走。</summary>
     private void DoResign()
     {
-        if (closing || !GodotObject.IsInstanceValid(this))
+        if (closing || resigned || !GodotObject.IsInstanceValid(this))
             return;
+        resigned = true;
+        dragging = false;
+        spinDragging = false;
+        herAimShow = false;
+        flowAction = null;
+        if (resignBtn != null && GodotObject.IsInstanceValid(resignBtn))
+            resignBtn.Visible = false;
+
+        GameManager.Instance?.RecordChoice("ch09_billiard", 1);
         gs = GState.Comment;
-        var lines = BilliardData.Comments("resign");
-        ShowComments(lines, () => EndGame(1, false));
+        ShowComments(BilliardData.Comments("resign"), Close);
     }
 
     private Label MakeHudLabel(float top, float bottom, int fontSize, Color col)
@@ -1330,6 +1340,13 @@ public partial class BilliardGame : Control
 
     private void OnPress(Vector2 pos)
     {
+        // 全屏台面有时会先接到点击。落在「认输」上就认输，别当成点台面。
+        if (resignBtn != null && resignBtn.Visible && resignBtn.GetRect().HasPoint(pos))
+        {
+            OnResignPressed();
+            return;
+        }
+
         if (commentActive)
         {
             SkipComment();

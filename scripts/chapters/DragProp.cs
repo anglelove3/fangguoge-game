@@ -22,8 +22,14 @@ public partial class DragProp : TextureRect
     /// <summary>落盘对白（每件物品专属）</summary>
     public List<DialogueLine> Lines = new();
 
+    /// <summary>点一下、没拖走时说的话。拖上天平仍走落盘对白。</summary>
+    public List<DialogueLine> TapLines = new();
+
     private bool dragging;
     private bool done;
+    private bool lifted;
+    private bool tapUsed;
+    private Vector2 pressPos;
     private Vector2 dragOffset;
     private float homeLeft;
     private float homeTop;
@@ -59,26 +65,48 @@ public partial class DragProp : TextureRect
             if (mb.Pressed)
             {
                 dragging = true;
-                dragOffset = GetGlobalMousePosition() - GlobalPosition;
-                ZIndex = 30;
-                var tw = CreateTween();
-                tw.SetParallel(true);
-                tw.TweenProperty(this, "scale", new Vector2(1.12f, 1.12f), 0.12);
-                tw.TweenProperty(this, "modulate", new Color(1.05f, 1.02f, 0.96f), 0.12);
-                AudioManager.Instance?.PlaySfx(AudioManager.SfxTick, -16f, 0.03f, 0.9f);
+                lifted = false;
+                pressPos = GetGlobalMousePosition();
+                dragOffset = pressPos - GlobalPosition;
             }
             else if (dragging)
             {
                 dragging = false;
-                TryDrop();
+                if (!lifted)
+                    PlayTap();
+                else
+                    TryDrop();
             }
         }
-        else if (@event is InputEventMouseMotion && dragging)
+        else if (@event is InputEventMouseMotion mm && dragging)
         {
-            // 跟手（转换到父节点坐标）
+            if (!lifted && pressPos.DistanceTo(mm.GlobalPosition) < 8f)
+                return;
+            if (!lifted)
+                Lift();
             var target = GetGlobalMousePosition() - dragOffset;
             Position = GetParent<Control>().GetGlobalTransform().AffineInverse() * target;
         }
+    }
+
+    private void Lift()
+    {
+        lifted = true;
+        ZIndex = 30;
+        var tw = CreateTween();
+        tw.SetParallel(true);
+        tw.TweenProperty(this, "scale", new Vector2(1.12f, 1.12f), 0.12);
+        tw.TweenProperty(this, "modulate", new Color(1.05f, 1.02f, 0.96f), 0.12);
+        AudioManager.Instance?.PlaySfx(AudioManager.SfxTick, -16f, 0.03f, 0.9f);
+    }
+
+    private void PlayTap()
+    {
+        var dm = DialogueManager.Instance;
+        if (tapUsed || TapLines == null || TapLines.Count == 0 || dm == null || dm.IsBusy || dm.IsUiSuppressed)
+            return;
+        tapUsed = true;
+        dm.PlayLines(TapLines);
     }
 
     private void TryDrop()

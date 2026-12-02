@@ -160,7 +160,7 @@ public partial class MomentsPage : Control
     /// <summary>当前能发的组：章节到了、还没发过</summary>
     private List<MomentPublishGroup> AvailableGroups()
     {
-        int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         var list = new List<MomentPublishGroup>();
         foreach (var g in data.PublishGroups ?? new List<MomentPublishGroup>())
         {
@@ -439,7 +439,7 @@ public partial class MomentsPage : Control
         col.AddThemeConstantOverride("separation", 10);
         row.AddChild(col);
 
-        var name = new Label { Text = post.Author, MouseFilter = MouseFilterEnum.Ignore };
+        var name = new Label { Text = ShownWeChatName(post.Author), MouseFilter = MouseFilterEnum.Ignore };
         name.AddThemeFontSizeOverride("font_size", 26);
         name.AddThemeColorOverride("font_color", NameBlue);
         col.AddChild(name);
@@ -554,7 +554,7 @@ public partial class MomentsPage : Control
         {
             var likes = new Label
             {
-                Text = "♥ " + string.Join("，", ui.Post.Likes),
+                Text = "♥ " + string.Join("，", ShownLikes(ui.Post.Likes)),
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             likes.AddThemeFontSizeOverride("font_size", 24);
@@ -570,7 +570,7 @@ public partial class MomentsPage : Control
                 FitContent = true,
                 ScrollActive = false,
                 MouseFilter = MouseFilterEnum.Ignore,
-                Text = $"[color=#576B95]{EscapeBbcode(c.Author)}[/color]：{EscapeBbcode(c.Text)}",
+                Text = $"[color=#576B95]{EscapeBbcode(ShownWeChatName(c.Author))}[/color]：{EscapeBbcode(c.Text)}",
             };
             line.AddThemeFontSizeOverride("normal_font_size", 24);
             line.AddThemeColorOverride("default_color", TextDark); // RichTextLabel 默认白字，浅灰底上看不清
@@ -771,6 +771,23 @@ public partial class MomentsPage : Control
     }
 
     // ==================== 小工具 ====================
+
+    /// <summary>朋友圈里的名字走微信显示名。没改备注时，江晚萤显示成网名。</summary>
+    private static string ShownWeChatName(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name == "我")
+            return name;
+        var contact = WeChatData.FindByName(name);
+        return contact == null ? name : WeChatData.DisplayName(contact);
+    }
+
+    private static List<string> ShownLikes(List<string> likes)
+    {
+        var shown = new List<string>();
+        foreach (var like in likes)
+            shown.Add(ShownWeChatName(like));
+        return shown;
+    }
 
     /// <summary>动态作者头像：有图用图，没图首字色块</summary>
     private static Control MakeAuthorAvatar(MomentPost post, float size)

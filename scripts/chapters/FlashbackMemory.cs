@@ -64,6 +64,7 @@ public partial class FlashbackMemory : Control
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         if (done)
             return;
         t += (float)delta;

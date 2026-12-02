@@ -524,6 +524,15 @@ public partial class PhoneDesktop : Control
     {
         if (icons.TryGetValue("wechat", out var wechat))
             wechat.SetBadge(LiveEvents.TotalUnread);
+
+        // 「开始懂了」App 发现引导：已经开始积成长、但还没点开看过 → 挂个小红点，
+        // 不然这个 App 很可能通关了都没人发现（新玩家引导复核补的）
+        if (icons.TryGetValue("growth", out var growth))
+        {
+            var gm = GameManager.Instance;
+            bool poke = gm != null && gm.Growth > 0 && !gm.HasSeenPage("growth_app");
+            growth.SetBadge(poke ? 1 : 0);
+        }
     }
 }
 

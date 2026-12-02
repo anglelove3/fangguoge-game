@@ -449,6 +449,7 @@ public partial class RideTrack : Control
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         for (int i = passers.Count - 1; i >= 0; i--)
         {
             var body = passers[i];
@@ -609,6 +610,7 @@ public partial class RideTrack : Control
 
         public override void _Process(double delta)
         {
+            if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
             float dt = (float)delta;
             tSec += dt;
 

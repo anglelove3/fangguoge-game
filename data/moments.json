@@ -473,6 +473,422 @@
       ],
       "avatar": "res://assets/art/chat/avatar_ma.png",
       "reply_chance": 1.0
+    },
+    {
+      "id": "echo_order",
+      "author": "同桌",
+      "avatar": "res://assets/art/chat/avatar_deskmate_v1.png",
+      "time": "昨天",
+      "afterChapter": 2,
+      "requiresChoice": "ch01_order_food",
+      "requiresValue": 0,
+      "text": "听说某人聚餐的时候自己点菜了，还点了辣子鸡。都行哥这是要进化啊。",
+      "images": [],
+      "likes": [
+        "俊杰（师弟）"
+      ],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "哈哈。"
+      ],
+      "reply_chance": 0.6
+    },
+    {
+      "id": "echo_remark",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 11,
+      "requiresChoice": "ch10_remark",
+      "requiresValue": 1,
+      "text": "三点水旁，站着一个提水的人。……没什么，练字。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_charge_gamble",
+      "author": "同桌",
+      "avatar": "res://assets/art/chat/avatar_deskmate_v1.png",
+      "time": "2 天前",
+      "afterChapter": 13,
+      "requiresChoice": "ch12_charge1",
+      "requiresValue": 1,
+      "text": "有人骑车往南走，电量见底了还往前冲。问他怕不怕，他说风在后面推。",
+      "images": [],
+      "likes": [
+        "申哥（老家发小）"
+      ],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "注意安全。"
+      ],
+      "reply_chance": 0.6
+    },
+    {
+      "id": "echo_charge_steady",
+      "author": "同桌",
+      "avatar": "res://assets/art/chat/avatar_deskmate_v1.png",
+      "time": "2 天前",
+      "afterChapter": 13,
+      "requiresChoice": "ch12_charge1",
+      "requiresValue": 0,
+      "text": "有人出远门之前，先把电充满了才上路。稳，是真的稳。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "稳。"
+      ],
+      "reply_chance": 0.6
+    },
+    {
+      "id": "echo_cold_s",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 14,
+      "requiresChoice": "ch18_cold",
+      "requiresValue": 0,
+      "text": "守住饭桌的人，第二天也在。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯，在。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_heart_admit",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 15,
+      "requiresChoice": "ch14_heartbeat",
+      "requiresValue": 0,
+      "text": "今天有人说了实话。心跳声这种东西，原来是藏不住的。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_heart_earphone",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 15,
+      "requiresChoice": "ch14_heartbeat",
+      "requiresValue": 2,
+      "text": "分了一半耳机出去的人，连歌都变好听了一点。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_shoulder_coat",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 16,
+      "requiresChoice": "ch15_shoulder",
+      "requiresValue": 0,
+      "text": "外套上有洗衣液的味道。……就说一句，谢谢。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_shoulder_light",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 16,
+      "requiresChoice": "ch15_shoulder",
+      "requiresValue": 1,
+      "text": "昨晚睡了个好觉。有人把光挡掉了，我知道。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_final_sent",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 17,
+      "requiresChoice": "ch16_final",
+      "requiresValue": 0,
+      "text": "台风过境。天晴了。有人比天气预报先告诉我。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_shell_keep",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 21,
+      "requiresChoice": "ch21_shell",
+      "requiresValue": 0,
+      "text": "书桌上多了一对贝壳。挨着车票，刚刚好。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_shell_photo",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 21,
+      "requiresChoice": "ch21_shell",
+      "requiresValue": 1,
+      "text": "有些东西留在原地，才会一直在。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_reply_meal",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 3,
+      "requiresChoice": "ch02_reply",
+      "requiresValue": 0,
+      "text": "有人说，到时候请我吃饭。记下了，不许赖。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
+    },
+    {
+      "id": "echo_night_call",
+      "author": "申哥（老家发小）",
+      "avatar": "res://assets/art/chat/avatar_shenge.png",
+      "time": "昨天",
+      "afterChapter": 7,
+      "requiresChoice": "ch06_night",
+      "requiresValue": 2,
+      "text": "半夜接到个电话，没说什么正经事，就是聊。聊完他说，睡了。有些人，你半夜打过去，他真接。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_night_walk",
+      "author": "同桌",
+      "avatar": "res://assets/art/chat/avatar_deskmate_v1.png",
+      "time": "昨天",
+      "afterChapter": 7,
+      "requiresChoice": "ch06_night",
+      "requiresValue": 0,
+      "text": "有人凌晨一点半在楼下走了三圈，第二天顶着黑眼圈来实验室。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_count_from_now",
+      "author": "金艮",
+      "avatar": "res://assets/art/chat/avatar_jingen.png",
+      "time": "昨天",
+      "afterChapter": 9,
+      "requiresChoice": "ch08_reply",
+      "requiresValue": 1,
+      "text": "今晚有人问我，以前算不算。我说，算。从现在开始，也算。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5
+    },
+    {
+      "id": "echo_plan_river",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 12,
+      "requiresChoice": "ch11_plan",
+      "requiresValue": 0,
+      "text": "风大的时候，有人把围巾带来了。走到桥头，又折回来。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
+    },
+    {
+      "id": "echo_plan_billiard",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 12,
+      "requiresChoice": "ch11_plan",
+      "requiresValue": 1,
+      "text": "上次没打完的局，今天打完了。输的人请奶茶，不许耍赖。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
+    },
+    {
+      "id": "echo_first_account",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 14,
+      "requiresChoice": "ch13_firstword",
+      "requiresValue": 1,
+      "text": "有人见面第一句话，先报了个账：389 公里，三次电，一场雨。……傻子。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
+    },
+    {
+      "id": "echo_first_warm",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 14,
+      "requiresChoice": "ch13_firstword",
+      "requiresValue": 2,
+      "text": "他把我随口说的话记了一路。这边冷，出门全靠走——他还递了个暖宝宝。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
+    },
+    {
+      "id": "echo_seat_music",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 20,
+      "requiresChoice": "ch19_seat",
+      "requiresValue": 1,
+      "text": "四个小时的车，一人一只耳机。歌单听完了，话没说几句，也不觉得闷。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
+    },
+    {
+      "id": "echo_plan_slow",
+      "author": "江晚萤",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "昨天",
+      "afterChapter": 20,
+      "requiresChoice": "ch20_plan",
+      "requiresValue": 0,
+      "text": "行程表删到最后一行：赣江边，散步。这一行，不删。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.5,
+      "authorId": "jie"
     }
   ],
   "publishGroups": [

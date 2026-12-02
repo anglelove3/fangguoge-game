@@ -30,8 +30,40 @@ public partial class GameManager : Node
     public int Affection { get; private set; } = StatStart;   // 好感度（0-100）
     public int Courage { get; private set; } = StatStart;     // 勇气值（0-100）
 
-    // 当前章节编号（0=序章，1-15=各章）
+    /// <summary>成长值（数值策划线）：打完章节与冷场战斗累积，分阶段（口径在 data/numeric/numeric.json）。老存档没有这个字段 → 0，从当前进度开始积，不补发。</summary>
+    public int Growth { get; private set; } = 0;
+
+    /// <summary>当前成长阶段序号与称号</summary>
+    public int GrowthStage => NumericData.StageIndex(Growth);
+    public string GrowthStageTitle => NumericData.StageOf(Growth).Title;
+
+    // 当前章节编号（0=序章，1-17=各章，18=插在十三和十四之间的约会）
     public int CurrentChapter { get; set; } = 0;
+
+    /// <summary>
+    /// 标记剧情进度：CurrentChapter 照常跟到当前章（手机内容按它防剧透），
+    /// 但「玩到过最远哪一章」单独记 FurthestChapter，只进不退。
+    /// 【实机复现过的软锁】以前继续面板直接拿 CurrentChapter 当解锁上限：
+    /// 玩到后段的人重看一遍序章，进章时把 CurrentChapter 写成 0 并落盘，
+    /// 回主菜单继续游戏就只剩序章能选，等于被锁在开头。
+    /// 约会章 18 在故事顺序里位于 13 与 14 之间，不能按数字大小比，用 Rank 折算。
+    /// </summary>
+    public void MarkProgress(int chapter)
+    {
+        CurrentChapter = chapter;
+        static int Rank(int c) => c >= 99 ? int.MaxValue : c == 18 ? 135 : c * 10;
+        if (Rank(chapter) > Rank(FurthestChapter))
+            FurthestChapter = chapter;
+    }
+
+    /// <summary>玩到过的最远章节（继续面板的解锁上限；只进不退，老存档按 currentChapter 补）</summary>
+    public int FurthestChapter { get; private set; } = 0;
+
+    /// <summary>
+    /// 剧情进度。约会章的存档号是 18，手机、朋友圈仍停在第十三章已经见过的内容，
+    /// 避免把第十四章之后的聊天提前放出来。
+    /// </summary>
+    public int StoryChapter => CurrentChapter == 18 ? 13 : CurrentChapter;
 
     /// <summary>
     /// 是否通关过（第三轮反馈 13）：二周目入口（跳过序章 / 章节选择）只对通关过的玩家开放。
@@ -56,6 +88,23 @@ public partial class GameManager : Node
 
     // 已经"进去看过"的系统页面（第十五轮：订阅号/微信运动这类写死角标，看过就消，存档保留）
     private readonly System.Collections.Generic.HashSet<string> seenPages = new();
+
+    // 已经读过的对白行（已读跳过用；键 = 章节|说话人|正文。跨周目保留——读过就是读过）
+    private readonly System.Collections.Generic.HashSet<string> seenLines = new();
+
+    // 已解锁的成就 id（跨周目保留：新开一局，成就墙不清空）
+    private readonly System.Collections.Generic.HashSet<string> achievements = new();
+
+    /// <summary>元系统提示（成就解锁 / 抉择重写）：GameManager 只发信号，DialogueManager 的浮层负责显示</summary>
+    public static event System.Action<string, string> MetaToast;
+
+    /// <summary>发一条元系统提示（标题 + 一句正文）</summary>
+    public static void RaiseMetaToast(string title, string body) => MetaToast?.Invoke(title, body);
+
+    /// <summary>抉择重演目标（不进存档）：从结算回顾页点进来时设置，进对应章节后已读跳过自动打开</summary>
+    public static string ReplayTargetChoice = "";
+    /// <summary>重演目标所在的对白文件 id（如 ch14）</summary>
+    public static string ReplayTargetChapterId = "";
 
     // 背包里的物品 id（第十五轮：手机 + 剧情物品 + 隐藏物品；存档保留）
     private readonly System.Collections.Generic.HashSet<string> inventory = new();
@@ -124,7 +173,7 @@ public partial class GameManager : Node
     {
         if (chapterIndex >= 0)
         {
-            CurrentChapter = chapterIndex;
+            MarkProgress(chapterIndex);
         }
 
         GD.Print($"[场景切换] 章节 {CurrentChapter} → {scenePath}");
@@ -138,7 +187,7 @@ public partial class GameManager : Node
     {
         if (chapterIndex >= 0)
         {
-            CurrentChapter = chapterIndex;
+            MarkProgress(chapterIndex);
         }
 
         GD.Print($"[场景切换(带过渡)] 章节 {CurrentChapter} → {scenePath}");
@@ -178,6 +227,20 @@ public partial class GameManager : Node
         GD.Print($"[勇气值] {Courage} ({(value >= 0 ? "+" : "")}{value})");
     }
 
+    /// <summary>增加成长值（只涨不跌；调用方自己落档或随后 RecordChoice 带走）</summary>
+    public void AddGrowth(int value)
+    {
+        if (value <= 0)
+            return;
+        int before = NumericData.StageIndex(Growth);
+        Growth += value;
+        int after = NumericData.StageIndex(Growth);
+        GD.Print($"[成长值] {Growth} (+{value}) · 阶段《{NumericData.StageOf(Growth).Title}》");
+        if (after > before)
+            GD.Print($"[成长值] 阶段提升：《{NumericData.StageOf(Growth).Title}》");
+        Achievements.Check(this);
+    }
+
     /// <summary>
     /// 找到一个隐藏物品（按 id 记账：同一个东西重复点不会重复计数）
     /// </summary>
@@ -194,6 +257,7 @@ public partial class GameManager : Node
         // 第十五轮：隐藏物品同时进背包展示（拾取弹窗、物品详情都在背包里看）
         if (!string.IsNullOrEmpty(itemId))
             AddItem(itemId);
+        Achievements.Check(this);
         GD.Print($"[隐藏物品] {HiddenItemsFound}/{TotalHiddenItems}：{DataStore.HiddenItemName(itemId)}");
     }
 
@@ -215,7 +279,45 @@ public partial class GameManager : Node
         // 结束页的「选择回顾」不该把这一步当成没发生过。
         // （顺手把同一刻的数值/关系一起带走了——存档是整份写的。）
         SaveGame();
+        Achievements.Check(this);
         GD.Print($"[选择记录] {choiceId} = 选项{optionIndex}");
+    }
+
+    // ========== 已读对白（已读跳过） ==========
+
+    /// <summary>这句对白以前读过吗</summary>
+    public bool IsLineSeen(string lineKey) => !string.IsNullOrEmpty(lineKey) && seenLines.Contains(lineKey);
+
+    /// <summary>记下"这句读过了"（不单独落盘，跟着下一次 SaveGame 一起走）</summary>
+    public void MarkLineSeen(string lineKey)
+    {
+        if (!string.IsNullOrEmpty(lineKey))
+            seenLines.Add(lineKey);
+    }
+
+    // ========== 成就 ==========
+
+    /// <summary>这个成就解锁了吗</summary>
+    public bool HasAchievement(string id) => !string.IsNullOrEmpty(id) && achievements.Contains(id);
+
+    /// <summary>已解锁成就数</summary>
+    public int AchievementCount => achievements.Count;
+
+    /// <summary>解锁成就：第一次解锁才落盘 + 弹提示；重复调用安静跳过</summary>
+    public void UnlockAchievement(string id, string name, string desc)
+    {
+        if (string.IsNullOrEmpty(id) || !achievements.Add(id))
+            return;
+        SaveGame();
+        RaiseMetaToast($"成就 · {name}", desc);
+        GD.Print($"[成就] 解锁：{name}");
+    }
+
+    /// <summary>静默补记成就（读档时按现有进度补齐，不弹提示）</summary>
+    public void GrantAchievementSilent(string id)
+    {
+        if (!string.IsNullOrEmpty(id))
+            achievements.Add(id);
     }
 
     /// <summary>这个选择（或门控钥匙）记录过吗？聊天消息的 gateChoice 渲染过滤用它。</summary>
@@ -285,7 +387,7 @@ public partial class GameManager : Node
         { 0, 100 }, { 1, 100 }, { 2, 88 }, { 3, 74 }, { 4, 60 },
         { 5, 64 }, { 6, 58 }, { 7, 100 }, { 8, 82 }, { 9, 64 },
         { 10, 20 }, { 11, 100 }, { 12, 100 }, { 13, 82 },
-        { 14, 100 }, { 15, 60 }, { 16, 100 },
+        { 14, 100 }, { 15, 60 }, { 16, 100 }, { 18, 76 },
     };
 
     /// <summary>
@@ -360,6 +462,7 @@ public partial class GameManager : Node
         if (!string.IsNullOrEmpty(itemId) && inventory.Add(itemId))
         {
             SaveGame(); // 拿到东西就落档，别等切场景
+            Achievements.Check(this);
             GD.Print($"[背包] 获得物品：{itemId}");
         }
     }
@@ -625,7 +728,9 @@ public partial class GameManager : Node
             version = SaveVersion,
             affection = Affection,
             courage = Courage,
+            growth = Growth,
             currentChapter = CurrentChapter,
+            furthestChapter = FurthestChapter,
             cleared = Cleared,
             hiddenItemsFound = HiddenItemsFound,
             hiddenItemIds = new System.Collections.Generic.List<string>(hiddenItemIds),
@@ -638,7 +743,9 @@ public partial class GameManager : Node
             relationships = relationships,
             pinnedContacts = new System.Collections.Generic.List<string>(pinnedContacts),
             usedItems = new System.Collections.Generic.List<string>(usedItems),
-            phoneBattery = PhoneBattery
+            phoneBattery = PhoneBattery,
+            seenLines = new System.Collections.Generic.List<string>(seenLines),
+            achievements = new System.Collections.Generic.List<string>(achievements)
         };
 
         // 设置 JSON 格式化为可读格式（方便调试）
@@ -698,7 +805,10 @@ public partial class GameManager : Node
             // 把读到的数据恢复到当前状态
             Affection = saveData.affection;
             Courage = saveData.courage;
+            Growth = saveData.growth; // 老存档没有 → 0（新系统从当前进度开始积）
             CurrentChapter = saveData.currentChapter;
+            // 最远进度：老存档没有这个字段（读出 0）→ 按当前章补，解锁上限不能比当前还低
+            FurthestChapter = Math.Max(saveData.furthestChapter, saveData.currentChapter);
             // 【第三轮反馈 13】通关标记：老存档没有 cleared 字段，但章节号 99 本身就是"通关过"，
             // 按它补一份，免得老玩家二周目入口反而被藏起来。
             Cleared = saveData.cleared || saveData.currentChapter >= 99;
@@ -769,6 +879,18 @@ public partial class GameManager : Node
                 if (!string.IsNullOrEmpty(id))
                     usedItems.Add(id);
 
+            // 已读对白 + 已解锁成就（老存档没有这两个字段 → 按空处理；
+            // 成就在下面按现有进度静默补齐，老玩家该有的不会缺）
+            seenLines.Clear();
+            foreach (var id in saveData.seenLines ?? new())
+                if (!string.IsNullOrEmpty(id))
+                    seenLines.Add(id);
+            achievements.Clear();
+            foreach (var id in saveData.achievements ?? new())
+                if (!string.IsNullOrEmpty(id))
+                    achievements.Add(id);
+            Achievements.SyncSilent(this);
+
             // 手机电量（第二十轮 F4）：老存档没有这个字段 → 0，紧接着的进章同步会按章节表校正
             PhoneBattery = Mathf.Clamp(saveData.phoneBattery, 0, 100);
 
@@ -814,6 +936,9 @@ public partial class GameManager : Node
                 choiceHistory = shiftedChoices;
                 shifted = true;
             }
+
+            // 章节号平移之后，最远进度跟着当前章重新兜底（老档没有独立的最远字段）
+            FurthestChapter = Math.Max(FurthestChapter, CurrentChapter);
 
             // 存档落后于当前格式 → 顺手写回一次，把新字段（关系账）补上，
             // 下次读档就不用再走一遍迁移。
@@ -921,7 +1046,9 @@ public partial class GameManager : Node
     {
         Affection = StatStart;
         Courage = StatStart;
+        Growth = 0;
         CurrentChapter = 0;
+        FurthestChapter = 0;
         HiddenItemsFound = 0;
         hiddenItemIds.Clear();
         choiceHistory.Clear();
@@ -935,6 +1062,7 @@ public partial class GameManager : Node
         PhoneBattery = 100;     // 全新的一局：满电出门（第二十轮 F4）
         pinnedContacts.Clear(); // 全新的一局：谁都没被置顶
         usedItems.Clear();      // 全新的一局：礼花筒还没拉过
+        // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
     }
 }
@@ -953,7 +1081,11 @@ public class SaveData
     public int version { get; set; }
     public int affection { get; set; }
     public int courage { get; set; }
+    /// <summary>成长值（数值策划线；老存档没有这个字段 → 0）</summary>
+    public int growth { get; set; }
     public int currentChapter { get; set; }
+    /// <summary>玩到过的最远章节（老存档没有 → 0，读档时按 currentChapter 补）</summary>
+    public int furthestChapter { get; set; }
     /// <summary>是否通关过（第三轮；老存档没有这个字段 → false，但 currentChapter>=99 会补齐）</summary>
     public bool cleared { get; set; }
     public int hiddenItemsFound { get; set; }
@@ -984,6 +1116,12 @@ public class SaveData
 
     /// <summary>手机电量（第二十轮 F4；老存档没有这个字段 → 读档后 0，第一次进章就按章节表同步）</summary>
     public int phoneBattery { get; set; }
+
+    /// <summary>已读对白行键（已读跳过用；老存档没有这个字段 → null → 按空处理）</summary>
+    public System.Collections.Generic.List<string> seenLines { get; set; }
+
+    /// <summary>已解锁成就 id（跨周目保留；老存档没有这个字段 → 读档时按进度静默补齐）</summary>
+    public System.Collections.Generic.List<string> achievements { get; set; }
 }
 
 /// <summary>

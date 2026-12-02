@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch01.cs" id="1_ch01"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/day_lab_v3.jpg" id="2_day"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch01_restaurant_v4.jpg" id="3_rest"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch01_restaurant_v6.jpg" id="3_rest"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)
@@ -102,7 +102,7 @@ theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 24
-text = "热闹的川菜馆……好像有什么在等着你（0/2）"
+text = "热闹的川渝人家……好像有什么在等着你（0/2）"
 horizontal_alignment = 1
 
 [node name="Hotspots" type="Control" parent="."]
@@ -117,10 +117,10 @@ mouse_filter = 2
 [node name="MenuBtn" type="Button" parent="Hotspots"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.185
-anchor_top = 0.77
-anchor_right = 0.47
-anchor_bottom = 0.995
+anchor_left = 0.03
+anchor_top = 0.855
+anchor_right = 0.27
+anchor_bottom = 0.985
 grow_horizontal = 2
 grow_vertical = 2
 mouse_default_cursor_shape = 2
@@ -132,10 +132,10 @@ theme_override_styles/disabled = SubResource("SB_hot_disabled")
 [node name="GroupBtn" type="Button" parent="Hotspots"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.2
-anchor_top = 0.12
-anchor_right = 0.9
-anchor_bottom = 0.7
+anchor_left = 0.04
+anchor_top = 0.16
+anchor_right = 0.98
+anchor_bottom = 0.82
 grow_horizontal = 2
 grow_vertical = 2
 mouse_default_cursor_shape = 2

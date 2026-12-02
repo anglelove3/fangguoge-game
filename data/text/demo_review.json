@@ -16,7 +16,7 @@
       "choice": "ch01_order_food",
       "chapter": "ch01",
       "where": "第一章《都行》",
-      "label": "川菜馆点菜，你最后点的是"
+      "label": "川渝人家点菜，你最后点的是"
     },
     {
       "choice": "ch01_heart_menu",
@@ -245,6 +245,18 @@
       "chapter": "ch13",
       "where": "第十三章《十里长亭》",
       "label": "她说「下次」，你听到的是"
+    },
+    {
+      "choice": "ch18_notice",
+      "chapter": "ch18",
+      "where": "约会《只有两个人》",
+      "label": "她站在灯底下，你把那句话"
+    },
+    {
+      "choice": "ch18_next",
+      "chapter": "ch18",
+      "where": "约会《只有两个人》",
+      "label": "下一次见面，你是怎么定下来的"
     },
     {
       "choice": "ch14_heart_supper_heart",

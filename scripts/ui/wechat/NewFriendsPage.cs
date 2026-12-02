@@ -103,7 +103,7 @@ public partial class NewFriendsPage : Control
         mid.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         mid.AddThemeConstantOverride("separation", 8);
         hbox.AddChild(mid);
-        mid.AddChild(SystemPagesKit.MakeLabel(c.Name, 30, TextDark));
+        mid.AddChild(SystemPagesKit.MakeLabel(WeChatData.DisplayName(c), 30, TextDark));
         if (!string.IsNullOrEmpty(c.FriendSource))
             mid.AddChild(SystemPagesKit.MakeLabel(c.FriendSource, 22, TextGray));
 
@@ -150,7 +150,7 @@ public partial class NewFriendsPage : Control
         add.AddThemeStyleboxOverride("hover", done);
         add.AddThemeStyleboxOverride("disabled", done);
 
-        ToastRequested?.Invoke(DataStore.Text("sys.new_friends_toast", c.Name));
+        ToastRequested?.Invoke(DataStore.Text("sys.new_friends_toast", WeChatData.DisplayName(c)));
         FriendAdded?.Invoke(c.Id);
         AudioManager.Instance?.PlaySfx(AudioManager.SfxConfirmSoft);
     }

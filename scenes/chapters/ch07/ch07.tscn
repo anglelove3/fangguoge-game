@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/chapters/Ch07.cs" id="1_ch07"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch07_lab_v3.jpg" id="2_lab"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch07_campus_v3.jpg" id="3_campus"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch07_lanting_v8.jpg" id="4_lanting"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch07_lanting_v12.jpg" id="4_lanting"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/dorm_break_night_v2.jpg" id="5_dorm"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch07_beach_v4.jpg" id="6_beach"]
 
@@ -233,7 +233,7 @@ theme_override_colors/font_color = Color(1, 0.97, 0.92, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.1, 0.9)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 76
-text = "第七章：碧蓝蓝天"
+text = "第七章：来了就行"
 horizontal_alignment = 1
 
 [node name="ChapterSubtitle" type="Label" parent="."]

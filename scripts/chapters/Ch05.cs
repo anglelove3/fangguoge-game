@@ -27,8 +27,8 @@ public partial class Ch05 : ChapterBase
     private bool phoneDone;  // 三选一做完了（妈的消息也跟着演完）
     private bool finished;   // 尾声播放中
 
-    private ulong lastActivityMsec;
-    private const ulong IdleHintDelayMsec = 12000;
+    private ulong lastPhonePulse;
+    private const ulong PhonePulseMsec = 2800;
 
     protected override void OnChapterReady()
     {
@@ -47,9 +47,8 @@ public partial class Ch05 : ChapterBase
         phoneGlow = HotspotGlow.Attach(phoneBtn);
         HotspotGlow.Attach(bedBtn);
 
-        // 热点按美术图坐标登记（背景 cover 缩放也不漂）
-        // 第三轮反馈 11：换成床视角——手机就躺在被子上
-        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.50f, 0.50f, 0.08f, 0.07f)); // 书桌上的手机
+        // 手机在书桌前沿，屏幕亮着。床上那只已经盖掉。
+        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.69f, 0.555f, 0.055f, 0.05f));
         ArtAnchor.TrackFraction(bedBtn, new Rect2(0.58f, 0.64f, 0.40f, 0.34f));    // 右侧那张床
 
         // "点万物有回应"（沿用宿舍那套：泡面碗、走廊声控灯）
@@ -69,7 +68,8 @@ public partial class Ch05 : ChapterBase
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", () =>
         {
-            DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OnArriveFinished);
+            AddChild(new BalconyLight(() =>
+                DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OnArriveFinished)));
         });
     }
 
@@ -77,23 +77,27 @@ public partial class Ch05 : ChapterBase
     {
         base._Process(delta);
         var dm = DialogueManager.Instance;
-        if (dm == null || dm.IsBusy)
-        {
-            lastActivityMsec = Time.GetTicksMsec();
-            return;
-        }
-
-        if (!hotspotsRoot.Visible || finished)
+        if (dm == null || dm.IsBusy || !hotspotsRoot.Visible || finished || phoneDone)
             return;
 
-        if (Time.GetTicksMsec() - lastActivityMsec < IdleHintDelayMsec)
+        if (Time.GetTicksMsec() - lastPhonePulse < PhonePulseMsec)
             return;
 
-        lastActivityMsec = Time.GetTicksMsec();
-
-        // 发呆：没做选择时手机呼吸，做完了就提醒睡下
-        if (!phoneDone && phoneGlow != null)
+        lastPhonePulse = Time.GetTicksMsec();
+        if (phoneGlow != null)
             HotspotGlow.Pulse(phoneGlow, 0f);
+    }
+
+    /// <summary>这一段正等他拿手机。背包里打开手机，和点桌上那只是同一段。</summary>
+    protected override bool OnBagPhoneOpened()
+    {
+        if (finished || phoneDone || hotspotsRoot == null || !hotspotsRoot.Visible)
+            return false;
+        var dm = DialogueManager.Instance;
+        if (dm != null && dm.IsBusy)
+            return false;
+        OnPhonePressed();
+        return true;
     }
 
     private void OnArriveFinished()
@@ -102,7 +106,9 @@ public partial class Ch05 : ChapterBase
         {
             hotspotsRoot.Visible = true;
             phoneBtn.Visible = true;
-            lastActivityMsec = Time.GetTicksMsec();
+            lastPhonePulse = Time.GetTicksMsec();
+            if (phoneGlow != null)
+                HotspotGlow.Pulse(phoneGlow, 0.2f);
             UpdateHint();
         });
     }
@@ -126,7 +132,7 @@ public partial class Ch05 : ChapterBase
         if (dm == null || dm.IsBusy || finished || phoneDone)
             return;
 
-        lastActivityMsec = Time.GetTicksMsec();
+        lastPhonePulse = Time.GetTicksMsec();
         HotspotGlow.Sparkle(phoneBtn);
         hintLabel.Visible = false;
 
@@ -175,7 +181,7 @@ public partial class Ch05 : ChapterBase
         AddChild(overlay);
         overlay.Closed += () =>
         {
-            lastActivityMsec = Time.GetTicksMsec();
+            lastPhonePulse = Time.GetTicksMsec();
             var dm = DialogueManager.Instance;
             string seq = QqSpaceView.DiscoveredOnce ? "qq_reveal" : "qq_skip";
             GameManager.Instance.RecordChoice("qq_discovered", QqSpaceView.DiscoveredOnce ? 1 : 0);

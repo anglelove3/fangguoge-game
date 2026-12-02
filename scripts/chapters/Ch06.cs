@@ -36,7 +36,7 @@ public partial class Ch06 : ChapterBase
 
     protected override void OnChapterReady()
     {
-        GD.Print("第六章：手滑 —— 凌晨一点半，手滑点开了旧聊天");
+        GD.Print("第六章：最近还好吗 —— 凌晨一点半，手滑点开了旧聊天");
 
         // 第十一轮 B4：这一章是深夜，换第三首吉姆诺佩蒂（更慢、更空）
         // 第十一轮 B4：这一章是深夜，换第三首吉姆诺佩蒂（更慢、更空）
@@ -55,30 +55,17 @@ public partial class Ch06 : ChapterBase
 
         glows["phone"] = HotspotGlow.Attach(phoneBtn);
 
-        // 第十五轮：热点按"美术图坐标"登记（手机 = 美术实测位置），窗口不成 16:9 也不漂
-        // 第三轮反馈 5/7/9：手机热点原来登记在 (1616,880)——换算后正好压在右下角"返回菜单"上，
-        // 而且这一章画面里根本没画手机，玩家点到的是桌上的烟盒。现在手机贴片挂回窗台，
-        // 热点跟着贴片走，离开 HUD 安全区。
-        // 新宿舍：手机和耳机都在书桌上，烟灰缸在台灯旁边。
-        // 旧贴片是上一张书桌特写裁的，盖上来会对不齐，耳机只留热点。
-        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.50f, 0.50f, 0.07f, 0.06f));
-        ArtAnchor.TrackFraction(ashtrayBtn, new Rect2(0.60f, 0.52f, 0.05f, 0.045f));
-        ArtAnchor.TrackFraction(earphoneBtn, new Rect2(0.52f, 0.49f, 0.07f, 0.05f));
+        // 凌晨宿舍和整洁宿舍是同一间：耳机在桌左，手机在中间，烟灰缸靠吉他。
+        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.685f, 0.555f, 0.045f, 0.045f));
+        ArtAnchor.TrackFraction(earphoneBtn, new Rect2(0.625f, 0.52f, 0.06f, 0.07f));
+        ArtAnchor.TrackFraction(ashtrayBtn, new Rect2(0.73f, 0.55f, 0.04f, 0.04f));
         earphonePatch = null;
-
-        var phoneSprite = new TextureRect
-        {
-            Texture = ResourceLoader.Exists("res://assets/art/props/patch/phone_prop_v2.png")
-                ? GD.Load<Texture2D>("res://assets/art/props/patch/phone_prop_v2.png") : null,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        background.AddChild(phoneSprite);
-        ArtAnchor.TrackFraction(phoneSprite, new Rect2(0.50f, 0.50f, 0.07f, 0.06f));
 
         // "点万物有回应"：窗外的灯、柜门上的照片、那两桶泡面（data/flavor/ch06.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch06"));
+        ashtrayBtn.MoveToFront();
+        earphoneBtn.MoveToFront();
+        phoneBtn.MoveToFront();
 
         // "手机活起来"：手机热点右上角挂小红点（有未读消息时自己亮起来）
         LiveEvents.AttachPhoneDot(phoneBtn);
@@ -116,7 +103,7 @@ public partial class Ch06 : ChapterBase
         if (!hotspotsRoot.Visible || nightStarted)
             return;
 
-        if (Time.GetTicksMsec() - lastActivityMsec < IdleHintDelayMsec)
+        if (Time.GetTicksMsec() - lastActivityMsec < 2800)
             return;
 
         lastActivityMsec = Time.GetTicksMsec();
@@ -130,6 +117,8 @@ public partial class Ch06 : ChapterBase
         hotspotsRoot.Visible = true;
         hintLabel.Visible = true;
         lastActivityMsec = Time.GetTicksMsec();
+        if (glows.TryGetValue("phone", out var phoneGlow) && phoneGlow != null)
+            HotspotGlow.Pulse(phoneGlow, 0.3f);
         UpdateHint();
 
         // "手机活起来"：凌晨的宿舍里，li-lab 群有人还在报仪器空档
@@ -153,6 +142,18 @@ public partial class Ch06 : ChapterBase
     }
 
     // ==================== 手机：打开旧聊天 ====================
+
+    /// <summary>背包里打开手机，和点桌上那只走同一段旧聊天。</summary>
+    protected override bool OnBagPhoneOpened()
+    {
+        if (finished || nightStarted || chatOpen || hotspotsRoot == null || !hotspotsRoot.Visible)
+            return false;
+        var dm = DialogueManager.Instance;
+        if (dm != null && dm.IsBusy)
+            return false;
+        OnPhonePressed();
+        return true;
+    }
 
     private void OnPhonePressed()
     {

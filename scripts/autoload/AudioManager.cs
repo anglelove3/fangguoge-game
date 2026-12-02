@@ -79,6 +79,27 @@ public partial class AudioManager : Node
 	private const float AmbTrimDb = -5f;
 
 	/// <summary>
+	/// 逐曲响度修正（2026-12-02 实测各文件 mean volume 后定的）：
+	/// 各首 BGM 的文件响度最多差 18dB（sad_trio 均值 -39.7，gym3 -21.2），
+	/// 全局一个 Trim 拉不平。这里按"均值拉到约 -27 一带"给每首补增益，
+	/// 稀疏的钢琴曲不硬拉满，留动态。环境音同理（风声文件本身极轻）。
+	/// </summary>
+	private static readonly System.Collections.Generic.Dictionary<string, float> TrackTrim = new()
+	{
+		[BgmSadTrio] = 12f,
+		[BgmHeartbreaking] = 9f,
+		[BgmGym1] = 4f,
+		[BgmGym3] = -2f,
+		[BgmPianoBetween] = -1f,
+		[AmbWind] = 10f,
+		[AmbNight] = 3f,
+		[AmbMarket] = -3f,
+	};
+
+	private static float TrackTrimDb(string path) =>
+		path != null && TrackTrim.TryGetValue(path, out float db) ? db : 0f;
+
+	/// <summary>
 	/// BGM 让位偏移（第十五轮）：手机里的音乐 App 放歌时压到 -60dB（听不见），
 	/// 暂停 / 收起手机再调回 0——不用记住章节 BGM 是哪首，还的时候自然还原。
 	/// </summary>
@@ -171,7 +192,7 @@ public partial class AudioManager : Node
 		ambPlayer.Stream = stream;
 		ambPlayer.Play();
 		ambTween = CreateTween();
-		ambTween.TweenProperty(ambPlayer, "volume_db", volumeDb + AmbTrimDb + SfxVolDb * 0.5f, fadeSeconds)
+		ambTween.TweenProperty(ambPlayer, "volume_db", volumeDb + AmbTrimDb + TrackTrimDb(path) + SfxVolDb * 0.5f, fadeSeconds)
 			.SetTrans(Tween.TransitionType.Sine);
 	}
 
@@ -195,6 +216,20 @@ public partial class AudioManager : Node
 	/// <param name="fadeSeconds">交叉淡入淡出时长，0 = 立刻切</param>
 	public void PlayBgm(string path, float volumeDb = -14f, float fadeSeconds = 0f)
 	{
+		// 空路径是各章用来“把音乐停掉”的约定（她的视角、碎照片、放手长镜头）。
+		// 不能拿去 Load，否则引擎会报 res:// 找不到。
+		if (string.IsNullOrWhiteSpace(path))
+		{
+			FadeOutBgm(fadeSeconds);
+			return;
+		}
+
+		if (!ResourceLoader.Exists(path))
+		{
+			GD.PrintErr($"[音频] 找不到音乐文件：{path}");
+			return;
+		}
+
 		var stream = GD.Load<AudioStream>(path);
 		if (stream == null)
 		{
@@ -205,7 +240,7 @@ public partial class AudioManager : Node
 		if (bgmActive?.Stream == stream && bgmActive?.Playing == true)
 		{
 			bgmBaseDb = volumeDb;
-			bgmActive.VolumeDb = volumeDb + MusicVolDb + bgmDuckDb + BgmTrimDb;
+			bgmActive.VolumeDb = volumeDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(path);
 			return;
 		}
 
@@ -215,7 +250,7 @@ public partial class AudioManager : Node
 		else if (stream is AudioStreamMP3 mp3)
 			mp3.Loop = true;
 
-		float targetDb = volumeDb + MusicVolDb + bgmDuckDb + BgmTrimDb;
+		float targetDb = volumeDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(path);
 		bgmBaseDb = volumeDb;
 
 		// 不淡入淡出：直接换
@@ -256,15 +291,38 @@ public partial class AudioManager : Node
 	/// <summary>停止背景音乐（两个播放器都停）</summary>
 	public void StopBgm()
 	{
+		bgmTween?.Kill();
 		bgmA?.Stop();
 		bgmB?.Stop();
+	}
+
+	/// <summary>把正在放的音乐淡出后停下。没有在放的时候什么都不做。</summary>
+	private void FadeOutBgm(float fadeSeconds)
+	{
+		bool playing = (bgmA != null && bgmA.Playing) || (bgmB != null && bgmB.Playing);
+		if (!playing || fadeSeconds <= 0f)
+		{
+			StopBgm();
+			GD.Print("[音频] 背景音乐已停");
+			return;
+		}
+
+		bgmTween?.Kill();
+		bgmTween = CreateTween();
+		bgmTween.SetParallel(true);
+		if (bgmA != null && bgmA.Playing)
+			bgmTween.TweenProperty(bgmA, "volume_db", -60f, fadeSeconds);
+		if (bgmB != null && bgmB.Playing)
+			bgmTween.TweenProperty(bgmB, "volume_db", -60f, fadeSeconds);
+		bgmTween.Chain().TweenCallback(Callable.From(StopBgm));
+		GD.Print($"[音频] 背景音乐淡出（{fadeSeconds}s）");
 	}
 
 	/// <summary>设置页改了音量时调用：立刻作用到正在放的音乐上</summary>
 	public void RefreshVolumes()
 	{
 		if (bgmActive != null && bgmActive.Playing)
-			bgmActive.VolumeDb = bgmBaseDb + MusicVolDb + bgmDuckDb + BgmTrimDb;
+			bgmActive.VolumeDb = bgmBaseDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(bgmActive.Stream?.ResourcePath);
 	}
 
 	/// <summary>

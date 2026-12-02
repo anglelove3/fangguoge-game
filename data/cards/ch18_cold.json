@@ -1,0 +1,72 @@
+{
+  "_comment": "约会章冷场保卫战。卡牌数值在这里；敌人只写名字、路线和体型(kind)，HP/攻击/防御由 data/numeric/numeric.json 的敌人曲线生成；评级与伤害公式也归 numeric.json。source 四路：memory 旧物 / emotion 行动（在 actions 里） / pickup 餐厅拾取 / menu 菜单抽牌。row：front 前排挡，back 后排产暖场，any 任意。",
+  "atmosphere": 24,
+  "startWarmth": 4,
+  "waveWarmth": 3,
+  "maxTicksPerWave": 6,
+  "cards": [
+    { "id": "kazoo", "icon": "res://assets/art/cards/cold_kazoo.jpg", "name": "卡祖笛", "source": "memory", "sourceName": "旧物", "row": "back", "atk": 1, "hp": 5, "cost": 1, "gen": 2, "text": "在后排轻轻响，持续产暖场。" },
+    { "id": "earphone", "icon": "res://assets/art/cards/cold_earphone.jpg", "name": "分她一半", "source": "memory", "sourceName": "旧物", "row": "back", "atk": 2, "hp": 4, "cost": 2, "gen": 1, "text": "耳机分出去一半，话就近了。" },
+    { "id": "hot_cup", "icon": "res://assets/art/cards/cold_hotcup.jpg", "name": "还热着的杯子", "source": "memory", "sourceName": "旧物", "row": "front", "atk": 1, "hp": 8, "cost": 1, "gen": 1, "text": "杯壁还烫手，挡在最前面。" },
+    { "id": "ticket", "icon": "res://assets/art/cards/cold_ticket.jpg", "name": "自己买的票", "source": "memory", "sourceName": "旧物", "row": "front", "atk": 3, "hp": 5, "cost": 2, "gen": 0, "text": "票是自己买的，不是顺路。" },
+    { "id": "beads", "icon": "res://assets/art/cards/cold_beads.jpg", "name": "木珠串", "source": "memory", "sourceName": "旧物", "row": "front", "atk": 1, "hp": 9, "cost": 2, "gen": 0, "text": "珠子在腕上，稳。" },
+    { "id": "window", "icon": "res://assets/art/cards/cold_window.jpg", "name": "靠窗的灯", "source": "pickup", "sourceName": "餐厅拾取", "row": "back", "atk": 2, "hp": 4, "cost": 2, "gen": 2, "text": "整面玻璃都亮着。" },
+    { "id": "moon", "icon": "res://assets/art/cards/cold_moon.jpg", "name": "月亮胸针", "source": "pickup", "sourceName": "餐厅拾取", "row": "back", "atk": 1, "hp": 3, "cost": 1, "gen": 2, "text": "领口那枚小月亮，灯一照才看见。", "onPlace": "heal2" },
+    { "id": "glass", "icon": "res://assets/art/cards/cold_glass.jpg", "name": "玻璃格子", "source": "pickup", "sourceName": "餐厅拾取", "row": "front", "atk": 2, "hp": 10, "cost": 3, "gen": 0, "text": "一整面墙，冷风进不来。" },
+    { "id": "soup", "icon": "res://assets/art/cards/cold_soup.jpg", "name": "今日例汤", "source": "menu", "sourceName": "菜单抽牌", "row": "front", "atk": 1, "hp": 6, "cost": 1, "gen": 1, "text": "先喝汤。放下时气氛 +2。", "onPlace": "heal2" },
+    { "id": "water", "icon": "res://assets/art/cards/cold_water.jpg", "name": "服务员添水", "source": "menu", "sourceName": "菜单抽牌", "row": "any", "atk": 1, "hp": 4, "cost": 1, "gen": 1, "text": "水添满，话就续上。放下时再抽一张。", "onPlace": "draw" },
+    { "id": "dessert_menu", "icon": "res://assets/art/cards/cold_dessert.jpg", "name": "甜点单", "source": "menu", "sourceName": "菜单抽牌", "row": "back", "atk": 3, "hp": 2, "cost": 2, "gen": 1, "text": "甜点还没上，先让人惦记。" },
+    { "id": "receipt_pad", "icon": "res://assets/art/cards/cold_receipt.jpg", "name": "计分纸", "source": "menu", "sourceName": "菜单抽牌", "row": "any", "atk": 2, "hp": 5, "cost": 1, "gen": 1, "text": "纸摊在桌上，谁输谁赢都写。" }
+  ],
+  "actions": [
+    { "id": "listen", "name": "倾听", "text": "气氛 +4。她说完，你再接。", "effect": "heal4" },
+    { "id": "honest", "name": "诚实", "text": "下一波你的牌攻击 +1。", "effect": "atkBuff" },
+    { "id": "smalltalk", "name": "说件小事", "text": "暖场 +3，下一波更好布阵。", "effect": "energy3" },
+    { "id": "stay_silent", "name": "陪着不说", "text": "下一波气氛受伤减半。", "effect": "shield" },
+    { "id": "pass_cup", "name": "递热饮", "text": "你的牌全部回复 2 点生命。", "effect": "healCards2" },
+    { "id": "say_it", "name": "把话说完", "text": "下一波敌人生命 -3。", "effect": "weaken" }
+  ],
+  "waves": [
+    {
+      "title": "干巴巴的开场",
+      "intro": "菜刚上来，话还没热。先把桌子守住。",
+      "enemies": [
+        { "lane": 0, "name": "干巴巴", "kind": "normal" },
+        { "lane": 2, "name": "没接上的话", "kind": "mini" }
+      ]
+    },
+    {
+      "title": "手机震了",
+      "intro": "兜里的手机震了一下。隔壁桌笑得很响。",
+      "enemies": [
+        { "lane": 1, "name": "手机震动", "kind": "normal" },
+        { "lane": 0, "name": "隔壁的笑", "kind": "normal" }
+      ]
+    },
+    {
+      "title": "旧事飘过来",
+      "intro": "玻璃上有一层雾。旧事在雾外面站着。",
+      "enemies": [
+        { "lane": 1, "name": "旧事阴影", "kind": "heavy" },
+        { "lane": 2, "name": "自我怀疑", "kind": "normal" }
+      ]
+    },
+    {
+      "title": "怕说错",
+      "intro": "她夹了一筷子菜，没抬头。怕说错的那句先到了。",
+      "enemies": [
+        { "lane": 0, "name": "距离感", "kind": "heavy" },
+        { "lane": 1, "name": "怕说错", "kind": "normal" }
+      ]
+    },
+    {
+      "title": "冷场王",
+      "intro": "一整面玻璃忽然安静下来。它坐在中间。",
+      "enemies": [
+        { "lane": 0, "name": "小沉默", "kind": "mini" },
+        { "lane": 1, "name": "冷场王", "kind": "boss" },
+        { "lane": 2, "name": "小沉默", "kind": "mini" }
+      ]
+    }
+  ]
+}

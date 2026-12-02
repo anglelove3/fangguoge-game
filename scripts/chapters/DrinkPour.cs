@@ -45,10 +45,10 @@ public partial class DrinkPour : Node2D
     private const float PourAngle = 0.56f;     // 倒酒时倾斜的角度（弧度，约 32°）
 
     // ==================== 金艮的小杯子 ====================
-    private static readonly Vector2 FriendHome = new(335f, 71f);  // 金艮那只，桌前靠右、更近
+    private static readonly Vector2 FriendHome = new(216f, -6f);  // 右边那只，和桌前第二只杯子对齐
     private static readonly Vector2 FriendClink = new(255f, 40f); // 碰杯点
     private static readonly Vector2 MineClink = new(80f, 16f);     // 陆洵这只往中间靠
-    private const float FriendScale = 1.5f;
+    private const float FriendScale = 1.05f;
 
     // ==================== 倒酒节奏 ====================
     private const float TiltIn = 0.4f;
@@ -128,6 +128,7 @@ public partial class DrinkPour : Node2D
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         float dt = (float)delta;
         time += dt;
 
@@ -413,6 +414,7 @@ public partial class ClinkBurst : Node2D
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         t += (float)delta;
         if (t >= Dur)
         {
@@ -459,6 +461,7 @@ public partial class EmberDust : Node2D
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         float dt = (float)delta;
 
         // 攒着生成：每秒几颗，最多同时飘 26 颗

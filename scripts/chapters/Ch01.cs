@@ -5,7 +5,7 @@ using System.Collections.Generic;
 /// <summary>
 /// 第一章：都行
 ///
-/// 流程：白天实验室开场 → 淡入转场到川菜馆 → 探索两处（菜单/大家）
+/// 流程：白天实验室开场 → 淡入转场到川渝人家 → 探索两处（菜单/大家）
 ///      → 服务员来点菜 → 点菜选择（勇气值 ±）→ 各自后续 → 尾声（朋友圈）→ DEMO 结束页
 /// </summary>
 public partial class Ch01 : ChapterBase
@@ -48,11 +48,12 @@ public partial class Ch01 : ChapterBase
         glows["group"] = HotspotGlow.Attach(groupBtn);
 
         // 第十五轮：热点按"美术图坐标"登记（窗口不成 16:9 时背景会偏移，热点跟着走）
-        ArtAnchor.TrackFraction(menuBtn, new Rect2(0.02f, 0.62f, 0.22f, 0.32f));
-        ArtAnchor.TrackFraction(groupBtn, new Rect2(0.02f, 0.08f, 0.52f, 0.62f));
+        ArtAnchor.TrackFraction(menuBtn, new Rect2(0.37f, 0.03f, 0.14f, 0.20f));
+        ArtAnchor.TrackFraction(groupBtn, new Rect2(0.04f, 0.16f, 0.94f, 0.66f));
 
         // "点万物有回应"：墙上的菜牌、门口的红灯笼、手边的茶碗（data/flavor/ch01.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch01"));
+        menuBtn.MoveToFront();
 
         // 全场景按钮音效
         UiSounds.WireAll(this);
@@ -110,7 +111,7 @@ public partial class Ch01 : ChapterBase
     }
 
     /// <summary>
-    /// 白天实验室 → 川菜馆的交叉淡入
+    /// 白天实验室 → 川渝人家的交叉淡入
     /// </summary>
     private void FadeToRestaurant()
     {

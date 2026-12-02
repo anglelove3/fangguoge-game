@@ -42,6 +42,7 @@ public static class PhoneData
     {
         public string Photo { get; set; } = "";
         public string Caption { get; set; } = "";
+        public string RequiresChoice { get; set; } = "";
     }
 
     public class MailEntry
@@ -72,6 +73,14 @@ public static class PhoneData
         public List<SongEntry> Songs { get; set; } = new();
     }
 
+    /// <summary>一条搜索历史（百度 App 做实后读它：搜过什么，跟着剧情长）</summary>
+    public class SearchEntry
+    {
+        public int AfterChapter { get; set; }
+        public string Query { get; set; } = "";
+        public string Note { get; set; } = "";   // 搜索框下面那行小字（搜完发生了什么）
+    }
+
     public class PhoneFile
     {
         public List<AppEntry> Apps { get; set; } = new();
@@ -79,6 +88,7 @@ public static class PhoneData
         public List<PhotoEntry> Album { get; set; } = new();
         public List<MailEntry> Mail { get; set; } = new();
         public AiSection Ai { get; set; } = new();
+        public List<SearchEntry> Search { get; set; } = new();
     }
 
     // ==================== 读取 ====================

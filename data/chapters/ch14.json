@@ -6,6 +6,7 @@
 
   "gates": {
     "morning": "ch14_gate_morning",
-    "arrive": "ch14_gate_arrive"
+    "arrive": "ch14_gate_arrive",
+    "late": "ch14_gate_late"
   }
 }

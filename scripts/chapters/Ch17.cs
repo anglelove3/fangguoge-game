@@ -6,6 +6,7 @@ using Godot;
 /// 所有路径都走到同一件事：他靠自己的准备，到了说好的城市；
 /// 几年后是一间有阳台的小屋，一张桌子，两把吉他，一串珠，一只猫。
 /// 第十六章那五个字发没发出去，只改她记得的方式。
+/// 桌上剩什么，看第十四章有没有把耳机分出去，以及那句好看有没有发出去。
 /// 好感与勇气只改最后那一句的语气，不改他们有没有见面。
 /// </summary>
 public partial class Ch17 : ChapterBase
@@ -27,6 +28,7 @@ public partial class Ch17 : ChapterBase
 
         UiSounds.WireAll(this);
         StoryClock.ClearSegment();
+        RememberDesk();
 
         var tw = CreateTween();
         tw.SetParallel(true);
@@ -72,9 +74,41 @@ public partial class Ch17 : ChapterBase
         tw.TweenCallback(Callable.From(() =>
         {
             flavor.Visible = true;
-            DialogueManager.Instance.PlaySequence(ChapterId, "home", PlayTone);
+            var dm = DialogueManager.Instance;
+            dm.PlaySequence(ChapterId, "home", () =>
+            {
+                dm.PlaySequence(ChapterId, DeskSequence(), () =>
+                {
+                    if (GameManager.Instance.HasChoice("ch18_notice_seat"))
+                        dm.PlaySequence(ChapterId, "home_draft", () => dm.PlaySequence(ChapterId, "home_close", PlayTone));
+                    else
+                        dm.PlaySequence(ChapterId, "home_close", PlayTone);
+                });
+            });
         }));
     }
+
+    /// <summary>第十四章把右边那只耳机分出去，后来桌上就是一对。没分，就收在抽屉里。</summary>
+    private void RememberDesk()
+    {
+        var gm = GameManager.Instance;
+        if (gm.HasChoice("ch17_desk_pair") || gm.HasChoice("ch17_desk_his") || gm.HasChoice("ch17_desk_quiet"))
+            return;
+        string key = gm.GetChoice("ch14_heartbeat") switch
+        {
+            2 => "ch17_desk_pair",
+            0 or 1 => "ch17_desk_his",
+            _ => "ch17_desk_quiet",
+        };
+        gm.RecordChoice(key, 0);
+    }
+
+    private static string DeskSequence() => GameManager.Instance.GetChoice("ch14_heartbeat") switch
+    {
+        2 => "home_desk_pair",
+        0 or 1 => "home_desk_his",
+        _ => "home_desk_quiet",
+    };
 
     private void PlayTone()
     {
@@ -99,7 +133,7 @@ public partial class Ch17 : ChapterBase
             return;
         finished = true;
         GameManager.Instance.RecordRelationshipEvent("jie", "ch17_home");
-        GoToNextChapter("res://scenes/ui/demo_end/demo_end.tscn", 99);
+        GoToNextChapter("res://scenes/chapters/ch19/ch19.tscn", 19);
     }
 
     public override void _ExitTree()

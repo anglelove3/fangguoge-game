@@ -58,6 +58,7 @@ public partial class Backpack : Control
     private Label detailDesc;
     private Button detailAction;
     private Label footerLabel;
+    private Label collectionLabel;
 
     // ---------- 状态 ----------
     private string selectedId = "";
@@ -164,6 +165,12 @@ public partial class Backpack : Control
         closeBtn.AddThemeStyleboxOverride("pressed", FlatStyle(new Color(0.80f, 0.68f, 0.50f, 0.6f), 14));
         closeBtn.Pressed += Close;
         header.AddChild(closeBtn);
+
+        // 收集进度（统一图鉴口径）：纪念物 / 隐藏物品 / 冷场卡 / 结局 / 成就，一行看全
+        collectionLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center };
+        collectionLabel.AddThemeFontSizeOverride("font_size", 20);
+        collectionLabel.AddThemeColorOverride("font_color", InkMid);
+        column.AddChild(collectionLabel);
 
         // ---- 中段：格子视图 / 详情视图（二选一显示） ----
         var body = new Control
@@ -320,6 +327,7 @@ public partial class Backpack : Control
                 fresh.Add(id);
 
         RebuildGrid(fresh);
+        RefreshCollection();
         ShowGrid();
 
         // 手机端同款处理：背包开着的时候，背景对话/热点全部锁死
@@ -329,6 +337,48 @@ public partial class Backpack : Control
         Modulate = new Color(1, 1, 1, 0);
         var tw = CreateTween();
         tw.TweenProperty(this, "modulate:a", 1f, 0.2).SetEase(Tween.EaseType.Out);
+    }
+
+    /// <summary>
+    /// 收集进度一行：把散在各处的收集口径（纪念物/隐藏/卡册/结局/成就）拢到一起，
+    /// 再给一句"还差什么"的暗示——不点名、不剧透，只说往哪儿找。
+    /// </summary>
+    private void RefreshCollection()
+    {
+        if (collectionLabel == null)
+            return;
+        var gm = GameManager.Instance;
+        if (gm == null)
+        {
+            collectionLabel.Text = "";
+            return;
+        }
+
+        var registry = DataStore.InventoryRegistry;
+        int owned = 0;
+        string missingHint = "";
+        foreach (var def in registry)
+        {
+            if (gm.HasItem(def.Id))
+                owned++;
+            else if (def.Id != "phone" && string.IsNullOrEmpty(missingHint))
+                missingHint = "还有没遇见的纪念物——继续往前走，就会碰到。";
+        }
+
+        int cards = 0;
+        foreach (var key in gm.ChoiceHistory.Keys)
+            if (key.StartsWith("ch18_card_"))
+                cards++;
+        int endings = 0;
+        foreach (var key in gm.ChoiceHistory.Keys)
+            if (key.StartsWith("ending_seen_"))
+                endings++;
+
+        string tail = string.IsNullOrEmpty(missingHint) ? "纪念物收齐了。" : missingHint;
+        collectionLabel.Text =
+            $"纪念物 {owned} / {registry.Count} · 隐藏 {gm.HiddenItemsFound} / {GameManager.TotalHiddenItems}" +
+            $" · 冷场卡 {cards} / {ColdTable.CardCatalog().Count} · 后来 {endings} / 4 · 成就 {gm.AchievementCount} / {Achievements.All.Count}" +
+            $"    {tail}";
     }
 
     /// <summary>合上背包（fade 后销毁，并通知外面）</summary>
@@ -417,6 +467,8 @@ public partial class Backpack : Control
             var mem = ItemMemory.Get(def.Id);
             if (!string.IsNullOrEmpty(mem))
                 detailDesc.Text += "\n\n「记忆」\n" + mem;
+            if (def.Id == "cold_album")
+                detailDesc.Text += ColdAlbumText();
         }
 
         detailAction.Visible = def != null && def.Action == "phone";
@@ -424,6 +476,37 @@ public partial class Backpack : Control
         gridWrap.Visible = false;
         detailView.Visible = true;
         footerLabel.Text = DataStore.Text("bag.hint_detail");
+    }
+
+    /// <summary>冷场卡册详情：已收牌逐张列出，未收只报数量，重玩约会章可以继续补。</summary>
+    private static string ColdAlbumText()
+    {
+        var cards = ColdTable.CardCatalog();
+        var history = GameManager.Instance?.ChoiceHistory;
+        var collected = new List<string>();
+        foreach (var card in cards)
+        {
+            if (history != null && history.ContainsKey($"ch18_card_{card.Id}"))
+                collected.Add(card.Name);
+        }
+
+        string text = $"\n\n「卡册」 {collected.Count} / {cards.Count}";
+        if (collected.Count > 0)
+            text += "\n已收：" + string.Join("、", collected);
+        int missing = cards.Count - collected.Count;
+        if (missing > 0)
+            text += $"\n未收：{missing} 张";
+        else if (cards.Count > 0)
+            text += "\n十二张都收齐了。";
+
+        var gm = GameManager.Instance;
+        if (gm != null)
+        {
+            var next = NumericData.NextStage(gm.Growth);
+            text += $"\n成长阶段《{gm.GrowthStageTitle}》（成长值 {gm.Growth}）";
+            text += next == null ? "：曲线走到最后一格了。" : $"：距《{next.Title}》还差 {next.Min - gm.Growth} 点。";
+        }
+        return text;
     }
 
     private void RebuildGrid(List<string> fresh)
@@ -567,6 +650,8 @@ public partial class Backpack : Control
         Closed += () =>
         {
             if (parent == null || !IsInstanceValid(parent))
+                return;
+            if (parent is ChapterBase chapter && chapter.TryHandleBagPhone())
                 return;
             var overlay = GD.Load<PackedScene>("res://scenes/ui/chat/chat_overlay.tscn")
                 .Instantiate<ChatOverlay>();

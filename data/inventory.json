@@ -54,6 +54,48 @@
       "nameKey": "",
       "descKey": "bag.item_cracker_desc",
       "icon": "res://assets/art/items/icon_cracker.png"
+    },
+    {
+      "id": "moment_stub",
+      "nameKey": "bag.item_moment_stub",
+      "descKey": "bag.item_moment_stub_desc",
+      "icon": "res://assets/art/cards/card_ticket.png"
+    },
+    {
+      "id": "moment_photo",
+      "nameKey": "bag.item_moment_photo",
+      "descKey": "bag.item_moment_photo_desc",
+      "icon": "res://assets/art/backgrounds/ch18_date_v1.jpg"
+    },
+    {
+      "id": "gold_card",
+      "nameKey": "bag.item_gold_card",
+      "descKey": "bag.item_gold_card_desc",
+      "icon": "res://assets/art/items/icon_orb.png"
+    },
+    {
+      "id": "cold_album",
+      "nameKey": "bag.item_cold_album",
+      "descKey": "bag.item_cold_album_desc",
+      "icon": "res://assets/art/cards/card_notes.png"
+    },
+    {
+      "id": "train_tickets",
+      "nameKey": "bag.item_train_tickets",
+      "descKey": "bag.item_train_tickets_desc",
+      "icon": "res://assets/art/cards/card_notes.png"
+    },
+    {
+      "id": "ganjiang_photo",
+      "nameKey": "bag.item_ganjiang_photo",
+      "descKey": "bag.item_ganjiang_photo_desc",
+      "icon": "res://assets/art/items/icon_orb.png"
+    },
+    {
+      "id": "shell_pair",
+      "nameKey": "bag.item_shell_pair",
+      "descKey": "bag.item_shell_pair_desc",
+      "icon": "res://assets/art/items/icon_orb.png"
     }
   ]
 }

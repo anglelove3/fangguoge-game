@@ -23,6 +23,8 @@ public partial class Ch04 : ChapterBase
     private Label hintLabel;
     private Control hotspotsRoot;
     private readonly HashSet<string> foundItems = new();
+    private readonly Dictionary<string, Tween> guides = new();
+    private readonly Dictionary<string, Control> glows = new();
     private bool meetDone;
     private bool tugDone;
     private bool finished;
@@ -44,14 +46,20 @@ public partial class Ch04 : ChapterBase
         gateBtn.Pressed += () => OnHotspot("gate", gateBtn);
         lampBtn.Pressed += () => OnHotspot("lamp", lampBtn);
         herBtn.Pressed += OnHerPressed;
+        // 三处没看完之前，她不接点击，也不挡住喷泉。
+        herBtn.Disabled = true;
+        herBtn.MouseFilter = Control.MouseFilterEnum.Ignore;
 
         // 热点按美术图钉住
-        ArtAnchor.TrackFraction(fountainBtn, new Rect2(0.30f, 0.42f, 0.36f, 0.38f)); // 喷泉
-        ArtAnchor.TrackFraction(gateBtn, new Rect2(0.02f, 0.28f, 0.24f, 0.42f));      // 左侧石拱门
-        ArtAnchor.TrackFraction(lampBtn, new Rect2(0.74f, 0.36f, 0.10f, 0.36f));      // 右侧近处路灯
-        ArtAnchor.TrackFraction(herBtn, new Rect2(0.22f, 0.48f, 0.12f, 0.34f));       // 背对喷泉的她
+        ArtAnchor.TrackFraction(fountainBtn, new Rect2(0.34f, 0.50f, 0.36f, 0.42f)); // 喷泉
+        ArtAnchor.TrackFraction(gateBtn, new Rect2(0.78f, 0.30f, 0.20f, 0.38f));    // 右侧玻璃门楼
+        ArtAnchor.TrackFraction(lampBtn, new Rect2(0.16f, 0.28f, 0.09f, 0.50f));    // 左边最近的那根灯柱
+        ArtAnchor.TrackFraction(herBtn, new Rect2(0.42f, 0.58f, 0.12f, 0.20f));     // 坐在喷泉左沿的她
         
         UiSounds.WireAll(this);
+
+        // "点万物有回应"：月亮、门楼上沿、路灯（data/flavor/ch04.json，坐标避开主线热点）
+        AddChild(FlavorSpots.Create(hotspotsRoot, "ch04"));
 
 
         // 标题淡出
@@ -66,6 +74,7 @@ public partial class Ch04 : ChapterBase
         {
             hotspotsRoot.Visible = true;
             hintLabel.Visible = true;
+            ShowPlaceGuides();
         });
         GD.Print("[星月] _Ready 完成，热点已放开");
         }
@@ -81,25 +90,66 @@ public partial class Ch04 : ChapterBase
         if (dm == null || dm.IsBusy || foundItems.Contains(id))
             return;
         foundItems.Add(id);
+        StopGuide(id);
         HotspotGlow.Sparkle(btn);
         btn.Disabled = true;
         dm.PlaySequence(ChapterId, $"explore_{id}", () =>
         {
             if (foundItems.Count >= 3 && !meetDone)
             {
+                UnlockHer();
                 dm.PlaySequence(ChapterId, "all_found", null);
                 hintLabel.Text = "（她在喷泉边。点她走过去。）";
             }
         });
     }
 
+    /// <summary>开场之后，喷泉、门楼、灯柱轮流轻轻发光。</summary>
+    private void ShowPlaceGuides()
+    {
+        Guide("fountain", fountainBtn, 0f);
+        Guide("gate", gateBtn, 0.35f);
+        Guide("lamp", lampBtn, 0.7f);
+    }
+
+    private void Guide(string id, Button btn, float delay)
+    {
+        var glowRoot = HotspotGlow.Attach(btn);
+        glows[id] = glowRoot;
+        var glow = glowRoot.GetNode<TextureRect>("SoftGlow");
+        var tween = glow.CreateTween();
+        tween.SetLoops();
+        tween.TweenInterval(delay);
+        tween.TweenProperty(glow, "modulate:a", 0.55f, 0.7f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(glow, "modulate:a", 0.1f, 0.9f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        guides[id] = tween;
+    }
+
+    private void StopGuide(string id)
+    {
+        if (guides.TryGetValue(id, out var tween) && tween != null && tween.IsValid())
+            tween.Kill();
+        guides.Remove(id);
+    }
+
+    /// <summary>三处都看过，光改到她身上，这才点得动。</summary>
+    private void UnlockHer()
+    {
+        herBtn.Disabled = false;
+        herBtn.MouseFilter = Control.MouseFilterEnum.Stop;
+        Guide("her", herBtn, 0f);
+    }
+
     /// <summary>见她 → 拉扯演出</summary>
     private void OnHerPressed()
     {
         var dm = DialogueManager.Instance;
-        if (dm == null || dm.IsBusy || meetDone)
+        if (dm == null || dm.IsBusy || meetDone || foundItems.Count < 3)
             return;
         meetDone = true;
+        StopGuide("her");
         herBtn.Visible = false;
         HotspotGlow.Sparkle(herBtn);
 

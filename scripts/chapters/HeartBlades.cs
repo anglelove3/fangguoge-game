@@ -119,6 +119,7 @@ public partial class HeartBlades : Control
 
     public override void _Process(double delta)
     {
+        if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
         t += (float)delta;
         float dt = (float)delta;
 

@@ -1,0 +1,264 @@
+{
+  "_comment": "约会章，插在第十三章《十里长亭》和第十四章之间。2 月 28 日周六傍晚，开学后的第一个周六，他自己买票来的。只有两个人。notice 只改他有没有把「好看」说出口；next 只改他怎么把下周六定下来。三条路她都会说「别接」，三月七日仍是她自己找到校门。",
+  "sequences": {
+    "arrive": [
+      {
+        "speaker": "",
+        "text": "开学之后的一个周六。傍晚的风还是干的。"
+      },
+      {
+        "speaker": "我",
+        "text": "（票是我自己买的。不是顺路，是约好的。）"
+      },
+      {
+        "speaker": "",
+        "text": "Moment 的灯先亮起来。整面玻璃格子里，靠窗的位子空着。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "你到得比约定早。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（她的头发是吹过的。耳边多了一只很小的夹子。唇上有一点莓果的颜色。）"
+      },
+      {
+        "speaker": "我",
+        "text": "（这些都不是出门前随手弄的。）"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "看什么。",
+        "portrait": "jie_shy"
+      },
+      {
+        "speaker": "我",
+        "text": "（杯子还热着。我只拿出来一杯，另一杯还捂在袋子里。）"
+      }
+    ],
+    "notice_0": [
+      {
+        "speaker": "我",
+        "text": "「你今天很好看。」"
+      },
+      {
+        "speaker": "",
+        "text": "说完了。玻璃前面一下子只剩灯的声音。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "……准备了挺久的。",
+        "portrait": "jie_shy"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "你看得出来就行。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "notice_1": [
+      {
+        "speaker": "我",
+        "text": "「走吧。位子我订了，靠窗。」"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "嗯。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（她等了一下。我把那句好看，又咽了回去。）"
+      }
+    ],
+    "notice_2": [
+      {
+        "speaker": "",
+        "text": "我没说话。把热的那一杯先递过去，杯壁还烫手。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "你的手冷。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（她接过去的时候，指尖在杯套上停了一停。）"
+      }
+    ],
+    "table": [
+      {
+        "speaker": "",
+        "text": "店里人不多。靠窗的位子正好对着那盏灯。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "今天不用商量吃什么。你定的，我吃。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（上次那两碗粉，是她带着我。这一次，路是我排的。）"
+      },
+      {
+        "speaker": "",
+        "text": "菜上来了。她先动筷，没有问这是什么。"
+      }
+    ],
+    "cold_intro": [
+      {
+        "speaker": "",
+        "text": "她从包里抽出一叠牌，摊在两人中间。牌背上写着四个字：冷场保卫战。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "五波。最后一波有个大的。气氛打没了也不算输，最后看评级。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（前排挡，后排攒暖场。波数打完，选一张行动卡再继续。）"
+      }
+    ],
+    "cold_s": [
+      {
+        "speaker": "",
+        "text": "冷场王散在玻璃那边。她先笑了一下，店员正好过来，问要不要拍一张。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "S。这张金卡你留着，别弄丢。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "cold_a": [
+      {
+        "speaker": "",
+        "text": "最后一波散得慢一点。气氛还在，菜也还热。店员给两人拍了一张，糊了一点。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "A。照片别删，糊的也是这张。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "cold_b": [
+      {
+        "speaker": "",
+        "text": "冷场在桌边坐到最后。饭吃完了，话没断。战报写了个 B，她没划掉。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "B 就 B。下次布阵早一点。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "cold_route_s": [
+      {
+        "speaker": "江晚萤",
+        "text": "甜点等会儿再点。先把下周六定下来。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "cold_route_a": [
+      {
+        "speaker": "",
+        "text": "服务员把水添满。桌上的牌收成一叠，压在票根下面。"
+      }
+    ],
+    "cold_route_b": [
+      {
+        "speaker": "",
+        "text": "两人都喝了口水。冷场散了，话才慢慢回来。"
+      }
+    ],
+    "next_0": [
+      {
+        "speaker": "我",
+        "text": "「下次换你来我那边。下周六，我去车站。」"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "别接。我自己找得到门。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（她说别接。我还是会早到。）"
+      }
+    ],
+    "next_1": [
+      {
+        "speaker": "我",
+        "text": "「下周六。车次我今晚发你，人我在出站口。」"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "时间你发。人别接。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "我自己找得到门。",
+        "portrait": "jie_shy"
+      },
+      {
+        "speaker": "我",
+        "text": "（她把「别接」说得很轻。我还是会早到。）"
+      }
+    ],
+    "next_2": [
+      {
+        "speaker": "",
+        "text": "我没再说话。纸巾上写着下周六，末尾四个字：我在车站。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "……别接。",
+        "portrait": "jie_shy"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "门我自己找。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（字她收下了。人，我还是会早到。）"
+      }
+    ],
+    "leave": [
+      {
+        "speaker": "",
+        "text": "两个人从那面玻璃窗前走出去。没有第三个人。"
+      },
+      {
+        "speaker": "",
+        "text": "—— 完 ——"
+      }
+    ]
+  },
+  "choices": {
+    "notice": {
+      "prompt": "（她站在灯底下。妆是仔细的。这句话，现在怎么放。）",
+      "promptSpeaker": "我",
+      "promptPortrait": "",
+      "options": [
+        { "text": "「你今天很好看。」", "affection": 2, "courage": 5 },
+        { "text": "「走吧。位子我订了，靠窗。」", "affection": 1, "courage": -2 },
+        { "text": "什么都不说，把热的那杯先递给她", "affection": 4, "courage": 1 }
+      ]
+    },
+    "next": {
+      "prompt": "（菜还热着。下一次见面，要不要现在就定下来。）",
+      "promptSpeaker": "我",
+      "promptPortrait": "",
+      "options": [
+        { "text": "「下次换你来我那边。下周六，我去车站。」", "affection": 2, "courage": 4 },
+        { "text": "「下周六。车次我今晚发你，人我在出站口。」", "affection": 2, "courage": 5 },
+        { "text": "把「下周六，我在车站」写在纸巾上，推过去", "affection": 3, "courage": 1 }
+      ]
+    }
+  }
+}

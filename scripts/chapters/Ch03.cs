@@ -78,6 +78,10 @@ public partial class Ch03 : ChapterBase
         // "点万物有回应"：头顶的雾、地上的光、左边的暗处（data/flavor/ch03.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch03"));
 
+        // 记忆卡片压在台灯、窗户和可拖物件上面。点到纸就一定算放上去。
+        // CardLayer 自己不吃点击，纸以外的地方仍然点得到下面的热点。
+        cardLayer.MoveToFront();
+
         foreach (var def in layout.Cards)
             cardButtons[def.Id] = BuildCard(def);
 
@@ -168,13 +172,18 @@ public partial class Ch03 : ChapterBase
     {
         // 第三轮：开场他把钥匙推出去——「我的全部：实验室的、宿舍的、还有心里那把」。
         // 在她说第一句话之前，钥匙还能点回来。没有提示，只有一串钥匙躺在桌上。
-        AddChild(new KeyOffer(back =>
-        {
-            keyTakenBack = back;
-            GameManager.Instance.RecordChoice("key_taken_back", back ? 1 : 0);
-            string seq = back ? "key_back" : "key_give";
-            DialogueManager.Instance.PlaySequence(ChapterId, seq, ContinueAfterKeys);
-        }));
+        // 钥匙从他这边滑上右盘（她那边），盘轻沉一下。停几秒：点了就收回，不点她收进包里。
+        AddChild(new KeyOffer(
+            scale.RightPanDropGlobal(),
+            () => scale.SetTilt(4f),
+            () => scale.SetTilt(0f),
+            back =>
+            {
+                keyTakenBack = back;
+                GameManager.Instance.RecordChoice("key_taken_back", back ? 1 : 0);
+                string seq = back ? "key_back" : "key_give";
+                DialogueManager.Instance.PlaySequence(ChapterId, seq, ContinueAfterKeys);
+            }));
     }
 
     /// <summary>钥匙的事过去之后，天平章正常往下走</summary>
@@ -568,7 +577,7 @@ public partial class Ch03 : ChapterBase
     {
         var defs = new (string id, bool his, Rect2 frame, string[] lines)[]
         {
-            ("drag_noodle", true, new Rect2(0.155f, 0.545f, 0.095f, 0.105f), new[]
+            ("drag_noodle", true, new Rect2(0.250f, 0.555f, 0.082f, 0.145f), new[]
             {
                 "你现在吃饭了吗？",
                 "（那时候我总跟她说泡面是人间美味。其实只是没钱。）",
@@ -605,6 +614,14 @@ public partial class Ch03 : ChapterBase
             prop.Lines = new System.Collections.Generic.List<DialogueLine>();
             foreach (var line in def.lines)
                 prop.Lines.Add(new DialogueLine { Speaker = "我", Text = line });
+            if (def.id == "drag_noodle")
+            {
+                prop.TapLines = new System.Collections.Generic.List<DialogueLine>
+                {
+                    new() { Speaker = "", Text = "泡面桶还敞着，汤已经凉透了。" },
+                    new() { Speaker = "我", Text = "（她说等我有钱了，请她吃贵的。我说好。）" },
+                };
+            }
             prop.Setup(() => scale.LeftPanDropGlobal());
             prop.Dropped += OnPropDropped;
 

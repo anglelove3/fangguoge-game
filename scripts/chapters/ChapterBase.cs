@@ -68,7 +68,7 @@ public partial class ChapterBase : Control
         }
 
         // 第三轮反馈：呼吸感只在关键章（天平/星月/还想再见/十里长亭/爱就梭哈）——所有章都晃会腻
-        bool breathChapter = ChapterIndex is 3 or 4 or 9 or 13 or 14 or 15 or 16 or 17;
+        bool breathChapter = ChapterIndex is 3 or 4 or 9 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21;
         bool talking = breathChapter && DialogueManager.Instance != null && DialogueManager.Instance.IsBusy;
         if (talking != breathIn)
         {
@@ -124,6 +124,10 @@ public partial class ChapterBase : Control
         15 => AudioManager.BgmGym3,         // 那束光：网咖通宵（夜里最静的那首）
         16 => AudioManager.BgmPianoBetween, // 今天天气晴：台风天写信→放晴（苦涩转释然）
         17 => AudioManager.BgmGym1,         // 后来：那首歌回来，落在同一张桌上
+        18 => AudioManager.BgmPianoBetween, // 约会：傍晚，两个人
+        19 => AudioManager.BgmRoad,         // 旅行篇·去南昌：路上
+        20 => AudioManager.BgmWarm,         // 旅行篇·赣江的夜：把日子过慢一点
+        21 => AudioManager.BgmWarm,         // 旅行篇·潮水：海边白天
         _ => "",
     };
 
@@ -160,16 +164,31 @@ public partial class ChapterBase : Control
         15 => AudioManager.AmbNight,   // 那束光：网咖通宵（夜里空调与键盘的底噪）
         16 => AudioManager.AmbRain,    // 今天天气晴：台风天的雨（尾声雨停，章内自己淡出）
         17 => AudioManager.AmbWind,    // 后来：阳台的风
+        18 => AudioManager.AmbStreet,  // 约会：Moment 玻璃房子前
+        19 => AudioManager.AmbStreet,  // 旅行篇·去南昌：站台与老街的人气
+        20 => AudioManager.AmbWind,    // 旅行篇·赣江的夜：江风
+        21 => AudioManager.AmbWind,    // 旅行篇·潮水：海风
         _ => "",
     };
 
     // ==================== 下一章预载（2026-10-19 切章卡顿） ====================
 
     /// <summary>下一章该去哪个场景：最后一章之后是结束页</summary>
+    /// <summary>故事上的下一章。约会章插在十三和十四之间，不占第十四章的编号。</summary>
+    public static int NextChapterIndex(int chapterIndex) => chapterIndex switch
+    {
+        13 => 18,
+        18 => 14,
+        17 => 19,
+        19 => 20,
+        20 => 21,
+        _ => chapterIndex + 1,
+    };
+
     public static string NextScenePath(int chapterIndex)
     {
-        int next = chapterIndex + 1;
-        return next <= ChapterJump.LastChapter
+        int next = NextChapterIndex(chapterIndex);
+        return next <= ChapterJump.LastChapter || next is 18 or 19 or 20 or 21
             ? ChapterJump.ScenePath(next)
             : "res://scenes/ui/demo_end/demo_end.tscn";
     }
@@ -193,7 +212,7 @@ public partial class ChapterBase : Control
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
 
-        int next = ChapterIndex + 1;
+        int next = NextChapterIndex(ChapterIndex);
         TransitionManager.Prefetch(NextScenePath(ChapterIndex));
         AudioManager.Instance?.PrefetchStreams(BgmFor(next), AmbienceFor(next));
     }
@@ -255,8 +274,8 @@ public partial class ChapterBase : Control
         // 旧版 24 号白字带重描边直接飘在画面上，太抢戏）
         CallDeferred(nameof(ApplyHintStyle));
 
-        // 更新章节编号
-        GameManager.Instance.CurrentChapter = ChapterIndex;
+        // 更新章节编号（最远进度只进不退，重玩早期章节不冲掉继续游戏的落点）
+        GameManager.Instance.MarkProgress(ChapterIndex);
 
         // 手机电量随章节同步（第二十轮 F4）：故事时间推移 = 掉电；剧情充电点回满。
         // 放在 SaveGame 之前，电量跟着章节号一起落盘。
@@ -389,6 +408,13 @@ public partial class ChapterBase : Control
         };
     }
 
+    /// <summary>
+    /// 背包里点「打开手机」。这一章如果正等玩家拿手机推剧情，返回 true，背包就不再另开一只手机。
+    /// </summary>
+    public bool TryHandleBagPhone() => OnBagPhoneOpened();
+
+    protected virtual bool OnBagPhoneOpened() => false;
+
     /// <summary>翻开背包（全屏面板；打开期间背景对话/热点被锁死，和手机一个待遇）</summary>
     protected void OpenBag()
     {
@@ -459,9 +485,19 @@ public partial class ChapterBase : Control
     /// </summary>
     protected void GoToNextChapter(string nextScenePath, int nextChapterIndex)
     {
+        // 成长曲线（数值策划线）：打完一章给一次成长，按章去重；曲线点记累计值，回顾页画图用。
+        var gm = GameManager.Instance;
+        if (!gm.HasChoice($"growth_done_{ChapterIndex}"))
+        {
+            gm.AddGrowth(NumericData.ChapterAward(ChapterIndex));
+            gm.RecordChoice($"growth_done_{ChapterIndex}", 1);
+        }
+        gm.RecordChoice($"growth_curve_{ChapterIndex}", gm.Growth);
+
         // 先把章节号写进内存再存档：不然存进去的还是"当前章"，
-        // 通关标记（99）永远落不了盘，主菜单"继续游戏"只能靠兜底猜（r14 回归抓到）
-        GameManager.Instance.CurrentChapter = nextChapterIndex;
+        // 通关标记（99）永远落不了盘，主菜单"继续游戏"只能靠兜底猜（r14 回归抓到）。
+        // 只进不退：重玩早期章节打完，不能把进度落点冲回前面去。
+        GameManager.Instance.MarkProgress(nextChapterIndex);
         GameManager.Instance.SaveGame();
         GameManager.Instance.ChangeSceneWithTransition(nextScenePath, nextChapterIndex);
     }

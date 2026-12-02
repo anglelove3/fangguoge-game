@@ -134,7 +134,7 @@ public partial class Ch12 : ChapterBase
         ArtAnchor.TrackFraction(bedBtn, new Rect2(0.58f, 0.64f, 0.40f, 0.34f));    // 右侧那张床
         ArtAnchor.TrackFraction(chargerBtn, new Rect2(0.52f, 0.56f, 0.08f, 0.06f)); // 桌上的充电器
         ArtAnchor.TrackFraction(raincoatBtn, new Rect2(0.02f, 0.36f, 0.14f, 0.40f)); // 进门左侧
-        ArtAnchor.TrackFraction(shopPhoneBtn, new Rect2(0.52f, 0.62f, 0.12f, 0.14f)); // 陆洵手边的手机
+        ArtAnchor.TrackFraction(shopPhoneBtn, new Rect2(0.58f, 0.40f, 0.16f, 0.18f)); // 陆洵手边的碗和手机
         ArtAnchor.TrackFraction(shopExitBtn, new Rect2(0.72f, 0.28f, 0.27f, 0.48f));  // 小店右侧的国道
 
         // "点万物有回应"：宿舍 / 小店各一层

@@ -25,11 +25,63 @@
       }
     ],
 
-    "gate_meet": [
+    "gate_wait_late": [
+      {
+        "speaker": "",
+        "text": "三月七日，周六。开学第二周。"
+      },
+      {
+        "speaker": "",
+        "text": "风还带着冬天的硬劲儿。校门口那两排梧桐，一棵都没发芽，枝子黑黢黢地伸在天上。"
+      },
+      {
+        "speaker": "我",
+        "text": "（她说校门口等着。我还是去了出站口。）"
+      },
+      {
+        "speaker": "我",
+        "text": "（五点的车。出站口没有她。）"
+      },
+      {
+        "speaker": "我",
+        "text": "（手机在兜里震。我这才往回走。）"
+      }
+    ],
+
+    "gate_arrive": [
       {
         "speaker": "",
         "text": "大巴在马路对面停了一下，又开走了。她从站台那边过来，拖着一个鼓鼓囊囊的帆布袋。"
-      },
+      }
+    ],
+    "gate_arrive_late": [
+      {
+        "speaker": "",
+        "text": "她已经在石柱边上。帆布袋放在脚边，带子勒出一道印。"
+      }
+    ],
+    "gate_open_said": [
+      {
+        "speaker": "江晚萤",
+        "text": "你上次说我好看。我记下了。",
+        "portrait": "jie_shy"
+      }
+    ],
+    "gate_open_seat": [
+      {
+        "speaker": "江晚萤",
+        "text": "这次的位子，也是你订的。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "gate_open_cup": [
+      {
+        "speaker": "江晚萤",
+        "text": "手还冷着。",
+        "portrait": "jie_smile"
+      }
+    ],
+    "gate_meet": [
       {
         "speaker": "江晚萤",
         "text": "说了别接。",
@@ -51,6 +103,44 @@
       {
         "speaker": "",
         "text": "她笑了一下，没揭穿。她笑起来是先弯眼睛，嘴才跟上——这个顺序我记下来了。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "手给我。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "",
+        "text": "袋子很沉。一截腊肠，一袋橘子，还有两盒她那边才有的酸奶。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "我妈塞的。她说第一次上门，不能空手。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "（「上门」这两个字，她用得比我还自然。）"
+      }
+    ],
+    "gate_meet_late": [
+      {
+        "speaker": "江晚萤",
+        "text": "说了校门口。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "「出站口没有你。」"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "袋子在脚边放了十分钟。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "",
+        "text": "她笑了一下，没再数。她笑起来是先弯眼睛，嘴才跟上——这个顺序我记下来了。"
       },
       {
         "speaker": "江晚萤",

@@ -57,24 +57,13 @@ public partial class Ch02 : ChapterBase
         glows["phone"] = HotspotGlow.Attach(phoneBtn);
         glows["window"] = HotspotGlow.Attach(windowBtn);
 
-        // 宿舍换成从门口看向阳台的那间。手机在书桌上，窗户是尽头的阳台门，
-        // 烟灰缸和打火机也在桌面上。旧书桌特写裁出来的贴片和这张图不是一套，不再盖上去。
-        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.50f, 0.50f, 0.07f, 0.06f));
+        // 手机画在左边床的枕头上。近处右边那张床的枕头在画面外，只有这只枕头能靠。
+        // 窗户是尽头的阳台门，烟灰缸和打火机在桌面上。不再往房间正中贴蓝色手机板。
+        ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.25f, 0.62f, 0.08f, 0.12f));
         ArtAnchor.TrackFraction(windowBtn, new Rect2(0.30f, 0.16f, 0.18f, 0.46f));
         ArtAnchor.TrackFraction(ashtrayBtn, new Rect2(0.575f, 0.515f, 0.05f, 0.045f));
         ArtAnchor.TrackFraction(lighterBtn, new Rect2(0.62f, 0.50f, 0.04f, 0.05f));
         lighterPatch = null;
-
-        var phoneSprite = new TextureRect
-        {
-            Texture = ResourceLoader.Exists("res://assets/art/props/patch/phone_prop_v2.png")
-                ? GD.Load<Texture2D>("res://assets/art/props/patch/phone_prop_v2.png") : null,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        GetNode("Background").AddSibling(phoneSprite);
-        ArtAnchor.TrackFraction(phoneSprite, new Rect2(0.50f, 0.50f, 0.07f, 0.06f));
 
         // "点万物有回应"：柜门上的照片、便利贴、货架上的泡面（data/flavor/ch02.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch02"));

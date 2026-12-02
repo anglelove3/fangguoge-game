@@ -179,7 +179,7 @@ public static class ReplyEngine
     {
         if (p.Phases is not { Count: > 0 })
             return p;
-        int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         foreach (var phase in p.Phases)
         {
             if (phase.MinChapter > 0 && chapter < phase.MinChapter)
