@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k4sh1fse23ud"
-path="res://.godot/imported/beach_day_v1.png-d8ca45cc4b5a5eaa326c318f269b4d1e.ctex"
+path.s3tc="res://.godot/imported/beach_day_v1.png-d8ca45cc4b5a5eaa326c318f269b4d1e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/beach_day_v1.png"
-dest_files=["res://.godot/imported/beach_day_v1.png-d8ca45cc4b5a5eaa326c318f269b4d1e.ctex"]
+dest_files=["res://.godot/imported/beach_day_v1.png-d8ca45cc4b5a5eaa326c318f269b4d1e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

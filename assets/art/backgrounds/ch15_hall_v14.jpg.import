@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0aff34dap04e"
-path="res://.godot/imported/ch15_hall_v14.jpg-cfede71c155a3a03bafa955362c38c57.ctex"
+path.s3tc="res://.godot/imported/ch15_hall_v14.jpg-cfede71c155a3a03bafa955362c38c57.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch15_hall_v14.jpg"
-dest_files=["res://.godot/imported/ch15_hall_v14.jpg-cfede71c155a3a03bafa955362c38c57.ctex"]
+dest_files=["res://.godot/imported/ch15_hall_v14.jpg-cfede71c155a3a03bafa955362c38c57.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

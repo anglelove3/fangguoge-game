@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://co584a4qft75"
-path="res://.godot/imported/ch09_wanjiang_v3.jpg-1134790d2d4105b808023563c401c1d7.ctex"
+path.s3tc="res://.godot/imported/ch09_wanjiang_v3.jpg-1134790d2d4105b808023563c401c1d7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch09_wanjiang_v3.jpg"
-dest_files=["res://.godot/imported/ch09_wanjiang_v3.jpg-1134790d2d4105b808023563c401c1d7.ctex"]
+dest_files=["res://.godot/imported/ch09_wanjiang_v3.jpg-1134790d2d4105b808023563c401c1d7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

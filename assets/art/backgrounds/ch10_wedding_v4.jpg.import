@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c84kgnyhu4px8"
-path="res://.godot/imported/ch10_wedding_v4.jpg-a9119e9482679522c404678e70608148.ctex"
+path.s3tc="res://.godot/imported/ch10_wedding_v4.jpg-a9119e9482679522c404678e70608148.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch10_wedding_v4.jpg"
-dest_files=["res://.godot/imported/ch10_wedding_v4.jpg-a9119e9482679522c404678e70608148.ctex"]
+dest_files=["res://.godot/imported/ch10_wedding_v4.jpg-a9119e9482679522c404678e70608148.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

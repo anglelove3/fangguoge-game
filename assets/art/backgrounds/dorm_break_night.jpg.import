@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csq7jwsr700y7"
-path="res://.godot/imported/dorm_break_night.jpg-52ae722ce30dcf92a7212f85d54866df.ctex"
+path.s3tc="res://.godot/imported/dorm_break_night.jpg-52ae722ce30dcf92a7212f85d54866df.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/dorm_break_night.jpg"
-dest_files=["res://.godot/imported/dorm_break_night.jpg-52ae722ce30dcf92a7212f85d54866df.ctex"]
+dest_files=["res://.godot/imported/dorm_break_night.jpg-52ae722ce30dcf92a7212f85d54866df.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b552t7q2i8wbs"
-path="res://.godot/imported/ch14_lab_march_v1.jpg-b6edf697da42bca8f470cdb68ac601c8.ctex"
+path.s3tc="res://.godot/imported/ch14_lab_march_v1.jpg-b6edf697da42bca8f470cdb68ac601c8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch14_lab_march_v1.jpg"
-dest_files=["res://.godot/imported/ch14_lab_march_v1.jpg-b6edf697da42bca8f470cdb68ac601c8.ctex"]
+dest_files=["res://.godot/imported/ch14_lab_march_v1.jpg-b6edf697da42bca8f470cdb68ac601c8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

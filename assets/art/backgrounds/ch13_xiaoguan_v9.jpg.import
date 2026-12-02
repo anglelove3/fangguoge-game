@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwvr8qi4jelqy"
-path="res://.godot/imported/ch13_xiaoguan_v9.jpg-33d4b94f45f0fbc400dd17d8b48e94ba.ctex"
+path.s3tc="res://.godot/imported/ch13_xiaoguan_v9.jpg-33d4b94f45f0fbc400dd17d8b48e94ba.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch13_xiaoguan_v9.jpg"
-dest_files=["res://.godot/imported/ch13_xiaoguan_v9.jpg-33d4b94f45f0fbc400dd17d8b48e94ba.ctex"]
+dest_files=["res://.godot/imported/ch13_xiaoguan_v9.jpg-33d4b94f45f0fbc400dd17d8b48e94ba.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

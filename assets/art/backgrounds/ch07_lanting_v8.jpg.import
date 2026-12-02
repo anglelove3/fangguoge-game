@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6ojovciixxfs"
-path="res://.godot/imported/ch07_lanting_v8.jpg-a08049c1da05ca57096095a4471b9740.ctex"
+path.s3tc="res://.godot/imported/ch07_lanting_v8.jpg-a08049c1da05ca57096095a4471b9740.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch07_lanting_v8.jpg"
-dest_files=["res://.godot/imported/ch07_lanting_v8.jpg-a08049c1da05ca57096095a4471b9740.ctex"]
+dest_files=["res://.godot/imported/ch07_lanting_v8.jpg-a08049c1da05ca57096095a4471b9740.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

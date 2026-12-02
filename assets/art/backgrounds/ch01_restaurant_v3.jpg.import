@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfdm0nsrc563x"
-path="res://.godot/imported/ch01_restaurant_v3.jpg-9c0f10f2a5fe48204e75fe7af406a3c0.ctex"
+path.s3tc="res://.godot/imported/ch01_restaurant_v3.jpg-9c0f10f2a5fe48204e75fe7af406a3c0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch01_restaurant_v3.jpg"
-dest_files=["res://.godot/imported/ch01_restaurant_v3.jpg-9c0f10f2a5fe48204e75fe7af406a3c0.ctex"]
+dest_files=["res://.godot/imported/ch01_restaurant_v3.jpg-9c0f10f2a5fe48204e75fe7af406a3c0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c188qu2gpe8b6"
-path="res://.godot/imported/ch15_street_v2.jpg-2e69763b6df6a9decbe39aadc60b76ab.ctex"
+path.s3tc="res://.godot/imported/ch15_street_v2.jpg-2e69763b6df6a9decbe39aadc60b76ab.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/ch15_street_v2.jpg"
-dest_files=["res://.godot/imported/ch15_street_v2.jpg-2e69763b6df6a9decbe39aadc60b76ab.ctex"]
+dest_files=["res://.godot/imported/ch15_street_v2.jpg-2e69763b6df6a9decbe39aadc60b76ab.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
