@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://540ff3vgmjrh"
-path="res://.godot/imported/night_lab_v1.png-f07b4668c7a26aee2639f560515d66bd.ctex"
+path.s3tc="res://.godot/imported/night_lab_v1.png-f07b4668c7a26aee2639f560515d66bd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/night_lab_v1.png"
-dest_files=["res://.godot/imported/night_lab_v1.png-f07b4668c7a26aee2639f560515d66bd.ctex"]
+dest_files=["res://.godot/imported/night_lab_v1.png-f07b4668c7a26aee2639f560515d66bd.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

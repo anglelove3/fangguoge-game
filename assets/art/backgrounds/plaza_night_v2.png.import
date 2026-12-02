@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5u74t5lnwkjp"
-path="res://.godot/imported/plaza_night_v2.png-ee56b3b99a56cb4d863c579ef6f0822c.ctex"
+path.s3tc="res://.godot/imported/plaza_night_v2.png-ee56b3b99a56cb4d863c579ef6f0822c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/plaza_night_v2.png"
-dest_files=["res://.godot/imported/plaza_night_v2.png-ee56b3b99a56cb4d863c579ef6f0822c.ctex"]
+dest_files=["res://.godot/imported/plaza_night_v2.png-ee56b3b99a56cb4d863c579ef6f0822c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

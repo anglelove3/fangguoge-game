@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjkgfp8ms2a6c"
-path="res://.godot/imported/lanting_rain_v1.png-9dff3e21023978c31a24998f0dd7a31b.ctex"
+path.s3tc="res://.godot/imported/lanting_rain_v1.png-9dff3e21023978c31a24998f0dd7a31b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/lanting_rain_v1.png"
-dest_files=["res://.godot/imported/lanting_rain_v1.png-9dff3e21023978c31a24998f0dd7a31b.ctex"]
+dest_files=["res://.godot/imported/lanting_rain_v1.png-9dff3e21023978c31a24998f0dd7a31b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
