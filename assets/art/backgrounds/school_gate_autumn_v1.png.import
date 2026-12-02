@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://02t7j1yp6ve4"
-path="res://.godot/imported/school_gate_autumn_v1.png-a5e7260f515be1629e1f376037568260.ctex"
+path.s3tc="res://.godot/imported/school_gate_autumn_v1.png-a5e7260f515be1629e1f376037568260.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/school_gate_autumn_v1.png"
-dest_files=["res://.godot/imported/school_gate_autumn_v1.png-a5e7260f515be1629e1f376037568260.ctex"]
+dest_files=["res://.godot/imported/school_gate_autumn_v1.png-a5e7260f515be1629e1f376037568260.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

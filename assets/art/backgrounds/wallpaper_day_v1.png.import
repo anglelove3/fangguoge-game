@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cy0y8eog3ylxb"
-path="res://.godot/imported/wallpaper_day_v1.png-2c505c10f02945275f0436995598c12c.ctex"
+path.s3tc="res://.godot/imported/wallpaper_day_v1.png-2c505c10f02945275f0436995598c12c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/wallpaper_day_v1.png"
-dest_files=["res://.godot/imported/wallpaper_day_v1.png-2c505c10f02945275f0436995598c12c.ctex"]
+dest_files=["res://.godot/imported/wallpaper_day_v1.png-2c505c10f02945275f0436995598c12c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

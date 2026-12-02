@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1bj1njvo8sg7"
-path="res://.godot/imported/card_scarf.png-de65e52d188e5ed7052b6b592201c45e.ctex"
+path.s3tc="res://.godot/imported/card_scarf.png-de65e52d188e5ed7052b6b592201c45e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/cards/card_scarf.png"
-dest_files=["res://.godot/imported/card_scarf.png-de65e52d188e5ed7052b6b592201c45e.ctex"]
+dest_files=["res://.godot/imported/card_scarf.png-de65e52d188e5ed7052b6b592201c45e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

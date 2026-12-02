@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://co5rx0rylivx5"
-path="res://.godot/imported/her_silhouette_v1.png-a4c2ea5e04fa7f193f96bcd69fc303fe.ctex"
+path.s3tc="res://.godot/imported/her_silhouette_v1.png-a4c2ea5e04fa7f193f96bcd69fc303fe.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/props/her_silhouette_v1.png"
-dest_files=["res://.godot/imported/her_silhouette_v1.png-a4c2ea5e04fa7f193f96bcd69fc303fe.ctex"]
+dest_files=["res://.godot/imported/her_silhouette_v1.png-a4c2ea5e04fa7f193f96bcd69fc303fe.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

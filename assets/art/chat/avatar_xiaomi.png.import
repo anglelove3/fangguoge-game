@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k2nculjm30oa"
-path="res://.godot/imported/avatar_xiaomi.png-0e6d14f0732c2a5cba2c676701208e80.ctex"
+path.s3tc="res://.godot/imported/avatar_xiaomi.png-0e6d14f0732c2a5cba2c676701208e80.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/chat/avatar_xiaomi.png"
-dest_files=["res://.godot/imported/avatar_xiaomi.png-0e6d14f0732c2a5cba2c676701208e80.ctex"]
+dest_files=["res://.godot/imported/avatar_xiaomi.png-0e6d14f0732c2a5cba2c676701208e80.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvpox5wr24kcj"
-path="res://.godot/imported/xiaoguan_night_v1.png-8cabe25e3ca1cf488fb106a701e0d735.ctex"
+path.s3tc="res://.godot/imported/xiaoguan_night_v1.png-8cabe25e3ca1cf488fb106a701e0d735.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/backgrounds/xiaoguan_night_v1.png"
-dest_files=["res://.godot/imported/xiaoguan_night_v1.png-8cabe25e3ca1cf488fb106a701e0d735.ctex"]
+dest_files=["res://.godot/imported/xiaoguan_night_v1.png-8cabe25e3ca1cf488fb106a701e0d735.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

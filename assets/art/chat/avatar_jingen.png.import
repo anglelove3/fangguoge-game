@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0860a610wyax"
-path="res://.godot/imported/avatar_jingen.png-3c7e0f36029dd5363bcfc01b5dc9b7cd.ctex"
+path.s3tc="res://.godot/imported/avatar_jingen.png-3c7e0f36029dd5363bcfc01b5dc9b7cd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/chat/avatar_jingen.png"
-dest_files=["res://.godot/imported/avatar_jingen.png-3c7e0f36029dd5363bcfc01b5dc9b7cd.ctex"]
+dest_files=["res://.godot/imported/avatar_jingen.png-3c7e0f36029dd5363bcfc01b5dc9b7cd.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

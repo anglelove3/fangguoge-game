@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5mf14wmoatiw"
-path="res://.godot/imported/photo_cat_v1.png-8ada8eb909aa7ca1e9d61b7ca8b6ce9b.ctex"
+path.s3tc="res://.godot/imported/photo_cat_v1.png-8ada8eb909aa7ca1e9d61b7ca8b6ce9b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/chat/photo_cat_v1.png"
-dest_files=["res://.godot/imported/photo_cat_v1.png-8ada8eb909aa7ca1e9d61b7ca8b6ce9b.ctex"]
+dest_files=["res://.godot/imported/photo_cat_v1.png-8ada8eb909aa7ca1e9d61b7ca8b6ce9b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

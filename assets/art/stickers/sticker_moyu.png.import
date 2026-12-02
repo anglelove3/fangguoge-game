@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7ypatfmxw1ua"
-path="res://.godot/imported/sticker_moyu.png-0d19beeda59dc9ce1eeafca1f7642180.ctex"
+path.s3tc="res://.godot/imported/sticker_moyu.png-0d19beeda59dc9ce1eeafca1f7642180.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/stickers/sticker_moyu.png"
-dest_files=["res://.godot/imported/sticker_moyu.png-0d19beeda59dc9ce1eeafca1f7642180.ctex"]
+dest_files=["res://.godot/imported/sticker_moyu.png-0d19beeda59dc9ce1eeafca1f7642180.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
