@@ -88,7 +88,7 @@
     { "type": "divider", "text": "周日 傍晚 5:51", "gateChoice": "ch12_gate_arrive_c" },
     { "sender": "me", "type": "text", "text": "我到了。", "gateChoice": "ch12_gate_arrive_c" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "？？？", "gateChoice": "ch12_gate_arrive_c" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "哪个「到了」？?", "gateChoice": "ch12_gate_arrive_c" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "哪个「到了」？？", "gateChoice": "ch12_gate_arrive_c" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "你别动。我马上下来。", "gateChoice": "ch12_gate_arrive_c" }
   ]
 }

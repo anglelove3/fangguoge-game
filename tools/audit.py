@@ -14,6 +14,9 @@
   8. 回廊封面：gallery.json 的 bg 文件必须存在、章号无重复
   9. 朋友圈门控：posts 的 requiresChoice 必须解析得出，afterChapter 在范围内
   10. UI 文案 key：代码里 DataStore.Text("...") 的 key 必须在 ui_text.json 里
+  11. 朋友圈门控（上）
+  12. 文案巡检：text_scan 的硬性问题（半角标点/引号配平/误叠字等）；
+      「感叹问号叠用（人工看）」是人物声口，豁免不报
 
 跑法：python tools/audit.py
 """
@@ -330,6 +333,31 @@ if os.path.exists(uitext_path):
                     problems.append(f"[UITEXT] {p} 引用的文案 key「{key}」不在 ui_text.json")
 
 print(f"UI 文案 key：{uitext_checked} 处")
+
+# ---------- 12. 文案巡检：半角标点再混进来，审计直接红 ----------
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import text_scan as _ts
+
+scan_checked = 0
+scan_files = []
+for _d in _ts.TARGET_DIRS:
+    if os.path.isdir(_d):
+        for _f in sorted(os.listdir(_d)):
+            if _f.endswith(".json"):
+                scan_files.append(os.path.join(_d, _f))
+scan_files += [_f for _f in _ts.TARGET_FILES if os.path.exists(_f)]
+for _p in scan_files:
+    _data = json.load(open(_p, encoding="utf-8"))
+    _entries = []
+    _ts.collect(_data, "", _entries)
+    for _loc, _s in _entries:
+        scan_checked += 1
+        for _iss in _ts.check(_s):
+            if _iss.startswith("感叹问号叠用"):
+                continue  # 人物声口（！！/？？），人工确认保留，不进审计红线
+            problems.append(f"[TEXT] {_p}{_loc}: {_iss} ← {_s[:40]}")
+
+print(f"文案巡检：{scan_checked} 条")
 
 # ---------- 汇总 ----------
 print("=" * 56)

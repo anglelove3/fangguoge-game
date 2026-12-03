@@ -57,3 +57,6 @@ test/
 
 # 试玩版导出物（不要入库）
 dist/
+
+# Python 工具缓存
+__pycache__/

@@ -104,6 +104,26 @@ public partial class DemoEnd : Control
             timeTween.TweenProperty(timeLine, "modulate:a", 1f, 0.9);
         }
 
+        // 满贯回响：十六枚成就一枚不缺的人，结算页认得出来
+        if (GameManager.Instance != null && GameManager.Instance.AchievementCount >= Achievements.All.Count)
+        {
+            var achLine = new Label
+            {
+                Text = "十六枚成就，一枚不缺。这一路，你是真的走完了。",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                CustomMinimumSize = new Vector2(1080, 0),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            achLine.AddThemeFontSizeOverride("font_size", 20);
+            achLine.AddThemeColorOverride("font_color", new Color(0.98f, 0.88f, 0.58f, 0.95f));
+            vbox.AddChild(achLine);
+            vbox.MoveChild(achLine, epilogue.GetIndex() + 2);
+            achLine.Modulate = new Color(1, 1, 1, 0);
+            var achTween = achLine.CreateTween();
+            achTween.TweenInterval(0.9);
+            achTween.TweenProperty(achLine, "modulate:a", 1f, 0.9);
+        }
+
         var box = GetNode<VBoxContainer>("Center/VBox/ReviewScroll/ReviewBox");
         BuildReview(box);
 
@@ -481,14 +501,22 @@ public partial class DemoEnd : Control
         layer.AddChild(center);
 
         var card = new PanelContainer { CustomMinimumSize = new Vector2(880, 520) };
-        // 入场：一张纸轻轻落下来（先淡入 + 从 96% 弹到原尺寸，再截图）
-        card.Modulate = new Color(1, 1, 1, 0);
-        card.Scale = new Vector2(0.96f, 0.96f);
-        card.PivotOffset = new Vector2(440, 260);
-        var cardTween = card.CreateTween().SetParallel(true);
-        cardTween.TweenProperty(card, "modulate:a", 1f, 0.32);
-        cardTween.TweenProperty(card, "scale", Vector2.One, 0.38)
-            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        // 入场：一张纸轻轻落下来（先淡入 + 从 96% 弹到原尺寸，再截图）；减弱动效时直接摆好
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            card.Modulate = Colors.White;
+            card.Scale = Vector2.One;
+        }
+        else
+        {
+            card.Modulate = new Color(1, 1, 1, 0);
+            card.Scale = new Vector2(0.96f, 0.96f);
+            card.PivotOffset = new Vector2(440, 260);
+            var cardTween = card.CreateTween().SetParallel(true);
+            cardTween.TweenProperty(card, "modulate:a", 1f, 0.32);
+            cardTween.TweenProperty(card, "scale", Vector2.One, 0.38)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        }
         var paper = new StyleBoxFlat { BgColor = new Color(0.96f, 0.92f, 0.83f) };
         paper.SetCornerRadiusAll(18);
         paper.ShadowColor = new Color(0, 0, 0, 0.4f);

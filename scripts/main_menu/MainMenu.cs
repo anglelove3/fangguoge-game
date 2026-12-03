@@ -71,9 +71,15 @@ public partial class MainMenu : Control
                     endingsSeen++;
             if (endingsSeen > 0)
             {
+                string traceText = $"已经历 {endingsSeen} 种后来 · 回廊里留着这一路的画";
+                // 满贯的痕迹也留一行：成就全齐、回廊全亮，都值得被菜单记住
+                if (gm.AchievementCount >= Achievements.All.Count)
+                    traceText += " · 十六枚成就一枚不缺";
+                if (gm.FurthestChapter >= 99)
+                    traceText += " · 回廊的画全亮了";
                 var trace = new Label
                 {
-                    Text = $"已经历 {endingsSeen} 种后来 · 回廊里留着这一路的画",
+                    Text = traceText,
                     MouseFilter = MouseFilterEnum.Ignore,
                 };
                 trace.AddThemeFontSizeOverride("font_size", 19);
@@ -83,11 +89,38 @@ public partial class MainMenu : Control
                 AddChild(trace);
             }
         }
+        // 时间问候：按本机时间在左上角留一句话，深夜打开的人会被轻轻问一句
+        {
+            int hour = Time.GetTimeDictFromSystem()["hour"].AsInt32();
+            string greet = hour switch
+            {
+                >= 5 and < 8 => "早上好。今天也慢慢来。",
+                >= 8 and < 12 => "上午好。",
+                >= 12 and < 14 => "中午了。吃过饭，再继续。",
+                >= 14 and < 18 => "下午好。",
+                >= 18 and < 23 => "晚上好。",
+                _ => "夜深了。慢慢看，不赶时间。",
+            };
+            var greetLabel = new Label
+            {
+                Text = greet,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            greetLabel.AddThemeFontSizeOverride("font_size", 19);
+            greetLabel.AddThemeColorOverride("font_color", new Color(0.42f, 0.30f, 0.16f, 0.75f));
+            greetLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
+            greetLabel.OffsetLeft = 36; greetLabel.OffsetTop = 26; greetLabel.OffsetRight = 760; greetLabel.OffsetBottom = 58;
+            AddChild(greetLabel);
+        }
         if (GameManager.Instance.HasChoice("ch18_cold"))
         {
+            int coldBest = GameManager.Instance.GetChoice("cold_free_best");
+            string coldText = coldBest < 0
+                ? "冷场保卫战 · 自由挑战（还没上过桌）"
+                : $"冷场保卫战 · 自由挑战（最佳 {(coldBest == 0 ? "S" : coldBest == 1 ? "A" : "B")}）";
             var coldBtn = new Button
             {
-                Text = "冷场保卫战 · 自由挑战",
+                Text = coldText,
                 FocusMode = FocusModeEnum.None,
                 MouseDefaultCursorShape = CursorShape.PointingHand,
                 CustomMinimumSize = new Vector2(0, 54),
@@ -150,6 +183,32 @@ public partial class MainMenu : Control
             vbox.MoveChild(jukeBtn, settingsButton.GetIndex());
             jukeBtn.Pressed += () => Jukebox.Show(this);
             WireButtonJuice(jukeBtn);
+        }
+
+        // 台球自由局：第九章在罗曼蒂克上过桌之后，菜单里随时能再打一局
+        // （自由局只记胜场，不写第九章的剧情账、不发勇气——就是手痒了打一杆）
+        if (GameManager.Instance.HasChoice("ch09_billiard"))
+        {
+            int cueWins = Math.Max(0, GameManager.Instance.GetChoice("billiard_free_wins"));
+            var cueBtn = new Button
+            {
+                Text = cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            cueBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(cueBtn);
+            vbox.MoveChild(cueBtn, settingsButton.GetIndex());
+            cueBtn.Pressed += () =>
+            {
+                var game = new BilliardGame { FreePlay = true, Name = "BilliardFree" };
+                AddChild(game);
+                game.Closed += () => game.QueueFree();
+                game.Open();
+            };
+            WireButtonJuice(cueBtn);
         }
 
         // 绑定按钮事件
@@ -302,6 +361,15 @@ public partial class MainMenu : Control
     /// <summary>把按钮缩放到指定倍率（先杀掉上一次动画，避免打架）</summary>
     private static void TweenButtonScale(Button button, float scale, float duration)
     {
+        // 减弱动效：直接到位，不弹
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            if (button.HasMeta("juice_tw"))
+                button.GetMeta("juice_tw").As<Tween>()?.Kill();
+            button.PivotOffset = button.Size / 2f;
+            button.Scale = new Vector2(scale, scale);
+            return;
+        }
         if (button.HasMeta("juice_tw"))
             button.GetMeta("juice_tw").As<Tween>()?.Kill();
 

@@ -36,6 +36,12 @@ public partial class GameSettings : Node
     /// <summary>对话框底板不透明度（0.55~1：纸感场景里有人喜欢更透）</summary>
     public float DialogAlpha { get; set; } = 1.0f;
 
+    /// <summary>减弱动效：关掉震屏、弹跳这类动静大的动画（晕动效的玩家用）</summary>
+    public bool ReduceMotion { get; set; } = false;
+
+    /// <summary>全游戏唯一的版本号来源（project.godot 的 config/version；反馈文案/诊断包都从这里读，别再各写一份）</summary>
+    public static string Version => ProjectSettings.GetSetting("application/config/version", "dev").AsString();
+
     /// <summary>文字速度（0 = 很慢，1 = 很快）→ 每秒 12~60 个字</summary>
     public float TextSpeed { get; set; } = 0.45f;
 
@@ -86,6 +92,7 @@ public partial class GameSettings : Node
         SfxVolume = (float)cfg.GetValue(Section, "sfx", SfxVolume);
         AmbienceVolume = (float)cfg.GetValue(Section, "ambience", AmbienceVolume);
         DialogAlpha = Mathf.Clamp((float)cfg.GetValue(Section, "dialog_alpha", DialogAlpha), 0.55f, 1f);
+        ReduceMotion = (bool)cfg.GetValue(Section, "reduce_motion", ReduceMotion);
         TextSpeed = (float)cfg.GetValue(Section, "text_speed", TextSpeed);
         TextScale = Mathf.Clamp((float)cfg.GetValue(Section, "text_scale", TextScale), 0.85f, 1.35f);
         AutoSpeed = (float)cfg.GetValue(Section, "auto_speed", AutoSpeed);
@@ -101,6 +108,7 @@ public partial class GameSettings : Node
         cfg.SetValue(Section, "sfx", SfxVolume);
         cfg.SetValue(Section, "ambience", AmbienceVolume);
         cfg.SetValue(Section, "dialog_alpha", DialogAlpha);
+        cfg.SetValue(Section, "reduce_motion", ReduceMotion);
         cfg.SetValue(Section, "text_speed", TextSpeed);
         cfg.SetValue(Section, "text_scale", TextScale);
         cfg.SetValue(Section, "auto_speed", AutoSpeed);

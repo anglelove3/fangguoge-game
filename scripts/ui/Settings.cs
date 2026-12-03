@@ -46,9 +46,14 @@ public partial class Settings : Control
         margin.AddThemeConstantOverride("margin_bottom", 36);
         card.AddChild(margin);
 
-        var box = new VBoxContainer();
+        // 内容越加越长，整列放进可滚容器，矮窗口也够得到最下面的按钮
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        scroll.CustomMinimumSize = new Vector2(0, 856);
+        margin.AddChild(scroll);
+
+        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         box.AddThemeConstantOverride("separation", 22);
-        margin.AddChild(box);
+        scroll.AddChild(box);
 
         // ---- 标题 ----
         var title = new Label
@@ -62,8 +67,9 @@ public partial class Settings : Control
 
         box.AddChild(MakeLine());
 
-        // ---- 四根滑条 ----
+        // ---- 滑条（按声音 / 文字与显示 / 玩法分组） ----
         var gs = GameSettings.Instance;
+        AddSection(box, DataStore.Text("settings.sec_sound"));
         AddSliderRow(box, DataStore.Text("settings.music"), gs.MusicVolume, value =>
         {
             gs.MusicVolume = value;
@@ -78,6 +84,7 @@ public partial class Settings : Control
             gs.AmbienceVolume = value;
             AudioManager.Instance?.RefreshVolumes();
         });
+        AddSection(box, DataStore.Text("settings.sec_text"));
         AddSliderRow(box, DataStore.Text("settings.dialog_alpha"), (gs.DialogAlpha - 0.55f) / 0.45f, value =>
         {
             gs.DialogAlpha = 0.55f + value * 0.45f;
@@ -111,6 +118,7 @@ public partial class Settings : Control
         RestartPreview();
 
         // ---- 全屏开关 ----
+        AddSection(box, DataStore.Text("settings.sec_play"));
         var fullscreen = new CheckButton
         {
             Text = DataStore.Text("settings.fullscreen"),
@@ -140,6 +148,21 @@ public partial class Settings : Control
             gs.Save();
         };
         box.AddChild(autoDefault);
+
+        // 减弱动效：震屏/弹跳一关，世界安静下来
+        var reduceMotion = new CheckButton
+        {
+            Text = DataStore.Text("settings.reduce_motion"),
+            ButtonPressed = gs.ReduceMotion,
+        };
+        reduceMotion.AddThemeFontSizeOverride("font_size", 26);
+        reduceMotion.AddThemeColorOverride("font_color", InkNormal);
+        reduceMotion.Toggled += pressed =>
+        {
+            gs.ReduceMotion = pressed;
+            gs.Save();
+        };
+        box.AddChild(reduceMotion);
 
         // ---- 开发者选项：章节直达（第三轮试玩请求）----
         // 只在这里放一个入口，真正的章表复用 ChapterJump（它和主菜单共用同一份章名/路径，
@@ -211,7 +234,7 @@ public partial class Settings : Control
         feedback.Pressed += () =>
         {
             var gm = GameManager.Instance;
-            string info = $"《开始懂了》试玩版 v1.9.2 反馈\n"
+            string info = $"《开始懂了》试玩版 v{GameSettings.Version} 反馈\n"
                 + $"进度：最远章节 {gm?.FurthestChapter ?? 0}，成长 {gm?.Growth ?? 0}\n"
                 + $"系统：{OS.GetName()} {OS.GetVersion()}\n"
                 + "遇到的问题（写在这行下面）：\n";
@@ -245,6 +268,7 @@ public partial class Settings : Control
             DirAccess.MakeDirRecursiveAbsolute(dir);
 
             string summary = "《开始懂了》诊断包\n"
+                + $"版本：v{GameSettings.Version}\n"
                 + $"导出时间：{Time.GetDatetimeStringFromSystem()}\n"
                 + $"进度：最远章节 {gm?.FurthestChapter ?? 0}，成长 {gm?.Growth ?? 0}（{gm?.GrowthStageTitle ?? ""}）\n"
                 + $"系统：{OS.GetName()} {OS.GetVersion()}\n"
@@ -261,6 +285,41 @@ public partial class Settings : Control
             OS.ShellOpen(ProjectSettings.GlobalizePath(dir));
         };
         box.AddChild(diag);
+
+        // ---- 恢复默认：调乱了不用重装，一键回到出厂样子（存档不动） ----
+        var reset = new Button
+        {
+            Text = DataStore.Text("settings.reset"),
+            CustomMinimumSize = new Vector2(320, 52),
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        reset.AddThemeFontSizeOverride("font_size", 21);
+        reset.AddThemeColorOverride("font_color", InkNormal);
+        reset.AddThemeColorOverride("font_hover_color", new Color(0.2f, 0.12f, 0.05f));
+        reset.AddThemeStyleboxOverride("normal", MakeButtonPaper(new Color(0.90f, 0.82f, 0.68f), 5));
+        reset.AddThemeStyleboxOverride("hover", MakeButtonPaper(new Color(0.97f, 0.88f, 0.72f), 10));
+        reset.AddThemeStyleboxOverride("pressed", MakeButtonPaper(new Color(0.80f, 0.65f, 0.46f), 2));
+        reset.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        reset.Pressed += () => ConfirmHost.Ask("settings.reset_title", "settings.reset_body", () =>
+        {
+            gs.MusicVolume = 0.7f;
+            gs.SfxVolume = 1.0f;
+            gs.AmbienceVolume = 1.0f;
+            gs.DialogAlpha = 1.0f;
+            gs.TextSpeed = 0.45f;
+            gs.AutoSpeed = 0.5f;
+            gs.TextScale = 1.0f;
+            gs.Fullscreen = false;
+            gs.AutoDefault = false;
+            gs.ReduceMotion = false;
+            gs.Save();
+            gs.ApplyWindowMode();
+            AudioManager.Instance?.RefreshVolumes();
+            DialogueManager.Instance?.DialogueBoxNode?.ApplyDialogAlpha();
+            GetTree().ReloadCurrentScene(); // 滑条/开关都按新值重摆一遍
+        }, null, "settings.reset_ok", "settings.reset_cancel");
+        box.AddChild(reset);
 
         // ---- 小提示 + 返回 ----
         var tip = new Label
@@ -292,6 +351,15 @@ public partial class Settings : Control
 
         UiSounds.WireAll(this);
         GD.Print("[设置界面] 已加载");
+    }
+
+    /// <summary>分组小标题（声音 / 文字与显示 / 玩法……）</summary>
+    private static void AddSection(VBoxContainer parent, string text)
+    {
+        var l = new Label { Text = text };
+        l.AddThemeFontSizeOverride("font_size", 20);
+        l.AddThemeColorOverride("font_color", new Color(0.62f, 0.42f, 0.22f, 0.9f));
+        parent.AddChild(l);
     }
 
     // ==================== 一行滑条 ====================

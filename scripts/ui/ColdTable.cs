@@ -1257,6 +1257,8 @@ public partial class ColdTable : Control
     /// <summary>牌桌微震：几帧小幅随机位移再归位（只在气氛挨打时用，滥用就廉价了）</summary>
     private void ShakeBoard()
     {
+        if (GameSettings.Instance?.ReduceMotion == true)
+            return; // 减弱动效开着：桌子稳稳的，不震
         shakeTween?.Kill();
         Position = Vector2.Zero;
         shakeTween = CreateTween();

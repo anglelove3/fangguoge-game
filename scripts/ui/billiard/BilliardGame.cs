@@ -185,6 +185,9 @@ public partial class BilliardGame : Control
 
     public event Action Closed;
 
+    /// <summary>自由局（主菜单「随便打一局」）：结算不写第九章剧情账、不发勇气，只累计胜场</summary>
+    public bool FreePlay { get; set; }
+
     // ==================== 生命周期 ====================
 
     public override void _Ready()
@@ -981,13 +984,23 @@ public partial class BilliardGame : Control
         // 黑八判负/直胜优先于比分（result = 8 就是"黑八定生死"那一档）
         if (result == 8)
             result = meWin ? 0 : 1;
-        GameManager.Instance?.RecordChoice("ch09_billiard", result);
+        if (FreePlay)
+        {
+            // 自由局账外：赢了只在菜单的胜场数上 +1，不碰剧情与数值
+            if (result == 0 && GameManager.Instance != null)
+                GameManager.Instance.RecordChoice("billiard_free_wins",
+                    Math.Max(0, GameManager.Instance.GetChoice("billiard_free_wins")) + 1);
+        }
+        else
+        {
+            GameManager.Instance?.RecordChoice("ch09_billiard", result);
 
-        // 【第三轮 B1】赢一局给点勇气，平局一半——只加数值，不改任何剧情分支。
-        if (result == 0)
-            GameManager.Instance?.AddCourage(2);
-        else if (result == 2)
-            GameManager.Instance?.AddCourage(1);
+            // 【第三轮 B1】赢一局给点勇气，平局一半——只加数值，不改任何剧情分支。
+            if (result == 0)
+                GameManager.Instance?.AddCourage(2);
+            else if (result == 2)
+                GameManager.Instance?.AddCourage(1);
+        }
 
         if (resignBtn != null && GodotObject.IsInstanceValid(resignBtn))
             resignBtn.Visible = false;
