@@ -92,6 +92,23 @@ public partial class GameManager : Node
     // 已经读过的对白行（已读跳过用；键 = 章节|说话人|正文。跨周目保留——读过就是读过）
     private readonly System.Collections.Generic.HashSet<string> seenLines = new();
 
+    // 本轮游玩时长：playBase 是上次存档落盘的累计，playSession 是这次开机以来的增量
+    private double playBase;
+    private double playSession;
+    public double TotalPlaySeconds => playBase + playSession;
+
+    public override void _Process(double delta) => playSession += delta;
+
+    /// <summary>时长展示：不到一分钟 / N 分钟 / N 小时 M 分</summary>
+    public static string FormatPlayTime(double seconds)
+    {
+        long totalMin = (long)(seconds / 60);
+        if (totalMin < 1)
+            return "不到一分钟";
+        long h = totalMin / 60, m = totalMin % 60;
+        return h > 0 ? $"{h} 小时 {m} 分" : $"{m} 分钟";
+    }
+
     // 已解锁的成就 id（跨周目保留：新开一局，成就墙不清空）
     private readonly System.Collections.Generic.HashSet<string> achievements = new();
 
@@ -745,7 +762,8 @@ public partial class GameManager : Node
             usedItems = new System.Collections.Generic.List<string>(usedItems),
             phoneBattery = PhoneBattery,
             seenLines = new System.Collections.Generic.List<string>(seenLines),
-            achievements = new System.Collections.Generic.List<string>(achievements)
+            achievements = new System.Collections.Generic.List<string>(achievements),
+            playSeconds = TotalPlaySeconds
         };
 
         // 设置 JSON 格式化为可读格式（方便调试）
@@ -757,16 +775,38 @@ public partial class GameManager : Node
         // 把对象转成 JSON 字符串
         string json = JsonSerializer.Serialize(saveData, options);
 
-        // 用 Godot 的文件 API 写入（user:// 指向用户数据目录）
-        using var file = FileAccess.Open(SavePath, FileAccess.ModeFlags.Write);
-        if (file != null)
+        // 原子写入：先写临时文件，写完再换名顶上。
+        // 直接写主存档时若断电/强杀在半路，文件就是半截 JSON——下次启动直接判无存档。
+        string tmpPath = SavePath + ".tmp";
+        using (var file = FileAccess.Open(tmpPath, FileAccess.ModeFlags.Write))
         {
+            if (file == null)
+            {
+                GD.PrintErr("[存档] 保存失败！无法打开临时文件");
+                return;
+            }
             file.StoreString(json);
+        }
+
+        var dir = DirAccess.Open("user://");
+        string tmpName = tmpPath.GetFile();
+        string mainName = SavePath.GetFile();
+        string bakName = mainName + ".bak";
+        if (FileAccess.FileExists(SavePath))
+            dir?.Rename(mainName, bakName);           // 主档先让位到 .bak
+        var err = dir?.Rename(tmpName, mainName);     // 临时文件顶上
+        if (err == Error.Ok)
+        {
+            if (FileAccess.FileExists("user://" + bakName))
+                dir?.Remove(bakName);
             GD.Print($"[存档] 游戏已保存到 {SavePath}");
         }
         else
         {
-            GD.PrintErr("[存档] 保存失败！无法打开文件");
+            // 换名失败：把 .bak 挪回来，别把好档弄丢了
+            if (FileAccess.FileExists("user://" + bakName))
+                dir?.Rename(bakName, mainName);
+            GD.PrintErr($"[存档] 保存失败：换名出错 {err}");
         }
     }
 
@@ -828,6 +868,13 @@ public partial class GameManager : Node
     /// <returns>是否成功读取</returns>
     public bool LoadGame()
     {
+        // 原子写入的兜底：主档不在但 .bak 在（多半是上次存档换名时进程没了），先把备份挪回来
+        if (!FileAccess.FileExists(SavePath) && FileAccess.FileExists(SavePath + ".bak"))
+        {
+            DirAccess.Open("user://")?.Rename(SavePath.GetFile() + ".bak", SavePath.GetFile());
+            GD.Print("[读档] 主存档缺失，已从 .bak 恢复");
+        }
+
         // 检查存档文件是否存在
         if (!FileAccess.FileExists(SavePath))
         {
@@ -942,6 +989,10 @@ public partial class GameManager : Node
                 if (!string.IsNullOrEmpty(id))
                     achievements.Add(id);
             Achievements.SyncSilent(this);
+
+            // 本轮游玩时长（老存档没有这个字段 → 0 起算）
+            playBase = saveData.playSeconds;
+            playSession = 0;
 
             // 手机电量（第二十轮 F4）：老存档没有这个字段 → 0，紧接着的进章同步会按章节表校正
             PhoneBattery = Mathf.Clamp(saveData.phoneBattery, 0, 100);
@@ -1096,6 +1147,8 @@ public partial class GameManager : Node
     /// </summary>
     public void ResetGame()
     {
+        playBase = 0;
+        playSession = 0;
         Affection = StatStart;
         Courage = StatStart;
         Growth = 0;
@@ -1178,6 +1231,9 @@ public class SaveData
 
     /// <summary>已读对白行键（已读跳过用；老存档没有这个字段 → null → 按空处理）</summary>
     public System.Collections.Generic.List<string> seenLines { get; set; }
+
+    /// <summary>本轮累计游玩秒数（老存档没有这个字段 → 0）</summary>
+    public double playSeconds { get; set; }
 
     /// <summary>已解锁成就 id（跨周目保留；老存档没有这个字段 → 读档时按进度静默补齐）</summary>
     public System.Collections.Generic.List<string> achievements { get; set; }

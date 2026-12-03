@@ -47,6 +47,9 @@ public partial class DialogueManager : CanvasLayer
 	/// <summary>序章试看：信纸对话框。离开序章时要关掉，避免后面的章节跟着变。</summary>
 	public void SetPaperDialogue(bool on) => dialogueBox?.SetPaperStyle(on);
 
+	/// <summary>设置页调对话框透明度要直接摸到 Box</summary>
+	public DialogueBox DialogueBoxNode => dialogueBox;
+
 	// 全屏模态界面（比如手机微信）打开时的"输入抑制"：
 	// 对话管理器不再抢点击/键盘，对话框也暂时藏起来，
 	// 否则玩家点手机屏幕的按钮时，点击会被这里当成"推进对话"吃掉
@@ -190,8 +193,9 @@ public partial class DialogueManager : CanvasLayer
 
 	private AchievementToast metaToast;
 
-	// 对白回想：这一局说过的话（选项也记一行），H 打开面板
-	private readonly List<(string Speaker, string Text)> history = new();
+	// 对白回想：这一局说过的话（选项也记一行），H 打开面板。
+	// 每行带上章节 id，面板里能按章筛着看
+	private readonly List<(string Chapter, string Speaker, string Text)> history = new();
 	private BacklogPanel backlogPanel;
 	private bool backlogOpen;
 
@@ -200,7 +204,7 @@ public partial class DialogueManager : CanvasLayer
 	{
 		if (string.IsNullOrEmpty(text))
 			return;
-		history.Add((speaker ?? "", text));
+		history.Add((currentChapterId ?? "", speaker ?? "", text));
 		if (history.Count > 300)
 			history.RemoveAt(0);
 	}

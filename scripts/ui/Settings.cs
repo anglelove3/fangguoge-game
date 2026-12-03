@@ -73,6 +73,16 @@ public partial class Settings : Control
         {
             gs.SfxVolume = value;
         });
+        AddSliderRow(box, DataStore.Text("settings.ambience"), gs.AmbienceVolume, value =>
+        {
+            gs.AmbienceVolume = value;
+            AudioManager.Instance?.RefreshVolumes();
+        });
+        AddSliderRow(box, DataStore.Text("settings.dialog_alpha"), (gs.DialogAlpha - 0.55f) / 0.45f, value =>
+        {
+            gs.DialogAlpha = 0.55f + value * 0.45f;
+            DialogueManager.Instance?.DialogueBoxNode?.ApplyDialogAlpha();
+        });
         AddSliderRow(box, DataStore.Text("settings.text_speed"), gs.TextSpeed, value =>
         {
             gs.TextSpeed = value;
@@ -201,7 +211,7 @@ public partial class Settings : Control
         feedback.Pressed += () =>
         {
             var gm = GameManager.Instance;
-            string info = $"《开始懂了》试玩版 v1.9.0 反馈\n"
+            string info = $"《开始懂了》试玩版 v1.9.2 反馈\n"
                 + $"进度：最远章节 {gm?.FurthestChapter ?? 0}，成长 {gm?.Growth ?? 0}\n"
                 + $"系统：{OS.GetName()} {OS.GetVersion()}\n"
                 + "遇到的问题（写在这行下面）：\n";
@@ -210,6 +220,47 @@ public partial class Settings : Control
             feedback.Text = DataStore.Text("settings.feedback_done");
         };
         box.AddChild(feedback);
+
+        // ---- 诊断包：把存档/设置/槽位复制一份到 user://diagnostics 并打开文件夹 ----
+        // 玩家报问题时把这一包发回来，进度、设置、槽位都在，定位不用靠猜。
+        var diag = new Button
+        {
+            Text = DataStore.Text("settings.diag"),
+            CustomMinimumSize = new Vector2(320, 52),
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        diag.AddThemeFontSizeOverride("font_size", 21);
+        diag.AddThemeColorOverride("font_color", InkNormal);
+        diag.AddThemeColorOverride("font_hover_color", new Color(0.2f, 0.12f, 0.05f));
+        diag.AddThemeStyleboxOverride("normal", MakeButtonPaper(new Color(0.90f, 0.82f, 0.68f), 5));
+        diag.AddThemeStyleboxOverride("hover", MakeButtonPaper(new Color(0.97f, 0.88f, 0.72f), 10));
+        diag.AddThemeStyleboxOverride("pressed", MakeButtonPaper(new Color(0.80f, 0.65f, 0.46f), 2));
+        diag.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        diag.Pressed += () =>
+        {
+            var gm = GameManager.Instance;
+            gm?.SaveGame(); // 先落盘，导出的才是这一秒的进度
+            string dir = "user://diagnostics";
+            DirAccess.MakeDirRecursiveAbsolute(dir);
+
+            string summary = "《开始懂了》诊断包\n"
+                + $"导出时间：{Time.GetDatetimeStringFromSystem()}\n"
+                + $"进度：最远章节 {gm?.FurthestChapter ?? 0}，成长 {gm?.Growth ?? 0}（{gm?.GrowthStageTitle ?? ""}）\n"
+                + $"系统：{OS.GetName()} {OS.GetVersion()}\n"
+                + "反馈时把整个 diagnostics 文件夹发给开发者，并简单说一句问题出在哪一章、点了什么。\n";
+            using (var f = FileAccess.Open(dir + "/说明.txt", FileAccess.ModeFlags.Write))
+                f?.StoreString(summary);
+
+            CopyIfExists("user://savegame.json", dir + "/savegame.json");
+            CopyIfExists("user://settings.cfg", dir + "/settings.cfg");
+            for (int s = 1; s <= 3; s++)
+                CopyIfExists($"user://savegame_slot{s}.json", dir + $"/savegame_slot{s}.json");
+
+            diag.Text = DataStore.Text("settings.diag_done");
+            OS.ShellOpen(ProjectSettings.GlobalizePath(dir));
+        };
+        box.AddChild(diag);
 
         // ---- 小提示 + 返回 ----
         var tip = new Label
@@ -297,6 +348,18 @@ public partial class Settings : Control
     }
 
     private static string Percent(float v) => $"{Mathf.RoundToInt(v * 100f)}%";
+
+    /// <summary>诊断包用：源文件在就整份复制过去</summary>
+    private static void CopyIfExists(string from, string to)
+    {
+        if (!FileAccess.FileExists(from))
+            return;
+        using var src = FileAccess.Open(from, FileAccess.ModeFlags.Read);
+        if (src == null)
+            return;
+        using var dst = FileAccess.Open(to, FileAccess.ModeFlags.Write);
+        dst?.StoreString(src.GetAsText());
+    }
 
     // ==================== 实时预览 ====================
 

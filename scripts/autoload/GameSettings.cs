@@ -30,6 +30,12 @@ public partial class GameSettings : Node
     /// <summary>音效音量</summary>
     public float SfxVolume { get; set; } = 1.0f;
 
+    /// <summary>环境音音量（第四轨：雨声/风声/江水底噪，独立于音效）</summary>
+    public float AmbienceVolume { get; set; } = 1.0f;
+
+    /// <summary>对话框底板不透明度（0.55~1：纸感场景里有人喜欢更透）</summary>
+    public float DialogAlpha { get; set; } = 1.0f;
+
     /// <summary>文字速度（0 = 很慢，1 = 很快）→ 每秒 12~60 个字</summary>
     public float TextSpeed { get; set; } = 0.45f;
 
@@ -78,6 +84,8 @@ public partial class GameSettings : Node
 
         MusicVolume = (float)cfg.GetValue(Section, "music", MusicVolume);
         SfxVolume = (float)cfg.GetValue(Section, "sfx", SfxVolume);
+        AmbienceVolume = (float)cfg.GetValue(Section, "ambience", AmbienceVolume);
+        DialogAlpha = Mathf.Clamp((float)cfg.GetValue(Section, "dialog_alpha", DialogAlpha), 0.55f, 1f);
         TextSpeed = (float)cfg.GetValue(Section, "text_speed", TextSpeed);
         TextScale = Mathf.Clamp((float)cfg.GetValue(Section, "text_scale", TextScale), 0.85f, 1.35f);
         AutoSpeed = (float)cfg.GetValue(Section, "auto_speed", AutoSpeed);
@@ -91,6 +99,8 @@ public partial class GameSettings : Node
         var cfg = new ConfigFile();
         cfg.SetValue(Section, "music", MusicVolume);
         cfg.SetValue(Section, "sfx", SfxVolume);
+        cfg.SetValue(Section, "ambience", AmbienceVolume);
+        cfg.SetValue(Section, "dialog_alpha", DialogAlpha);
         cfg.SetValue(Section, "text_speed", TextSpeed);
         cfg.SetValue(Section, "text_scale", TextScale);
         cfg.SetValue(Section, "auto_speed", AutoSpeed);

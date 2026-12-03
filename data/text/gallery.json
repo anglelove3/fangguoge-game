@@ -3,111 +3,133 @@
     {
       "chapter": 0,
       "bg": "res://assets/art/backgrounds/prologue_night_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch00.jpg",
       "caption": "深夜的实验室，《开始懂了》循环到副歌。"
     },
     {
       "chapter": 1,
       "bg": "res://assets/art/backgrounds/ch01_restaurant_v6.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch01.jpg",
       "caption": "川渝人家的菜单摊在桌子中间，油亮亮的。"
     },
     {
       "chapter": 2,
       "bg": "res://assets/art/backgrounds/dorm_tidy_night_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch02.jpg",
       "caption": "一千公里以外，有个人在等一句晚安。"
     },
     {
       "chapter": 3,
       "bg": "res://assets/art/backgrounds/ch03_void_v2.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch03.jpg",
       "caption": "天平两端，一边是过去，一边是现在。"
     },
     {
       "chapter": 4,
       "bg": "res://assets/art/backgrounds/plaza_night_v7.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch04.jpg",
       "caption": "星月底下，她转身走进灯柱的光里。"
     },
     {
       "chapter": 5,
       "bg": "res://assets/art/backgrounds/dorm_break_night_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch05.jpg",
       "caption": "那句晚安，打在输入框里，又删了。"
     },
     {
       "chapter": 6,
       "bg": "res://assets/art/backgrounds/dorm_dawn_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch06.jpg",
       "caption": "凌晨三点，手一滑，心先动了。"
     },
     {
       "chapter": 7,
       "bg": "res://assets/art/backgrounds/ch07_lab_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch07.jpg",
       "caption": "雨停的时候，湖边的路灯拖出很长的光。"
     },
     {
       "chapter": 8,
       "bg": "res://assets/art/backgrounds/ch08_stall_v8.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch08.jpg",
       "caption": "夜摊的灯一盏盏亮着，先放过自己吧。"
     },
     {
       "chapter": 9,
       "bg": "res://assets/art/backgrounds/ch09_wanjiang_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch09.jpg",
       "caption": "三点水落进杯子里，涟漪还没散。"
     },
     {
       "chapter": 10,
       "bg": "res://assets/art/backgrounds/ch10_wedding_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch10.jpg",
       "caption": "婚宴散场，他说，还想再见。"
     },
     {
       "chapter": 11,
       "bg": "res://assets/art/backgrounds/ch11_river_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch11.jpg",
       "caption": "置顶的那一栏，从此只住一个人。"
     },
     {
       "chapter": 12,
       "bg": "res://assets/art/backgrounds/ch12_road_v2.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch12.jpg",
       "caption": "389 公里，一条国道直着往南。"
     },
     {
       "chapter": 13,
       "bg": "res://assets/art/backgrounds/ch13_old_street_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch13.jpg",
       "caption": "十里长亭，她说，下次。"
     },
     {
       "chapter": 18,
       "bg": "res://assets/art/backgrounds/ch18_date_v1.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch18.jpg",
       "caption": "玻璃房子里，只有两个人，和一桌冷场要守。"
     },
     {
       "chapter": 14,
       "bg": "res://assets/art/backgrounds/ch14_gate_march_v1.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch14.jpg",
       "caption": "她把 389 公里反过来走完，站在校门口。"
     },
     {
       "chapter": 15,
       "bg": "res://assets/art/backgrounds/ch15_street_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch15.jpg",
       "caption": "网咖通宵，那束光落在两个人脸上。"
     },
     {
       "chapter": 16,
       "bg": "res://assets/art/backgrounds/ch16_lab_storm_v1.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch16.jpg",
       "caption": "台风过境之后，天会晴的。"
     },
     {
       "chapter": 17,
       "bg": "res://assets/art/backgrounds/ch17_meet_v1.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch17.jpg",
       "caption": "谁也没放下自己的事。人还是在这一张桌上。"
     },
     {
       "chapter": 19,
       "bg": "res://assets/art/backgrounds/ch12_road_v2.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch19.jpg",
       "caption": "四个小时的车程，往南昌去。"
     },
     {
       "chapter": 20,
       "bg": "res://assets/art/backgrounds/river_dusk_v1.png",
+      "thumb": "res://assets/art/gallery_thumbs/ch20.jpg",
       "caption": "赣江的夜，风把白天的委屈吹散了。"
     },
     {
       "chapter": 21,
       "bg": "res://assets/art/backgrounds/beach_day_v1.png",
+      "thumb": "res://assets/art/gallery_thumbs/ch21.jpg",
       "caption": "日子过好了，哪儿都是海边。"
     }
   ]

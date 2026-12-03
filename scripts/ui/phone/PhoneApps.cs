@@ -1793,6 +1793,7 @@ public partial class DemoAppPage : PhoneAppPage
         box.AddChild(Make($"当前阶段 · 《{stage.Title}》", 30, ink));
         box.AddChild(Make(stage.Perk, 22, sub));
         box.AddChild(Make($"成长值 {gm.Growth}", 22, ink));
+        box.AddChild(Make($"这一路已走 {GameManager.FormatPlayTime(gm.TotalPlaySeconds)}", 22, sub));
 
         var bar = new ProgressBar
         {

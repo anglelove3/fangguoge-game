@@ -889,6 +889,61 @@
       ],
       "reply_chance": 0.5,
       "authorId": "jie"
+    },
+    {
+      "id": "ng_shenge",
+      "author": "申哥（老家发小）",
+      "avatar": "res://assets/art/chat/avatar_shenge.png",
+      "time": "今天",
+      "afterChapter": 0,
+      "requiresChoice": "ng_opening_shown",
+      "requiresValue": 1,
+      "text": "你小子最近气色不一样了。咋的，捡钱了？",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "说真的，红光满面。"
+      ],
+      "reply_chance": 0.8
+    },
+    {
+      "id": "ng_jie",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "今天",
+      "afterChapter": 0,
+      "requiresChoice": "ng_opening_shown",
+      "requiresValue": 1,
+      "text": "有人今天走路都带风。是有什么好事吗。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯，我看着呢。"
+      ],
+      "reply_chance": 0.6
+    },
+    {
+      "id": "ng_deskmate",
+      "author": "同桌",
+      "avatar": "res://assets/art/chat/avatar_deskmate_v1.png",
+      "time": "今天",
+      "afterChapter": 0,
+      "requiresChoice": "ng_opening_shown",
+      "requiresValue": 1,
+      "text": "重大发现：某位都行哥今天居然先开口了。时代变了。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "哈哈。"
+      ],
+      "reply_chance": 0.6
     }
   ],
   "publishGroups": [

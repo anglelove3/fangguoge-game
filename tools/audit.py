@@ -3,11 +3,17 @@
 """
 静态审计（第十六章起重建，2026-10-21）
 
-四项：
+检查项：
   1. data 下全部 JSON 可解析
   2. .cs / .tscn / .json 里的 res:// 引用全部存在（排除运行时拼接的动态路径）
   3. 对白 key：代码里 PlaySequence/showChoice 引用的 key 必须在该章 dialogues json 里存在
   4. 章末卡：「—— 第X章 完 ——」的章号必须与文件名 NN 一致，且每章都要有
+  5. 节点契约：章节代码 GetNode 路径必须存在于对应 tscn
+  6. 心声引用：sequences 里的 heartChoice 必须在同文件 hearts 里
+  7. 回顾条目：demo_review 的每条 choice 必须解析得出选项文字、无重复
+  8. 回廊封面：gallery.json 的 bg 文件必须存在、章号无重复
+  9. 朋友圈门控：posts 的 requiresChoice 必须解析得出，afterChapter 在范围内
+  10. UI 文案 key：代码里 DataStore.Text("...") 的 key 必须在 ui_text.json 里
 
 跑法：python tools/audit.py
 """
@@ -206,6 +212,124 @@ for cs in sorted(_glob.glob("scripts/chapters/Ch*.cs")):
             problems.append(f"[NODE] {cs} 找不到节点「{ref}」（场景 {tscn}）")
 
 print(f"节点契约：{node_checked} 处 GetNode 已核对")
+
+# ---------- 6. 心声引用：sequences 里的 heartChoice 必须在同文件 hearts 里 ----------
+heart_checked = 0
+dialogues = {}
+for p in json_files:
+    m = re.search(r"dialogues[/\\](\w+)\.json$", p)
+    if m:
+        dialogues[m.group(1)] = json.load(open(p, encoding="utf-8"))
+
+def walk_lines(obj):
+    if isinstance(obj, dict):
+        yield obj
+        for v in obj.values():
+            yield from walk_lines(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from walk_lines(v)
+
+for stem, d in dialogues.items():
+    hearts = d.get("hearts") or {}
+    for node in walk_lines(d.get("sequences") or {}):
+        hc = node.get("heartChoice")
+        if hc:
+            heart_checked += 1
+            if hc not in hearts:
+                problems.append(f"[HEART] dialogues/{stem}.json 的 heartChoice「{hc}」在 hearts 里不存在")
+
+print(f"心声引用：{heart_checked} 处")
+
+# ---------- 7. 选择 id 解析（回顾条目 / 朋友圈门控共用） ----------
+recorded_literals = set()
+for dirpath, _, files in os.walk("scripts"):
+    for f in files:
+        if f.endswith(".cs"):
+            recorded_literals |= set(re.findall(
+                r'RecordChoice\(\s*"([^"]+)"', open(os.path.join(dirpath, f), encoding="utf-8").read()))
+
+def choice_resolvable(choice_id):
+    """{章}_{组} 能在该章 dialogues 的 choices/hearts 里找到，或是代码里记账的运行时 id"""
+    if choice_id in recorded_literals:
+        return True
+    for stem, d in dialogues.items():
+        if choice_id.startswith(stem + "_"):
+            group = choice_id[len(stem) + 1:]
+            if group.startswith("heart_"):
+                return group[6:] in (d.get("hearts") or {})
+            return group in (d.get("choices") or {}) or group in (d.get("hearts") or {})
+    return False
+
+# ---------- 8. 回顾条目：choice 必须解析得出选项文字 ----------
+review_checked = 0
+review_path = "data/text/demo_review.json"
+if os.path.exists(review_path):
+    items = json.load(open(review_path, encoding="utf-8")).get("items", [])
+    seen_ids = set()
+    for it in items:
+        review_checked += 1
+        cid = it.get("choice", "")
+        if cid in seen_ids:
+            problems.append(f"[REVIEW] demo_review 条目重复：{cid}")
+        seen_ids.add(cid)
+        if not choice_resolvable(cid):
+            problems.append(f"[REVIEW] demo_review 的「{cid}」在 dialogues 里找不到对应选项组")
+
+print(f"回顾条目：{review_checked} 条")
+
+# ---------- 9. 回廊封面：bg 文件必须存在，章号不重复 ----------
+gallery_checked = 0
+gallery_path = "data/text/gallery.json"
+if os.path.exists(gallery_path):
+    entries = json.load(open(gallery_path, encoding="utf-8")).get("entries", [])
+    seen_ch = set()
+    for e in entries:
+        gallery_checked += 1
+        if e.get("chapter") in seen_ch:
+            problems.append(f"[GALLERY] gallery 章号重复：{e.get('chapter')}")
+        seen_ch.add(e.get("chapter"))
+        bg = (e.get("bg") or "").replace("res://", "")
+        if not bg or not os.path.exists(bg):
+            problems.append(f"[GALLERY] 第{e.get('chapter')}章封面不存在：{e.get('bg')}")
+        thumb = (e.get("thumb") or "").replace("res://", "")
+        if thumb and not os.path.exists(thumb):
+            problems.append(f"[GALLERY] 第{e.get('chapter')}章缩略图不存在：{e.get('thumb')}")
+
+print(f"回廊封面：{gallery_checked} 张")
+
+# ---------- 10. 朋友圈门控：requiresChoice 必须解析得出，afterChapter 不能离谱 ----------
+moment_checked = 0
+moments_path = "data/moments.json"
+if os.path.exists(moments_path):
+    posts = json.load(open(moments_path, encoding="utf-8")).get("posts", [])
+    for post in posts:
+        moment_checked += 1
+        rc = post.get("requiresChoice") or post.get("RequiresChoice") or ""
+        if rc and not choice_resolvable(rc):
+            problems.append(f"[MOMENT] 动态 {post.get('id')} 的 requiresChoice「{rc}」解析不出")
+        ac = post.get("afterChapter", post.get("AfterChapter", 0)) or 0
+        if ac < 0 or ac > 21:
+            problems.append(f"[MOMENT] 动态 {post.get('id')} 的 afterChapter={ac} 超出范围")
+
+print(f"朋友圈门控：{moment_checked} 条")
+
+# ---------- 11. UI 文案 key：代码里 DataStore.Text("...") 必须在 ui_text.json 里 ----------
+uitext_checked = 0
+uitext_path = "data/text/ui_text.json"
+if os.path.exists(uitext_path):
+    ui_keys = set(json.load(open(uitext_path, encoding="utf-8")).keys())
+    for dirpath, _, files in os.walk("scripts"):
+        for f in files:
+            if not f.endswith(".cs"):
+                continue
+            p = os.path.join(dirpath, f)
+            for key in re.findall(r'DataStore\.Text\(\s*"([^"]+)"', open(p, encoding="utf-8").read()):
+                uitext_checked += 1
+                if key not in ui_keys:
+                    problems.append(f"[UITEXT] {p} 引用的文案 key「{key}」不在 ui_text.json")
+
+print(f"UI 文案 key：{uitext_checked} 处")
 
 # ---------- 汇总 ----------
 print("=" * 56)

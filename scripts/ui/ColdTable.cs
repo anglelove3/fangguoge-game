@@ -187,6 +187,8 @@ public partial class ColdTable : Control
     }
     private HBoxContainer handRow, actionRow;
     private Button mainButton;
+    private Button quitButton;
+    private Button speedButton, recallButton;
     private Control settlePanel, tutorialPanel;
     private Label settleGrade, settleBody;
 
@@ -302,6 +304,57 @@ public partial class ColdTable : Control
         var hold = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         hold.AddChild(mainButton);
         col.AddChild(hold);
+
+        // 中途收摊：打一半不想打了，按已经守住的波数评级结算（先弹确认，别误触）
+        quitButton = new Button
+        {
+            Text = "打一半也行 · 收摊结算",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        quitButton.AddThemeFontSizeOverride("font_size", 17);
+        quitButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.8f));
+        quitButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        quitButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
+        quitButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        quitButton.Pressed += () => ConfirmHost.Ask("cold.quit_title", "cold.quit_body", FinishEarly);
+        var quitHold = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        quitHold.AddChild(quitButton);
+        col.AddChild(quitHold);
+
+        // 战斗小工具行：倍速（赶时间）+ 一键收回（布阵摆错了不用一张张点）
+        var toolRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        toolRow.AddThemeConstantOverride("separation", 16);
+        var toolHold = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        toolHold.AddChild(toolRow);
+        col.AddChild(toolHold);
+
+        speedButton = new Button { FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand };
+        speedButton.AddThemeFontSizeOverride("font_size", 17);
+        speedButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.9f));
+        speedButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        speedButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
+        speedButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        speedButton.Pressed += () =>
+        {
+            speedMul = speedMul >= 2f ? 1f : 2f;
+            Refresh();
+        };
+        toolRow.AddChild(speedButton);
+
+        recallButton = new Button
+        {
+            Text = "收回全部牌",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        recallButton.AddThemeFontSizeOverride("font_size", 17);
+        recallButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.9f));
+        recallButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        recallButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
+        recallButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        recallButton.Pressed += RecallAll;
+        toolRow.AddChild(recallButton);
 
         BuildSettlement();
         BuildTutorial();
@@ -946,6 +999,18 @@ public partial class ColdTable : Control
         Refresh();
     }
 
+    /// <summary>中途收摊：按已经守住的波数和当前分数直接评级结算（自动战斗循环看见 Done 会自己停）</summary>
+    private void FinishEarly()
+    {
+        if (phase == Phase.Done)
+            return;
+        phase = Phase.Done;
+        Log($"提前收摊。守住了 {wavesCleared} 波，评级 {GradeName(Grade())}。");
+        mainButton.Text = Endless ? "收好战报" : "收好卡册，回到饭桌";
+        Refresh();
+        ShowSettlement();
+    }
+
     // ==================== 波次间行动卡 ====================
 
     private List<ActionDef> actionChoices = new();
@@ -1161,6 +1226,21 @@ public partial class ColdTable : Control
             }
         }
 
+        if (quitButton != null)
+            quitButton.Visible = phase != Phase.Done;
+        if (speedButton != null)
+        {
+            speedButton.Visible = phase != Phase.Done;
+            speedButton.Text = speedMul >= 2f ? "战斗速度 2×（点回 1×）" : "战斗速度 1×（点开 2×）";
+        }
+        if (recallButton != null)
+        {
+            bool anyPlaced = false;
+            foreach (var slots in new[] { front, back })
+                foreach (var inst in slots)
+                    if (inst != null) anyPlaced = true;
+            recallButton.Visible = phase == Phase.Deploy && anyPlaced;
+        }
         mainButton.Disabled = phase == Phase.Auto || phase == Phase.Intermission;
         if (phase == Phase.Deploy)
             mainButton.Text = $"开始第 {wave} 波";
@@ -1293,9 +1373,34 @@ public partial class ColdTable : Control
             statusLabel.Text = string.Join("\n", logLines);
     }
 
+    private float speedMul = 1f; // 战斗倍速（1×/2×，老玩家赶时间用）
+
     private async Task Pause(float seconds)
     {
-        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        await ToSignal(GetTree().CreateTimer(seconds / speedMul), SceneTreeTimer.SignalName.Timeout);
+    }
+
+    /// <summary>一键收回全部已放的牌（布阵阶段，暖场全额退回，重新摆）</summary>
+    private void RecallAll()
+    {
+        if (phase != Phase.Deploy)
+            return;
+        int n = 0;
+        foreach (var slots in new[] { front, back })
+            for (int lane = 0; lane < 3; lane++)
+                if (slots[lane] != null)
+                {
+                    hand.Add(slots[lane].Def);
+                    warmth += slots[lane].Def.Cost;
+                    slots[lane] = null;
+                    n++;
+                }
+        if (n == 0)
+            return;
+        selected = -1;
+        Log($"把 {n} 张牌都收回来了，重新摆。");
+        Sfx(AudioManager.SfxCardFly, -16f, 1.1f);
+        Refresh();
     }
 
     private static Label MakeLabel(string text, int size, Color color)

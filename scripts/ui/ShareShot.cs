@@ -7,9 +7,12 @@ using System;
 /// </summary>
 public static class ShareShot
 {
-    /// <summary>等一帧画完后截取视口（可只截一块区域），返回存好的绝对路径；失败返回空串</summary>
-    public static async void Capture(Node host, Rect2? region, string prefix, Action<string> onSaved)
+    /// <summary>等画面稳定后截取视口（可只截一块区域），返回存好的绝对路径；失败返回空串</summary>
+    /// <param name="delaySeconds">先等这么久（分享卡入场动画落定再截，免得截到半透明的中间帧）</param>
+    public static async void Capture(Node host, Rect2? region, string prefix, Action<string> onSaved, float delaySeconds = 0f)
     {
+        if (delaySeconds > 0f)
+            await host.ToSignal(host.GetTree().CreateTimer(delaySeconds), SceneTreeTimer.SignalName.Timeout);
         // 等两帧：浮层先画出来，截到的才是眼前这一帧
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);

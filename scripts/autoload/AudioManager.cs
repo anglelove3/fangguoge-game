@@ -141,6 +141,7 @@ public partial class AudioManager : Node
 	private AudioStreamPlayer ambPlayer;
 	private Tween ambTween;
 	private string currentAmbience = "";
+	private float ambBaseDb = -20f; // 本次环境音的基准音量（设置页改第四轨时要能立刻重算）
 
 	public const string AmbRain = "res://assets/audio/ambience/amb_rain_loop.wav";
 	public const string AmbWind = "res://assets/audio/ambience/amb_wind_loop.wav";
@@ -189,10 +190,11 @@ public partial class AudioManager : Node
 			GD.PrintErr($"[音频] 找不到环境音：{path}");
 			return;
 		}
+		ambBaseDb = volumeDb;
 		ambPlayer.Stream = stream;
 		ambPlayer.Play();
 		ambTween = CreateTween();
-		ambTween.TweenProperty(ambPlayer, "volume_db", volumeDb + AmbTrimDb + TrackTrimDb(path) + SfxVolDb * 0.5f, fadeSeconds)
+		ambTween.TweenProperty(ambPlayer, "volume_db", volumeDb + AmbTrimDb + TrackTrimDb(path) + AmbVolDb, fadeSeconds)
 			.SetTrans(Tween.TransitionType.Sine);
 	}
 
@@ -207,6 +209,9 @@ public partial class AudioManager : Node
 	/// <summary>玩家设置的音量（分贝偏移），设置没加载时用 0（不影响默认音量）</summary>
 	private static float MusicVolDb => GameSettings.Instance?.MusicDb(0f) ?? 0f;
 	private static float SfxVolDb => GameSettings.Instance?.SfxDb(0f) ?? 0f;
+	/// <summary>环境音第四轨（设置页独立滑条，默认 1.0 = 与旧表现一致）</summary>
+	private static float AmbVolDb => GameSettings.Instance != null
+		? Mathf.LinearToDb(Mathf.Max(0.0001f, GameSettings.Instance.AmbienceVolume)) : 0f;
 
 	/// <summary>
 	/// 播放背景音乐（已经在放同一首就什么都不做）
@@ -318,11 +323,20 @@ public partial class AudioManager : Node
 		GD.Print($"[音频] 背景音乐淡出（{fadeSeconds}s）");
 	}
 
+	/// <summary>留声机要标"正在放哪首"</summary>
+	public string CurrentBgmPath => bgmActive?.Playing == true ? bgmActive.Stream?.ResourcePath ?? "" : "";
+
 	/// <summary>设置页改了音量时调用：立刻作用到正在放的音乐上</summary>
 	public void RefreshVolumes()
 	{
 		if (bgmActive != null && bgmActive.Playing)
 			bgmActive.VolumeDb = bgmBaseDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(bgmActive.Stream?.ResourcePath);
+		// 环境音也立刻跟上（杀掉正在跑的淡变免得互相打架）
+		if (ambPlayer != null && ambPlayer.Playing && !string.IsNullOrEmpty(currentAmbience))
+		{
+			ambTween?.Kill();
+			ambPlayer.VolumeDb = ambBaseDb + AmbTrimDb + TrackTrimDb(currentAmbience) + AmbVolDb;
+		}
 	}
 
 	/// <summary>

@@ -135,6 +135,23 @@ public partial class MainMenu : Control
             WireButtonJuice(slotsBtn);
         }
 
+        // 留声机入口：一路上的 BGM 逐个试听，放在设置按钮上面
+        {
+            var jukeBtn = new Button
+            {
+                Text = "留声机 · 这一路的旋律",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            jukeBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(jukeBtn);
+            vbox.MoveChild(jukeBtn, settingsButton.GetIndex());
+            jukeBtn.Pressed += () => Jukebox.Show(this);
+            WireButtonJuice(jukeBtn);
+        }
+
         // 绑定按钮事件
         startButton.Pressed += OnStartGamePressed;
         settingsButton.Pressed += OnSettingsPressed;

@@ -56,6 +56,16 @@ public partial class DemoEnd : Control
         };
         shareEndingName = endingName;
         shareEpilogue = DataStore.Text(endingKey);
+
+        // 收尾曲按结局走：晴天是暖的，南风是释然，寄居蟹回到最静的那首，开始懂了让主题曲回来
+        string endBgm = endingNow switch
+        {
+            EndingType.SunnyDay => AudioManager.BgmWarm,
+            EndingType.SouthWind => AudioManager.BgmRelease,
+            EndingType.NowIUnderstand => AudioManager.BgmGym1,
+            _ => AudioManager.BgmGym3,
+        };
+        AudioManager.Instance?.PlayBgm(endBgm, -15f, 3.0f);
         var epilogue = new Label
         {
             Text = $"—— {endingName} ——\n{DataStore.Text(endingKey)}",
@@ -67,6 +77,32 @@ public partial class DemoEnd : Control
         epilogue.AddThemeColorOverride("font_color", new Color(0.96f, 0.90f, 0.74f));
         vbox.AddChild(epilogue);
         vbox.MoveChild(epilogue, sub.GetIndex() + 1);
+
+        // 尾声晚半拍浮出来：先看见章名，让那段话像翻到最后一页才出现
+        epilogue.Modulate = new Color(1, 1, 1, 0);
+        var epiTween = epilogue.CreateTween();
+        epiTween.TweenInterval(0.5);
+        epiTween.TweenProperty(epilogue, "modulate:a", 1f, 0.9);
+
+        // 这一路走了多久：跟尾声一起慢慢浮出来
+        if (GameManager.Instance != null)
+        {
+            var timeLine = new Label
+            {
+                Text = $"这一路，你走了 {GameManager.FormatPlayTime(GameManager.Instance.TotalPlaySeconds)}。",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                CustomMinimumSize = new Vector2(1080, 0),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            timeLine.AddThemeFontSizeOverride("font_size", 20);
+            timeLine.AddThemeColorOverride("font_color", new Color(0.85f, 0.78f, 0.60f, 0.85f));
+            vbox.AddChild(timeLine);
+            vbox.MoveChild(timeLine, epilogue.GetIndex() + 1);
+            timeLine.Modulate = new Color(1, 1, 1, 0);
+            var timeTween = timeLine.CreateTween();
+            timeTween.TweenInterval(0.7);
+            timeTween.TweenProperty(timeLine, "modulate:a", 1f, 0.9);
+        }
 
         var box = GetNode<VBoxContainer>("Center/VBox/ReviewScroll/ReviewBox");
         BuildReview(box);
@@ -445,6 +481,14 @@ public partial class DemoEnd : Control
         layer.AddChild(center);
 
         var card = new PanelContainer { CustomMinimumSize = new Vector2(880, 520) };
+        // 入场：一张纸轻轻落下来（先淡入 + 从 96% 弹到原尺寸，再截图）
+        card.Modulate = new Color(1, 1, 1, 0);
+        card.Scale = new Vector2(0.96f, 0.96f);
+        card.PivotOffset = new Vector2(440, 260);
+        var cardTween = card.CreateTween().SetParallel(true);
+        cardTween.TweenProperty(card, "modulate:a", 1f, 0.32);
+        cardTween.TweenProperty(card, "scale", Vector2.One, 0.38)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         var paper = new StyleBoxFlat { BgColor = new Color(0.96f, 0.92f, 0.83f) };
         paper.SetCornerRadiusAll(18);
         paper.ShadowColor = new Color(0, 0, 0, 0.4f);
@@ -518,7 +562,7 @@ public partial class DemoEnd : Control
                     layer.QueueFree();
                 DialogueManager.Instance?.ShowMetaToast("卡片已保存",
                     string.IsNullOrEmpty(path) ? "保存失败，再试一次" : path);
-            });
+            }, delaySeconds: 0.5f);
         }).CallDeferred();
     }
 

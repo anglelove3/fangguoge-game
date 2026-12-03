@@ -60,8 +60,21 @@ for ch in ORDER:
         # 兜底：第一个 backgrounds 贴图
         cands = [v for v in ext.values() if "/backgrounds/" in v]
         bg = cands[0] if cands else ""
-    entries.append({"chapter": ch, "bg": OVERRIDES.get(ch, bg), "caption": CAPTIONS[ch]})
-    print(ch, bg)
+    bg = OVERRIDES.get(ch, bg)
+    # 缩略图：回廊一口气摆 22 张卡，全部加载原图会卡且吃显存。
+    # 生成 520 宽的小图供卡片用，点开大图时才加载原图。
+    thumb = ""
+    src = bg.replace("res://", "")
+    if src and os.path.exists(src):
+        from PIL import Image
+        os.makedirs("assets/art/gallery_thumbs", exist_ok=True)
+        out = f"assets/art/gallery_thumbs/ch{ch:02d}.jpg"
+        im = Image.open(src).convert("RGB")
+        im.thumbnail((520, 520))
+        im.save(out, quality=82)
+        thumb = "res://" + out
+    entries.append({"chapter": ch, "bg": bg, "thumb": thumb, "caption": CAPTIONS[ch]})
+    print(ch, bg, "->", thumb)
 
 os.makedirs("data/text", exist_ok=True)
 with open("data/text/gallery.json", "w", encoding="utf-8") as f:

@@ -81,8 +81,36 @@ public partial class DialogueBox : Control
         // 文本自适应高度：对话框按内容长高矮，单句话不再留一大片空
         textLabel.FitContent = true;
         ApplyTextScale();
+        ApplyDialogAlpha();
 
         Hide(); // 默认隐藏，需要时再显示
+    }
+
+    private bool paperOn;
+    private float capturedBaseAlpha = -1f;
+    private bool capturedKind;
+
+    /// <summary>
+    /// 对话框透明度（设置页滑条）：把当前底板的基准 alpha 乘上玩家偏好。
+    /// 基准值按"深色底/纸信底"各记一次，免得反复调用越乘越淡。
+    /// </summary>
+    public void ApplyDialogAlpha()
+    {
+        if (panel is not PanelContainer pc)
+            return;
+        var cur = pc.GetThemeStylebox("panel") as StyleBoxFlat;
+        if (cur == null)
+            return;
+        if (capturedBaseAlpha < 0f || capturedKind != paperOn)
+        {
+            capturedBaseAlpha = cur.BgColor.A;
+            capturedKind = paperOn;
+        }
+        var sb = (StyleBoxFlat)cur.Duplicate();
+        var c = sb.BgColor;
+        c.A = capturedBaseAlpha * (GameSettings.Instance?.DialogAlpha ?? 1f);
+        sb.BgColor = c;
+        pc.AddThemeStyleboxOverride("panel", sb);
     }
 
     /// <summary>
@@ -90,6 +118,7 @@ public partial class DialogueBox : Control
     /// </summary>
     public void SetPaperStyle(bool on)
     {
+        paperOn = on;
         if (panel is not PanelContainer paperPanel)
             return;
 
@@ -99,6 +128,7 @@ public partial class DialogueBox : Control
             nameLabel.RemoveThemeColorOverride("font_color");
             textLabel.RemoveThemeColorOverride("default_color");
             continueHint.RemoveThemeColorOverride("font_color");
+            ApplyDialogAlpha();
             return;
         }
 
@@ -120,6 +150,7 @@ public partial class DialogueBox : Control
         nameLabel.AddThemeColorOverride("font_color", new Color(0.45f, 0.32f, 0.18f));
         textLabel.AddThemeColorOverride("default_color", new Color(0.24f, 0.18f, 0.13f));
         continueHint.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.24f, 0.85f));
+        ApplyDialogAlpha();
     }
 
     /// <summary>按当前内容收紧/放宽面板高度（底边不动，向上长）</summary>

@@ -13,6 +13,7 @@ public partial class GalleryPanel : Control
     {
         public int Chapter { get; set; }
         public string Bg { get; set; } = "";
+        public string Thumb { get; set; } = ""; // 卡片用小图；点开大图才加载 Bg 原图
         public string Caption { get; set; } = "";
     }
 
@@ -109,8 +110,9 @@ public partial class GalleryPanel : Control
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        if (unlocked && !string.IsNullOrEmpty(entry.Bg) && ResourceLoader.Exists(entry.Bg))
-            tex.Texture = GD.Load<Texture2D>(entry.Bg);
+        string cardImg = !string.IsNullOrEmpty(entry.Thumb) ? entry.Thumb : entry.Bg;
+        if (unlocked && !string.IsNullOrEmpty(cardImg) && ResourceLoader.Exists(cardImg))
+            tex.Texture = GD.Load<Texture2D>(cardImg);
         else
             tex.Modulate = new Color(0.23f, 0.20f, 0.18f);
         vbox.AddChild(tex);
