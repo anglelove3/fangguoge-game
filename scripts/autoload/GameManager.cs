@@ -770,6 +770,58 @@ public partial class GameManager : Node
         }
     }
 
+    // ==================== 手动存档槽（3 个） ====================
+    // 实现走"文件副本"：主存档先落盘，再整份复制进槽里；读槽 = 复制回来再走正常读档。
+    // 这样槽位和主线共用同一套序列化/迁移逻辑，永远不会出现两套格式。
+
+    private static string SlotPath(int slot) => $"user://savegame_slot{slot}.json";
+
+    public bool HasSlot(int slot) => FileAccess.FileExists(SlotPath(slot));
+
+    /// <summary>槽里存的是哪一章、什么时候存的（空槽返回 chapter = -1）</summary>
+    public (int Chapter, string When) SlotInfo(int slot)
+    {
+        if (!HasSlot(slot))
+            return (-1, "");
+        try
+        {
+            using var file = FileAccess.Open(SlotPath(slot), FileAccess.ModeFlags.Read);
+            var data = System.Text.Json.JsonSerializer.Deserialize<SaveData>(file.GetAsText());
+            string when = Time.GetDatetimeStringFromUnixTime((long)FileAccess.GetModifiedTime(SlotPath(slot)));
+            return (data?.currentChapter ?? -1, when.Replace("T", " ")[..Math.Min(16, when.Length)]);
+        }
+        catch (Exception)
+        {
+            return (-1, "");
+        }
+    }
+
+    /// <summary>把当前进度存进槽（先把内存状态落到主存档，再整份复制）</summary>
+    public void SaveToSlot(int slot)
+    {
+        SaveGame();
+        CopySaveFile(SavePath, SlotPath(slot));
+        GD.Print($"[存档槽] 已存入槽 {slot}");
+    }
+
+    /// <summary>读槽：槽文件复制回主存档，再走正常读档</summary>
+    public bool LoadSlot(int slot)
+    {
+        if (!HasSlot(slot))
+            return false;
+        CopySaveFile(SlotPath(slot), SavePath);
+        return LoadGame();
+    }
+
+    private static void CopySaveFile(string from, string to)
+    {
+        using var src = FileAccess.Open(from, FileAccess.ModeFlags.Read);
+        if (src == null)
+            return;
+        using var dst = FileAccess.Open(to, FileAccess.ModeFlags.Write);
+        dst?.StoreString(src.GetAsText());
+    }
+
     /// <summary>
     /// 从文件读取游戏进度
     /// </summary>

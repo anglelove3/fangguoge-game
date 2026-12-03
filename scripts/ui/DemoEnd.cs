@@ -54,6 +54,8 @@ public partial class DemoEnd : Control
             EndingType.NowIUnderstand => ("开始懂了", "demo_end.epilogue_understand"),
             _ => ("寄居蟹", "demo_end.epilogue_hermit"),
         };
+        shareEndingName = endingName;
+        shareEpilogue = DataStore.Text(endingKey);
         var epilogue = new Label
         {
             Text = $"—— {endingName} ——\n{DataStore.Text(endingKey)}",
@@ -96,6 +98,18 @@ public partial class DemoEnd : Control
         replayBtn.Pressed += () => ChapterJump.ShowPanel(this, GameManager.Instance.FurthestChapter);
         backBtn.GetParent().AddChild(replayBtn);
         backBtn.GetParent().MoveChild(replayBtn, backBtn.GetIndex());
+
+        // 「我的后来」分享卡：把这一局的结局渲成一张纸片图，存下来给玩家带走
+        var shareBtn = new Button
+        {
+            Text = "保存「我的后来」卡片",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        shareBtn.AddThemeFontSizeOverride("font_size", 22);
+        shareBtn.Pressed += ShowShareCard;
+        backBtn.GetParent().AddChild(shareBtn);
+        backBtn.GetParent().MoveChild(shareBtn, replayBtn.GetIndex() + 1);
 
         // 按钮音效
         UiSounds.WireAll(this);
@@ -406,6 +420,106 @@ public partial class DemoEnd : Control
         tween.TweenProperty(row, "modulate:a", 1f, 0.35);
 
         return row;
+    }
+
+    private string shareEndingName = "";
+    private string shareEpilogue = "";
+
+    /// <summary>
+    /// 分享卡：纸片浮层（结局 + 尾声第一句 + 这一局的印记），截它那一小块存成图。
+    /// </summary>
+    private void ShowShareCard()
+    {
+        var gm = GameManager.Instance;
+
+        var layer = new Control { Name = "ShareCardLayer", MouseFilter = MouseFilterEnum.Stop };
+        layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(layer);
+
+        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.55f), MouseFilter = MouseFilterEnum.Ignore };
+        dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        layer.AddChild(dim);
+
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        layer.AddChild(center);
+
+        var card = new PanelContainer { CustomMinimumSize = new Vector2(880, 520) };
+        var paper = new StyleBoxFlat { BgColor = new Color(0.96f, 0.92f, 0.83f) };
+        paper.SetCornerRadiusAll(18);
+        paper.ShadowColor = new Color(0, 0, 0, 0.4f);
+        paper.ShadowSize = 24;
+        paper.ShadowOffset = new Vector2(0, 10);
+        paper.ContentMarginLeft = 64; paper.ContentMarginRight = 64;
+        paper.ContentMarginTop = 48; paper.ContentMarginBottom = 40;
+        card.AddThemeStyleboxOverride("panel", paper);
+        center.AddChild(card);
+
+        var box = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        box.AddThemeConstantOverride("separation", 18);
+        card.AddChild(box);
+
+        var gameTitle = new Label { Text = "《开始懂了》", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        gameTitle.AddThemeFontSizeOverride("font_size", 26);
+        gameTitle.AddThemeColorOverride("font_color", new Color(0.55f, 0.42f, 0.26f));
+        box.AddChild(gameTitle);
+
+        var ending = new Label { Text = $"我的后来 · {shareEndingName}", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        ending.AddThemeFontSizeOverride("font_size", 54);
+        ending.AddThemeColorOverride("font_color", new Color(0.25f, 0.17f, 0.10f));
+        box.AddChild(ending);
+
+        string firstSentence = shareEpilogue;
+        int cut = firstSentence.IndexOf('。');
+        if (cut > 0)
+            firstSentence = firstSentence[..(cut + 1)];
+        var quote = new Label
+        {
+            Text = firstSentence,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        quote.AddThemeFontSizeOverride("font_size", 25);
+        quote.AddThemeColorOverride("font_color", new Color(0.38f, 0.28f, 0.16f));
+        box.AddChild(quote);
+
+        int endingsSeen = 0;
+        for (int i = 0; i < 4; i++)
+            if (gm.HasChoice($"ending_seen_{i}"))
+                endingsSeen++;
+        var meta = new Label
+        {
+            Text = $"成长 · {gm.GrowthStageTitle}　|　成就 {gm.AchievementCount} / {Achievements.All.Count}　|　走到的后来 {endingsSeen} / 4",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        meta.AddThemeFontSizeOverride("font_size", 21);
+        meta.AddThemeColorOverride("font_color", new Color(0.50f, 0.38f, 0.22f, 0.85f));
+        box.AddChild(meta);
+
+        var date = new Label
+        {
+            Text = Time.GetDateStringFromSystem(),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        date.AddThemeFontSizeOverride("font_size", 19);
+        date.AddThemeColorOverride("font_color", new Color(0.50f, 0.38f, 0.22f, 0.6f));
+        box.AddChild(date);
+
+        // 等卡片摆好 → 只截卡片那一块 → 存图 → 关浮层
+        Callable.From(() =>
+        {
+            var rect = card.GetGlobalRect();
+            ShareShot.Capture(this, rect, "ending_card", path =>
+            {
+                if (GodotObject.IsInstanceValid(layer))
+                    layer.QueueFree();
+                DialogueManager.Instance?.ShowMetaToast("卡片已保存",
+                    string.IsNullOrEmpty(path) ? "保存失败，再试一次" : path);
+            });
+        }).CallDeferred();
     }
 
     private void OnBackPressed()

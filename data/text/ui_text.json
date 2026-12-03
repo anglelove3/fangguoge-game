@@ -269,9 +269,18 @@
   "demo_end.epilogue_hermit": "你还是把话留在了心里。搬了几次家，壳换了几个；那首歌半夜响起来，你听完，关掉，睡了。只是后来有个晴天，你破天荒地先开了一次口——故事从那里，才算重新开始。",
   "demo_end.epilogue_understand": "你把一路捡到的东西都收好了：票根、便利贴、那团光、一对贝壳。收到最后你才明白，要收好的从来不是东西，是当时没说出口的话。这一回，你说了。所以，开始懂了。",
   "settings.auto_default": "自动播放默认打开（进对白就自己往下走，Tab 可随时关）",
+  "slots.title": "存档槽",
+  "slots.empty": "空槽",
+  "slots.load": "读取",
+  "slots.save": "存入",
+  "slots.overwrite_title": "覆盖这个槽？",
+  "slots.overwrite_body": "槽里原来的进度会被现在的进度盖掉。",
+  "gallery.title": "回廊 · 走过的地方",
+  "gallery.hint": "玩到哪一章，哪一章的画就点亮。点一张图放大。",
+  "gallery.locked": "还没走到这一章。",
   "settings.feedback": "试玩反馈（复制版本信息并打开反馈页）",
   "settings.feedback_done": "已复制版本信息，在打开的网页粘贴提交即可",
   "settings.preview_text": "预览：那天她说，听歌吧，我分你一只耳机。",
   "settings.keys_title": "操作一览",
-  "settings.keys_body": "点击 / 空格 / 回车 —— 推进对话\nCtrl（按住）—— 快进对话\nTab —— 自动播放开 / 关\nS —— 已读跳过开 / 关（读过的句子自动翻过，新句子会停下）\nH —— 对白回想（翻看这一局说过的话）\n左上角背包 —— 纪念物与收集进度；里面的手机可以打开微信"
+  "settings.keys_body": "点击 / 空格 / 回车 —— 推进对话\nCtrl（按住）—— 快进对话\nTab —— 自动播放开 / 关\nS —— 已读跳过开 / 关（读过的句子自动翻过，新句子会停下）\nH —— 对白回想（翻看这一局说过的话）\nF12 —— 截图（存进游戏目录旁的截图文件夹）\n左上角背包 —— 纪念物与收集进度；里面的手机可以打开微信"
 }

@@ -688,6 +688,16 @@ public partial class DialogueManager : CanvasLayer
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		// ---- F12：随时截图（存 user://screenshots，文件名带时间）----
+		if (@event is InputEventKey shotKey
+			&& shotKey.Pressed && !shotKey.Echo && shotKey.Keycode == Key.F12)
+		{
+			GetViewport().SetInputAsHandled();
+			ShareShot.Capture(this, null, "shot", path =>
+				ShowMetaToast("截图已保存", string.IsNullOrEmpty(path) ? "保存失败，再试一次" : path));
+			return;
+		}
+
 		if (uiSuppressed) // 手机等全屏模态界面打开时，输入全部交给它们
 			return;
 

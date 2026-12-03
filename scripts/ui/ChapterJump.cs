@@ -139,13 +139,19 @@ public static class ChapterJump
         list.AddThemeConstantOverride("separation", 2);
         scroll.AddChild(list);
 
-        foreach (int chapter in StoryOrder)
+        // 完成标记：故事顺序里排在"最远章"前面的，都算走完了（打 ✓）；正在的那章不打
+        int furthestIdx = maxChapter >= 99 ? StoryOrder.Length : System.Array.IndexOf(StoryOrder, maxChapter);
+        for (int si = 0; si < StoryOrder.Length; si++)
         {
+            int chapter = StoryOrder[si];
             bool unlocked = IsUnlocked(chapter, maxChapter);
+            bool done = furthestIdx >= 0 && si < furthestIdx;
             int pick = chapter;
             var btn = new Button
             {
-                Text = unlocked ? DisplayName(pick) : $"{DisplayName(pick)} · 还没走到",
+                Text = !unlocked ? $"{DisplayName(pick)} · 还没走到"
+                    : done ? $"✓ {DisplayName(pick)} · 已走完"
+                    : DisplayName(pick),
                 Alignment = HorizontalAlignment.Left,
                 FocusMode = Control.FocusModeEnum.None,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,

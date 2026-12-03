@@ -53,6 +53,36 @@ public partial class MainMenu : Control
         // （菜单阶段先把存档读进来，解锁判定和成长加成才有账可查；继续游戏会再读一次，无碍）
         if (GameManager.Instance.HasSaveFile())
             GameManager.Instance.LoadGame();
+
+        // 继续按钮带上"玩到哪了"：章名 + 成长阶段，不用点进去猜
+        if (continueButton != null && continueButton.Visible)
+        {
+            var gm = GameManager.Instance;
+            int at = gm.CurrentChapter >= 99 ? ChapterJump.LastChapter : gm.CurrentChapter;
+            continueButton.Text = $"继续游戏 · {ChapterJump.DisplayName(at)} · {gm.GrowthStageTitle}";
+        }
+
+        // 通关痕迹：走到过后来的人，菜单左下角留一行小字（不点开也知道这一路算数）
+        {
+            var gm = GameManager.Instance;
+            int endingsSeen = 0;
+            for (int i = 0; i < 4; i++)
+                if (gm.HasChoice($"ending_seen_{i}"))
+                    endingsSeen++;
+            if (endingsSeen > 0)
+            {
+                var trace = new Label
+                {
+                    Text = $"已经历 {endingsSeen} 种后来 · 回廊里留着这一路的画",
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                trace.AddThemeFontSizeOverride("font_size", 19);
+                trace.AddThemeColorOverride("font_color", new Color(0.42f, 0.30f, 0.16f, 0.75f));
+                trace.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+                trace.OffsetLeft = 36; trace.OffsetTop = -52; trace.OffsetRight = 700; trace.OffsetBottom = -20;
+                AddChild(trace);
+            }
+        }
         if (GameManager.Instance.HasChoice("ch18_cold"))
         {
             var coldBtn = new Button
@@ -69,6 +99,40 @@ public partial class MainMenu : Control
             vbox.MoveChild(coldBtn, anchor + 1);
             coldBtn.Pressed += OnColdFreePressed;
             WireButtonJuice(coldBtn);
+        }
+
+        // 回廊入口：走过的章节原画在这里回看（没存档也能进，只是全暗着）
+        {
+            var galleryBtn = new Button
+            {
+                Text = "回廊 · 走过的地方",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            galleryBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(galleryBtn);
+            vbox.MoveChild(galleryBtn, settingsButton.GetIndex());
+            galleryBtn.Pressed += () => GalleryPanel.Show(this);
+            WireButtonJuice(galleryBtn);
+        }
+
+        // 存档槽入口：3 个手动槽（读/存），放在设置按钮上面
+        {
+            var slotsBtn = new Button
+            {
+                Text = "存档槽",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            slotsBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(slotsBtn);
+            vbox.MoveChild(slotsBtn, settingsButton.GetIndex());
+            slotsBtn.Pressed += () => SaveSlots.ShowPanel(this);
+            WireButtonJuice(slotsBtn);
         }
 
         // 绑定按钮事件

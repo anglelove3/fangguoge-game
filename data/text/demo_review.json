@@ -61,6 +61,12 @@
       "label": "那句晚安写在备忘录里，你最后"
     },
     {
+      "choice": "ch05_heart_unsent",
+      "chapter": "ch05",
+      "where": "第五章《晚安》",
+      "label": "屏幕还亮着的那一晚，你想先放下的是"
+    },
+    {
       "choice": "ch06_night",
       "chapter": "ch06",
       "where": "第六章《最近还好吗》",
@@ -319,6 +325,12 @@
       "label": "拌粉的辣度，你选的是"
     },
     {
+      "choice": "ch19_heart_firstday",
+      "chapter": "ch19",
+      "where": "旅行篇《去南昌》",
+      "label": "两万步的第一天，你想记住的是"
+    },
+    {
       "choice": "ch20_plan",
       "chapter": "ch20",
       "where": "旅行篇《赣江的夜》",
@@ -337,6 +349,12 @@
       "label": "她问下一趟去哪，你说"
     },
     {
+      "choice": "ch20_heart_riverwind",
+      "chapter": "ch20",
+      "where": "旅行篇《赣江的夜》",
+      "label": "江边那张合照，你想把它收在"
+    },
+    {
       "choice": "ch21_swim",
       "chapter": "ch21",
       "where": "旅行篇《潮水》",
@@ -347,6 +365,12 @@
       "chapter": "ch21",
       "where": "旅行篇《潮水》",
       "label": "那一对贝壳，你"
+    },
+    {
+      "choice": "ch21_heart_sealine",
+      "chapter": "ch21",
+      "where": "旅行篇《潮水》",
+      "label": "她说哪儿都是海边，你想的是"
     }
   ]
 }
