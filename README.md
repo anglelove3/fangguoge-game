@@ -6,7 +6,7 @@
 
 | 版本 | 内容 | 下载 |
 |---|---|---|
-| **现在这一版 v1.8.0** | 序章 + 第一~十七章 + 约会插章 + 旅行篇三章（全 22 章），含冷场保卫战自由挑战、成就、已读跳过与抉择重演。点下面的链接会直接下 zip（约 250MB） | [⬇ 直接下载 fangguoge-demo-win64.zip](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) |
+| **现在这一版 v1.8.0** | 序章 + 第一~十七章 + 约会插章 + 旅行篇三章（全 22 章），含冷场保卫战自由挑战、成就、已读跳过与抉择重演。点下面的链接会直接下 zip（约 190MB） | [⬇ 直接下载 fangguoge-demo-win64.zip](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) |
 | 上一版 v1.5.0（保留） | 序章到第十四章的旧试玩包，没有删 | [⬇ v1.5.0](https://github.com/anglelove3/fangguoge-demo/releases/download/v1.5.0/fangguoge-demo-win64.zip) |
 | 开发仓 | 源码、美术和数据。场景与头像已收到铅笔水彩，第十七章《后来》已接上 | [fangguoge-game](https://github.com/anglelove3/fangguoge-game) |
 

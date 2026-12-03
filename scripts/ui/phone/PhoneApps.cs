@@ -1840,5 +1840,12 @@ public partial class DemoAppPage : PhoneAppPage
         {
             box.AddChild(Make("打完第一章，这里会留下第一个脚印。", 21, sub));
         }
+
+        // 成就墙（中途也能看，不用等通关）：点亮的写名字，没点亮的只留一格
+        box.AddChild(Make($"留下的印子 · {gm.AchievementCount} / {Achievements.All.Count}", 24, ink));
+        var achLines = new List<string>();
+        foreach (var def in Achievements.All)
+            achLines.Add(gm.HasAchievement(def.Id) ? $"✓ 《{def.Name}》{def.Desc}" : "· 还没点亮的一格。");
+        box.AddChild(Make(string.Join("\n", achLines), 21, sub));
     }
 }

@@ -140,6 +140,22 @@ public partial class Settings : Control
         devTip.AddThemeColorOverride("font_color", InkFaint);
         box.AddChild(devTip);
 
+        // ---- 操作一览：功能都做了，得让人知道（S/H 以前只写在仓库说明里）----
+        box.AddChild(MakeLine());
+        var keysTitle = new Label { Text = DataStore.Text("settings.keys_title") };
+        keysTitle.AddThemeFontSizeOverride("font_size", 20);
+        keysTitle.AddThemeColorOverride("font_color", new Color(0.62f, 0.42f, 0.22f, 0.9f));
+        box.AddChild(keysTitle);
+
+        var keys = new Label
+        {
+            Text = DataStore.Text("settings.keys_body"),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        keys.AddThemeFontSizeOverride("font_size", 19);
+        keys.AddThemeColorOverride("font_color", InkNormal);
+        box.AddChild(keys);
+
         // ---- 小提示 + 返回 ----
         var tip = new Label
         {

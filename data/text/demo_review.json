@@ -55,6 +55,12 @@
       "label": "天平还歪着，你下意识"
     },
     {
+      "choice": "ch05_goodnight",
+      "chapter": "ch05",
+      "where": "第五章《晚安》",
+      "label": "那句晚安写在备忘录里，你最后"
+    },
+    {
       "choice": "ch06_night",
       "chapter": "ch06",
       "where": "第六章《最近还好吗》",
@@ -293,6 +299,54 @@
       "chapter": "ch16",
       "where": "第十六章《今天天气晴》",
       "label": "她说「没事。你实验顺利吗」，你心里"
+    },
+    {
+      "choice": "ch17_heart_home",
+      "chapter": "ch17",
+      "where": "第十七章《后来》",
+      "label": "阳台那一幕，你先记住的是"
+    },
+    {
+      "choice": "ch19_seat",
+      "chapter": "ch19",
+      "where": "旅行篇《去南昌》",
+      "label": "四个小时的车程，你们先干的是"
+    },
+    {
+      "choice": "ch19_powder",
+      "chapter": "ch19",
+      "where": "旅行篇《去南昌》",
+      "label": "拌粉的辣度，你选的是"
+    },
+    {
+      "choice": "ch20_plan",
+      "chapter": "ch20",
+      "where": "旅行篇《赣江的夜》",
+      "label": "最后一天的行程，你"
+    },
+    {
+      "choice": "ch20_sorry",
+      "chapter": "ch20",
+      "where": "旅行篇《赣江的夜》",
+      "label": "她脚磨破了，你先做的是"
+    },
+    {
+      "choice": "ch20_next",
+      "chapter": "ch20",
+      "where": "旅行篇《赣江的夜》",
+      "label": "她问下一趟去哪，你说"
+    },
+    {
+      "choice": "ch21_swim",
+      "chapter": "ch21",
+      "where": "旅行篇《潮水》",
+      "label": "海就在面前，你们先"
+    },
+    {
+      "choice": "ch21_shell",
+      "chapter": "ch21",
+      "where": "旅行篇《潮水》",
+      "label": "那一对贝壳，你"
     }
   ]
 }
