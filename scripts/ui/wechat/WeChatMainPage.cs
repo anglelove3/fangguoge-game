@@ -223,7 +223,23 @@ public partial class WeChatMainPage : Control
             sessionBox.AddChild(MakeSessionRow(c));
         // 朋友圈红点也顺手校一次（从"发现"进朋友圈再退回来时消掉）
         if (momentsDot != null && GodotObject.IsInstanceValid(momentsDot))
-            momentsDot.Visible = GameManager.Instance?.HasSeenPage("moments") != true;
+            momentsDot.Visible = MomentsDotOn();
+    }
+
+    /// <summary>
+    /// 朋友圈红点该不该亮：① 从没打开过；② 上次看完之后故事又推进了（门控新动态多半解锁了）；
+    /// ③ 你不在场时有人回了你的评论。三者任一成立就亮，进朋友圈 Build 时统一清掉。
+    /// </summary>
+    private static bool MomentsDotOn()
+    {
+        if (MomentsPage.SocialPingPending)
+            return true;
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return false;
+        if (!gm.HasSeenPage("moments"))
+            return true;
+        return gm.GetChoice("moments_seen_ch") < gm.StoryChapter;
     }
 
     /// <summary>会话列表的一行：头像（含角标）+ 名字 + 预览 + 时间</summary>
@@ -622,9 +638,9 @@ public partial class WeChatMainPage : Control
         box.AddThemeConstantOverride("separation", 16);
         box.AddThemeConstantOverride("margin_top", 16);
 
-        // 朋友圈红点：进过一次就消（RefrestSessions 时按 seen 状态再校一次）
+        // 朋友圈红点：没看过 / 章节推进有新动态 / 有人回了你的评论（RefreshSessions 时再校一次）
         box.AddChild(MakeDiscoverRow(new Color(0.35f, 0.45f, 0.75f), DataStore.Text("wx.moments"),
-            GameManager.Instance?.HasSeenPage("moments") != true,
+            MomentsDotOn(),
             () => MomentsOpened?.Invoke(), out momentsDot));
         box.AddChild(MakeDiscoverRow(new Color(0.85f, 0.45f, 0.25f), DataStore.Text("wx.channels"), false,
             () => ToastRequested?.Invoke(DataStore.Text("wx.channels_toast"))));

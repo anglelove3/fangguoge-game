@@ -39,6 +39,9 @@ public partial class GameSettings : Node
     /// <summary>全屏</summary>
     public bool Fullscreen { get; set; } = false;
 
+    /// <summary>自动播放默认打开（进了对白就自己往下走；Tab 随时可关，只管"默认")</summary>
+    public bool AutoDefault { get; set; } = false;
+
     /// <summary>文字大小（0.85~1.35，第三轮：玩家反馈字小看不清）</summary>
     public float TextScale { get; set; } = 1.0f;
 
@@ -79,6 +82,7 @@ public partial class GameSettings : Node
         TextScale = Mathf.Clamp((float)cfg.GetValue(Section, "text_scale", TextScale), 0.85f, 1.35f);
         AutoSpeed = (float)cfg.GetValue(Section, "auto_speed", AutoSpeed);
         Fullscreen = (bool)cfg.GetValue(Section, "fullscreen", Fullscreen);
+        AutoDefault = (bool)cfg.GetValue(Section, "auto_default", AutoDefault);
     }
 
     /// <summary>把当前设置写回硬盘（设置页每次改动都会调用）</summary>
@@ -91,6 +95,7 @@ public partial class GameSettings : Node
         cfg.SetValue(Section, "text_scale", TextScale);
         cfg.SetValue(Section, "auto_speed", AutoSpeed);
         cfg.SetValue(Section, "fullscreen", Fullscreen);
+        cfg.SetValue(Section, "auto_default", AutoDefault);
 
         var err = cfg.Save(ConfigPath);
         if (err != Error.Ok)

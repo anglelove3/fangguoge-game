@@ -1051,7 +1051,14 @@ public partial class GameManager : Node
         FurthestChapter = 0;
         HiddenItemsFound = 0;
         hiddenItemIds.Clear();
+        // 结局图鉴跨周目累计：清选择史之前先把"走到过的后来"摘出来，清完再放回去
+        var endingsSeen = new System.Collections.Generic.Dictionary<string, int>();
+        foreach (var kv in choiceHistory)
+            if (kv.Key.StartsWith("ending_seen_"))
+                endingsSeen[kv.Key] = kv.Value;
         choiceHistory.Clear();
+        foreach (var kv in endingsSeen)
+            choiceHistory[kv.Key] = kv.Value;
         liveEvents.Clear();
         seenPages.Clear();
         inventory.Clear();

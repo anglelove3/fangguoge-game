@@ -176,7 +176,9 @@
   "demo_end.title": "感谢试玩！",
   "demo_end.review_title": "这一路，你是这样走过来的——",
   "demo_end.review_missing": "（这一处，你还没玩到）",
-  "demo_end.hint": "完整的十五个章节正在路上，敬请期待。",
+  "demo_end.hint": "序章到第十七章、约会与南昌这一路，都走完了。换个选法，又是一种后来。",
+  "demo_end.credits_title": "制作名单",
+  "demo_end.credits_body": "原作故事 —— 「放过哥」的故事\n游戏设计 / 程序 / 文案 —— 银\n引擎 —— Godot 4.7.2（.NET）\n音乐 —— Erik Satie《Gymnopédies》、Kevin MacLeod（CC-BY）等，出处详见游戏目录里的《音乐说明》\n谢谢你，把这一路走完。",
   "demo_end.back": "返回主菜单",
   "common.send": "发送",
   "chat.contact_baobao": "宝宝",
@@ -266,6 +268,10 @@
   "demo_end.epilogue_south": "日子没有一下子变好，只是风换了个方向。你们还是会拌嘴，还是会在拌粉店里为辣度争两句；争完，她把自己那碗推过来：喏，换着吃。慢一点，也走到了。",
   "demo_end.epilogue_hermit": "你还是把话留在了心里。搬了几次家，壳换了几个；那首歌半夜响起来，你听完，关掉，睡了。只是后来有个晴天，你破天荒地先开了一次口——故事从那里，才算重新开始。",
   "demo_end.epilogue_understand": "你把一路捡到的东西都收好了：票根、便利贴、那团光、一对贝壳。收到最后你才明白，要收好的从来不是东西，是当时没说出口的话。这一回，你说了。所以，开始懂了。",
+  "settings.auto_default": "自动播放默认打开（进对白就自己往下走，Tab 可随时关）",
+  "settings.feedback": "试玩反馈（复制版本信息并打开反馈页）",
+  "settings.feedback_done": "已复制版本信息，在打开的网页粘贴提交即可",
+  "settings.preview_text": "预览：那天她说，听歌吧，我分你一只耳机。",
   "settings.keys_title": "操作一览",
   "settings.keys_body": "点击 / 空格 / 回车 —— 推进对话\nCtrl（按住）—— 快进对话\nTab —— 自动播放开 / 关\nS —— 已读跳过开 / 关（读过的句子自动翻过，新句子会停下）\nH —— 对白回想（翻看这一局说过的话）\n左上角背包 —— 纪念物与收集进度；里面的手机可以打开微信"
 }

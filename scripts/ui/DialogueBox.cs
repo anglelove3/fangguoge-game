@@ -41,6 +41,7 @@ public partial class DialogueBox : Control
 
     private float charsShown = 0f;
     private bool typing = false;
+    private float punctPause; // 标点停顿剩余秒数（打字机呼吸感：句读之处自然慢半拍）
     private bool hintOn = false;   // "点击继续"是否该亮（用透明度切换，避免高度跳变）
 
     // 打字机音效：每显示 N 个字"滴答"一声
@@ -199,6 +200,7 @@ public partial class DialogueBox : Control
         textLabel.Text = text;
         textLabel.VisibleCharacters = 0;
         charsShown = 0f;
+        punctPause = 0f;
         typing = true;
         nextTickChar = TickEveryChars;
         SetHint(false);
@@ -323,21 +325,44 @@ public partial class DialogueBox : Control
             if (Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta))
                 cps *= 8f;
             int total = textLabel.GetTotalCharacterCount();
-            charsShown += cps * (float)delta;
 
-            if (charsShown >= total)
+            // 标点停顿：刚打出句读标点时先停一拍，再继续（像真人说话换气）
+            if (punctPause > 0f)
             {
-                CompleteTyping();
+                punctPause -= (float)delta;
             }
             else
             {
-                textLabel.VisibleCharacters = (int)charsShown;
+                int before = (int)charsShown;
+                charsShown += cps * (float)delta;
 
-                // 打字机"滴答"音效：每 TickEveryChars 个字一声，音高小幅随机（避免机械感）
-                if ((int)charsShown >= nextTickChar)
+                if (charsShown >= total)
                 {
-                    AudioManager.Instance?.PlaySfx(AudioManager.SfxTick, -20f, 0.07f);
-                    nextTickChar = (int)charsShown + TickEveryChars;
+                    CompleteTyping();
+                }
+                else
+                {
+                    textLabel.VisibleCharacters = (int)charsShown;
+
+                    // 刚越过一个标点 → 安排停顿（后面还有字才停，句尾自然收）
+                    int now = (int)charsShown;
+                    if (now > before && now >= 1 && now < textLabel.Text.Length)
+                    {
+                        punctPause = textLabel.Text[now - 1] switch
+                        {
+                            '。' or '！' or '？' => 0.24f,
+                            '…' => 0.16f,
+                            '，' or '、' or '；' or '：' => 0.09f,
+                            _ => 0f,
+                        };
+                    }
+
+                    // 打字机"滴答"音效：每 TickEveryChars 个字一声，音高小幅随机（避免机械感）
+                    if ((int)charsShown >= nextTickChar)
+                    {
+                        AudioManager.Instance?.PlaySfx(AudioManager.SfxTick, -20f, 0.07f);
+                        nextTickChar = (int)charsShown + TickEveryChars;
+                    }
                 }
             }
         }

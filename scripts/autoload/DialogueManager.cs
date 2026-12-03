@@ -26,7 +26,8 @@ public partial class DialogueManager : CanvasLayer
 		Idle,            // 空闲（没有对话进行中）
 		Typing,          // 正在逐字显示
 		WaitingAdvance,  // 显示完了，等玩家点击继续
-		WaitingChoice    // 等玩家做选择
+		WaitingChoice,   // 等玩家做选择
+		Holding          // 留白中（关键句出现前的静默，对话框收起、谁也别打扰）
 	}
 
 	private State state = State.Idle;
@@ -368,6 +369,13 @@ public partial class DialogueManager : CanvasLayer
 		backlogPanel = new BacklogPanel { Name = "BacklogPanel" };
 		AddChild(backlogPanel);
 
+		// 设置里勾了"自动播放默认打开"：这一局从第一句起就自己往下走（Tab 随时可关）
+		if (GameSettings.Instance?.AutoDefault == true)
+		{
+			AutoPlay = true;
+			dialogueBox.SetAutoBadgeVisible(true);
+		}
+
 		GD.Print("[对话系统] 已加载");
 	}
 
@@ -518,6 +526,7 @@ public partial class DialogueManager : CanvasLayer
 	/// </summary>
 	public void Stop()
 	{
+		holdGen++; // 还在等留白的那一行作废，别追到下个场景去
 		lineQueue.Clear();
 		onSequenceFinished = null;
 		state = State.Idle;
@@ -561,6 +570,33 @@ public partial class DialogueManager : CanvasLayer
 			return;
 		}
 
+		// 留白：这一行出现之前先静默 Hold 秒（对话框收起，只留画面和环境音）
+		if (line.Hold > 0f)
+		{
+			state = State.Holding;
+			dialogueBox.HideBox();
+			int gen = ++holdGen;
+			HoldThenShow(line, gen);
+			return;
+		}
+
+		ShowLineNow(line);
+	}
+
+	// 留白结束的代数令牌：Stop/切章会让它失效，避免人已经走了台词还追出来
+	private int holdGen;
+
+	private async void HoldThenShow(DialogueLine line, int gen)
+	{
+		await ToSignal(GetTree().CreateTimer(line.Hold), SceneTreeTimer.SignalName.Timeout);
+		if (gen != holdGen || !IsInsideTree())
+			return;
+		ShowLineNow(line);
+	}
+
+	/// <summary>真正把一行显示出来（留白结束/普通行共用）</summary>
+	private void ShowLineNow(DialogueLine line)
+	{
 		state = State.Typing;
 		// 第十九轮（F17）：说话人标签跟随微信备注——玩家在第 8 章给江洁改了备注
 		// 「三点水」，之后所有章节的字幕上她就都叫「三点水」，不再两个名字两个人。
@@ -702,6 +738,14 @@ public partial class DialogueManager : CanvasLayer
 		if (state == State.Idle)
 			return;
 
+		// 留白期间：点击只吞掉，不推进——让静默完整地待满
+		if (state == State.Holding)
+		{
+			if (@event is InputEventMouseButton || @event is InputEventKey)
+				GetViewport().SetInputAsHandled();
+			return;
+		}
+
 		// ---- 白名单控件优先：点到了就直接"按下"它，不当成推进对白 ----
 		if (@event is InputEventMouseButton pm && pm.Pressed
 			&& pm.ButtonIndex == MouseButton.Left)
@@ -812,6 +856,9 @@ public class DialogueLine
 
 	// 心声微选择：非空时这一"行"不是台词，而是一个小小的岔路口（值对应 hearts 里的键）
 	public string HeartChoice { get; set; } = "";
+
+	// 留白秒数：>0 时这一行先静默这么久再出现（对话框收起，只剩画面与环境音）
+	public float Hold { get; set; } = 0f;
 }
 
 /// <summary>一个章节的全部剧情数据（对应一个 JSON 文件）</summary>

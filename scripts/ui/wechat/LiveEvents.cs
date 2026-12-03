@@ -212,7 +212,23 @@ public static class LiveEvents
     /// <summary>右上角轻轻飘过一条提示（2.6 秒后自己走）</summary>
     private static void ShowToast(Node host, EventDef def)
     {
-        string text = string.IsNullOrEmpty(def.Toast) ? DataStore.Text("live.toast_default") : def.Toast;
+        string text = def.Toast;
+        if (string.IsNullOrEmpty(text))
+        {
+            // 没写专属文案时，做成真通知的样子：「江晚萤：消息前几个字……」
+            // 玩家一眼知道是谁、值不值得现在掏手机，比一句"微信收到一条新消息"活得多。
+            var contact = WeChatData.LoadContacts().Contacts.Find(c => c.Id == def.Contact);
+            if (contact != null)
+            {
+                string who = string.IsNullOrEmpty(def.Sender) ? WeChatData.DisplayName(contact) : def.Sender;
+                string preview = def.Text.Length > 16 ? def.Text[..16] + "…" : def.Text;
+                text = $"{who}：{preview}";
+            }
+            else
+            {
+                text = DataStore.Text("live.toast_default");
+            }
+        }
 
         var chip = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ZIndex = 90 };
         var style = new StyleBoxFlat

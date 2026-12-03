@@ -41,6 +41,12 @@ public partial class MomentsPage : Control
     /// <summary>已经回过的评论回复（动态id+文案），避免同一句回复复读机</summary>
     private static readonly HashSet<string> usedCommentLines = new();
 
+    /// <summary>
+    /// "你不在场时攒下的新互动"：评论回复在玩家没看朋友圈时落地 → 发现页红点亮起，进朋友圈看掉。
+    /// 章节推进带来的新动态也走同一颗红点（见 WeChatMainPage.MomentsDotOn）。
+    /// </summary>
+    public static bool SocialPingPending { get; private set; }
+
     // ==================== 玩家发表（第二十轮 F7） ====================
 
     /// <summary>本局内玩家发过的动态（重开手机还在；进程重启清空，和聊天 extraMessages 同一哲学）</summary>
@@ -57,6 +63,15 @@ public partial class MomentsPage : Control
     {
         data = moments;
         postUis.Clear();
+
+        // 进了朋友圈 = 都看过了：红点清掉，并记下"看到哪一章了"
+        SocialPingPending = false;
+        var gmOpen = GameManager.Instance;
+        if (gmOpen != null)
+        {
+            gmOpen.MarkPageSeen("moments");
+            gmOpen.RecordChoice("moments_seen_ch", gmOpen.StoryChapter);
+        }
         MouseFilter = MouseFilterEnum.Stop;
 
         // ---- 顶栏 ----
@@ -732,9 +747,12 @@ public partial class MomentsPage : Control
                 return;
             post.Comments.Add(new MomentComment { Author = post.Author, Text = line });
 
-            // 手机还开着且正停在朋友圈 → 立刻刷新出来；否则数据已落库，下次打开自然在
+            // 手机还开着且正停在朋友圈 → 立刻刷新出来；否则数据已落库，
+            // 再给「发现」页挂个红点——下次打开手机就知道有人回你了
             if (GodotObject.IsInstanceValid(this) && Visible && postUis.Contains(ui))
                 RebuildSocial(ui);
+            else
+                SocialPingPending = true;
         };
     }
 

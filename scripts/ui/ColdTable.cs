@@ -851,6 +851,7 @@ public partial class ColdTable : Control
                     Flash(atmosphereLabel, new Color(1.6f, 0.7f, 0.65f));
                     Punch(atmosphereLabel, 1.15f);
                     Sfx(AudioManager.SfxTick, -14f, 0.7f);
+                    ShakeBoard(); // 冷场扑上桌那一下，整块牌桌跟着震——伤害要"砸"在眼睛上
                 }
 
                 if (AllEnemiesGone())
@@ -1065,7 +1066,12 @@ public partial class ColdTable : Control
         waveLabel.Text = Endless
             ? phase == Phase.Done ? "挑战结束" : $"第 {wave} 波 · 自由挑战{threat}"
             : phase == Phase.Done ? "五波打完" : $"第 {wave} / {cfg.Waves.Count} 波{threat}";
-        atmosphereLabel.Text = $"气氛 {atmosphere} / {maxAtmosphere}";
+        atmosphereLabel.Text = atmosphere <= 7
+            ? $"气氛 {atmosphere} / {maxAtmosphere}（桌子快凉了）"
+            : $"气氛 {atmosphere} / {maxAtmosphere}";
+        // 气氛告急：数字变警示红，玩家一眼知道该收着打了
+        atmosphereLabel.AddThemeColorOverride("font_color",
+            atmosphere <= 7 ? new Color(0.78f, 0.16f, 0.12f) : new Color(0.55f, 0.25f, 0.2f));
         warmthLabel.Text = $"暖场 {warmth}";
         scoreLabel.Text = comboStreak >= 1
             ? $"分数 {FinalScore()} · 连拍 {comboStreak}（伤害 ×{Math.Min(NumericData.Data.Formula.ComboCap, 1f + comboStreak * NumericData.Data.Formula.ComboStep):0.00}）"
@@ -1164,6 +1170,20 @@ public partial class ColdTable : Control
             mainButton.Text = "先选一张行动卡";
         else if (phase == Phase.Done)
             mainButton.Text = "收好卡册，回到饭桌";
+    }
+
+    private Tween shakeTween;
+
+    /// <summary>牌桌微震：几帧小幅随机位移再归位（只在气氛挨打时用，滥用就廉价了）</summary>
+    private void ShakeBoard()
+    {
+        shakeTween?.Kill();
+        Position = Vector2.Zero;
+        shakeTween = CreateTween();
+        for (int i = 0; i < 5; i++)
+            shakeTween.TweenProperty(this, "position",
+                new Vector2(rng.RandfRange(-7f, 7f), rng.RandfRange(-5f, 5f)), 0.045f);
+        shakeTween.TweenProperty(this, "position", Vector2.Zero, 0.06f);
     }
 
     /// <summary>伤害飘字：从目标头上浮起来再淡掉，暴击用金色大字。同屏最多 12 个，多了先收最老的。</summary>

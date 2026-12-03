@@ -159,7 +159,22 @@ public partial class Prologue : ChapterBase
             titleLabel.Visible = false;
             subtitleLabel.Visible = false;
 
-            DialogueManager.Instance.PlaySequence(ChapterId, "intro_a", OnIntroHookReady);
+            // 二周目专属开场：走到过任何一种后来的人，再坐回这张桌子，先听见这两句。
+            // 每周目只播一次（choiceHistory 开新局会清，这个标记跟着一起重置）。
+            var gm = GameManager.Instance;
+            bool ngOpening = gm != null && !gm.HasChoice("ng_opening_shown")
+                && (gm.HasChoice("ending_seen_0") || gm.HasChoice("ending_seen_1")
+                    || gm.HasChoice("ending_seen_2") || gm.HasChoice("ending_seen_3"));
+            if (ngOpening)
+            {
+                gm.RecordChoice("ng_opening_shown", 1);
+                DialogueManager.Instance.PlaySequence(ChapterId, "intro_ng",
+                    () => DialogueManager.Instance.PlaySequence(ChapterId, "intro_a", OnIntroHookReady));
+            }
+            else
+            {
+                DialogueManager.Instance.PlaySequence(ChapterId, "intro_a", OnIntroHookReady);
+            }
         }));
     }
 

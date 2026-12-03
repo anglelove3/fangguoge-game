@@ -78,6 +78,9 @@ public partial class DemoEnd : Control
         // 成就墙：做过的事会被记住（跨周目保留）
         BuildAchievements(box);
 
+        // 片尾名单：故事、音乐、引擎，一页交代完
+        BuildCredits(box);
+
         var backBtn = GetNode<Button>("Center/VBox/BackButton");
         backBtn.Pressed += OnBackPressed;
         backBtn.Text = DataStore.Text("demo_end.back");
@@ -290,19 +293,20 @@ public partial class DemoEnd : Control
         head.AddThemeColorOverride("font_color", new Color(0.62f, 0.55f, 0.42f));
         box.AddChild(head);
 
-        var entries = new (EndingType Type, string Name)[]
+        // 没走到的不报条件、不给数字（防刷分的老规矩），只留一句指向性的念想
+        var entries = new (EndingType Type, string Name, string Hint)[]
         {
-            (EndingType.SunnyDay, "晴天"),
-            (EndingType.SouthWind, "南风"),
-            (EndingType.HermitCrab, "寄居蟹"),
-            (EndingType.NowIUnderstand, "开始懂了"),
+            (EndingType.SunnyDay, "晴天", "听说，要先敢把话说出口。"),
+            (EndingType.SouthWind, "南风", "有些路，是往南走出来的。"),
+            (EndingType.HermitCrab, "寄居蟹", "躲起来，也是一种过法。"),
+            (EndingType.NowIUnderstand, "开始懂了", "懂，从来不是算出来的。"),
         };
-        foreach (var (type, name) in entries)
+        foreach (var (type, name, hint) in entries)
         {
             bool seen = gm.HasChoice($"ending_seen_{(int)type}");
             var l = new Label
             {
-                Text = seen ? $"· 《{name}》——你走到过这里。" : "· 还没走到这一种后来。",
+                Text = seen ? $"· 《{name}》——你走到过这里。" : $"· 还没走到这一种后来——{hint}",
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             l.AddThemeFontSizeOverride("font_size", 19);
@@ -311,6 +315,26 @@ public partial class DemoEnd : Control
                 : new Color(0.55f, 0.55f, 0.58f, 0.7f));
             box.AddChild(l);
         }
+    }
+
+    /// <summary>片尾名单（文案在 ui_text 的 demo_end.credits_*）</summary>
+    private void BuildCredits(VBoxContainer box)
+    {
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 18) });
+
+        var head = new Label { Text = DataStore.Text("demo_end.credits_title") };
+        head.AddThemeFontSizeOverride("font_size", 20);
+        head.AddThemeColorOverride("font_color", new Color(0.62f, 0.55f, 0.42f));
+        box.AddChild(head);
+
+        var body = new Label
+        {
+            Text = DataStore.Text("demo_end.credits_body"),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        body.AddThemeFontSizeOverride("font_size", 19);
+        body.AddThemeColorOverride("font_color", new Color(0.78f, 0.74f, 0.66f));
+        box.AddChild(body);
     }
 
     /// <summary>一行回顾：左边"第几章"，右边"那处选择你答的是……"</summary>

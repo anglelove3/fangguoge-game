@@ -1,5 +1,16 @@
 {
   "sequences": {
+    "intro_ng": [
+      {
+        "speaker": "",
+        "text": "（这首歌，你好像在哪儿听过。）",
+        "hold": 0.6
+      },
+      {
+        "speaker": "我",
+        "text": "（——不对。是我又一次，坐回了这张桌子前。）"
+      }
+    ],
     "explore_computer": [
       {
         "speaker": "",

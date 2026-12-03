@@ -76,6 +76,7 @@ public partial class Settings : Control
         AddSliderRow(box, DataStore.Text("settings.text_speed"), gs.TextSpeed, value =>
         {
             gs.TextSpeed = value;
+            RestartPreview();
         });
         AddSliderRow(box, DataStore.Text("settings.auto_speed"), gs.AutoSpeed, value =>
         {
@@ -86,7 +87,18 @@ public partial class Settings : Control
             Mathf.InverseLerp(0.85f, 1.35f, gs.TextScale), value =>
         {
             gs.TextScale = Mathf.Lerp(0.85f, 1.35f, value);
+            RestartPreview();
         });
+
+        // 实时预览：调文字速度/大小时，这行示例立刻按新参数重打一遍——不用进章节试
+        previewLabel = new Label
+        {
+            Text = DataStore.Text("settings.preview_text"),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        previewLabel.AddThemeColorOverride("font_color", InkFaint);
+        box.AddChild(previewLabel);
+        RestartPreview();
 
         // ---- 全屏开关 ----
         var fullscreen = new CheckButton
@@ -103,6 +115,21 @@ public partial class Settings : Control
             gs.Save();
         };
         box.AddChild(fullscreen);
+
+        // 自动播放默认打开（懒人福音：进对白自己走，Tab 随时能关）
+        var autoDefault = new CheckButton
+        {
+            Text = DataStore.Text("settings.auto_default"),
+            ButtonPressed = gs.AutoDefault,
+        };
+        autoDefault.AddThemeFontSizeOverride("font_size", 26);
+        autoDefault.AddThemeColorOverride("font_color", InkNormal);
+        autoDefault.Toggled += pressed =>
+        {
+            gs.AutoDefault = pressed;
+            gs.Save();
+        };
+        box.AddChild(autoDefault);
 
         // ---- 开发者选项：章节直达（第三轮试玩请求）----
         // 只在这里放一个入口，真正的章表复用 ChapterJump（它和主菜单共用同一份章名/路径，
@@ -155,6 +182,34 @@ public partial class Settings : Control
         keys.AddThemeFontSizeOverride("font_size", 19);
         keys.AddThemeColorOverride("font_color", InkNormal);
         box.AddChild(keys);
+
+        // ---- 试玩反馈：把版本/进度复制好，再打开反馈页，玩家粘贴就能提交 ----
+        var feedback = new Button
+        {
+            Text = DataStore.Text("settings.feedback"),
+            CustomMinimumSize = new Vector2(320, 52),
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        feedback.AddThemeFontSizeOverride("font_size", 21);
+        feedback.AddThemeColorOverride("font_color", InkNormal);
+        feedback.AddThemeColorOverride("font_hover_color", new Color(0.2f, 0.12f, 0.05f));
+        feedback.AddThemeStyleboxOverride("normal", MakeButtonPaper(new Color(0.90f, 0.82f, 0.68f), 5));
+        feedback.AddThemeStyleboxOverride("hover", MakeButtonPaper(new Color(0.97f, 0.88f, 0.72f), 10));
+        feedback.AddThemeStyleboxOverride("pressed", MakeButtonPaper(new Color(0.80f, 0.65f, 0.46f), 2));
+        feedback.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        feedback.Pressed += () =>
+        {
+            var gm = GameManager.Instance;
+            string info = $"《开始懂了》试玩版 v1.9.0 反馈\n"
+                + $"进度：最远章节 {gm?.FurthestChapter ?? 0}，成长 {gm?.Growth ?? 0}\n"
+                + $"系统：{OS.GetName()} {OS.GetVersion()}\n"
+                + "遇到的问题（写在这行下面）：\n";
+            DisplayServer.ClipboardSet(info);
+            OS.ShellOpen("https://github.com/anglelove3/fangguoge-demo/issues");
+            feedback.Text = DataStore.Text("settings.feedback_done");
+        };
+        box.AddChild(feedback);
 
         // ---- 小提示 + 返回 ----
         var tip = new Label
@@ -242,6 +297,43 @@ public partial class Settings : Control
     }
 
     private static string Percent(float v) => $"{Mathf.RoundToInt(v * 100f)}%";
+
+    // ==================== 实时预览 ====================
+
+    private Label previewLabel;
+    private float previewShown;
+    private float previewHold;
+
+    /// <summary>按当前文字速度/大小把预览行从头打一遍</summary>
+    private void RestartPreview()
+    {
+        if (previewLabel == null)
+            return;
+        var gs = GameSettings.Instance;
+        previewLabel.AddThemeFontSizeOverride("font_size", (int)(26f * (gs?.TextScale ?? 1f)));
+        previewShown = 0f;
+        previewHold = 0f;
+        previewLabel.VisibleCharacters = 0;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (previewLabel == null)
+            return;
+        int total = previewLabel.Text.Length;
+        if (previewShown < total)
+        {
+            previewShown += (GameSettings.Instance?.CharsPerSecond ?? 28f) * (float)delta;
+            previewLabel.VisibleCharacters = Mathf.Min((int)previewShown, total);
+        }
+        else
+        {
+            // 打完停一会儿，再重打——玩家慢慢拖滑条也能看清差别
+            previewHold += (float)delta;
+            if (previewHold > 2.2f)
+                RestartPreview();
+        }
+    }
 
     // ==================== 小工具 ====================
 

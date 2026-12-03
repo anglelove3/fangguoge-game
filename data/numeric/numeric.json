@@ -46,7 +46,7 @@
     "waveClearWeight": 20,
     "atmosphereWeight": 4,
     "bossWeight": 50,
-    "gradeSScore": 450,
+    "gradeSScore": 405,
     "gradeSAtmosphere": 12,
     "gradeSRequiresBoss": true,
     "gradeAScore": 230

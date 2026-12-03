@@ -1556,7 +1556,20 @@ public partial class BilliardGame : Control
 
         // 幽灵球（白球心到达接触点时的位置）
         if (hitBall != null)
+        {
             c.DrawArc(hitPoint, BallR, 0f, Mathf.Tau, 40, AimGhostCol with { A = alpha * 0.75f }, 2f, true);
+
+            // 目标球走向短线：撞上之后它往哪边走，先给玩家看一眼（学球的人都靠这条线找袋口）
+            Vector2 targetDir = hitBall.Pos - hitPoint;
+            if (targetDir.LengthSquared() > 0.01f)
+            {
+                targetDir = targetDir.Normalized();
+                Vector2 t0 = hitBall.Pos + targetDir * (BallR + 4f);
+                Vector2 t1 = hitBall.Pos + targetDir * (BallR + 62f);
+                c.DrawLine(t0, t1, col with { A = alpha * 0.8f }, 3f);
+                c.DrawCircle(t1, 3.5f, col with { A = alpha * 0.8f });
+            }
+        }
 
         // 箭头尖
         var tip = from + dir * Mathf.Max(tEnd - 6f, 30f);
