@@ -127,6 +127,9 @@ public partial class Ch06 : ChapterBase
         // 分手之后，宝宝那头迟到的两句收尾（对不起 / 照顾好自己）
         LiveEvents.Fire(this, "ch06", "ch06_baobao_sorry");
         LiveEvents.Fire(this, "ch06", "ch06_baobao_care");
+
+        // 回声：那句晚安最后什么都没发，妈的灯也跟着亮到了后半夜（选了别的就不会来）
+        LiveEvents.Fire(this, "ch06", "echo_ch06_ma_night");
     }
 
     private void UpdateHint()

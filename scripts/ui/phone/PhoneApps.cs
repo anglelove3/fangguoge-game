@@ -1757,6 +1757,10 @@ public partial class DemoAppPage : PhoneAppPage
             AddGrowthCard(linesBox);
         }
 
+        // 「她记得」App：你做过的事，她那边都记着账——随剧情一条一条解锁
+        if (def.Id == "remembers")
+            AddRemembersCard(linesBox);
+
         // 页脚小字
         var footer = new Label
         {
@@ -1769,6 +1773,57 @@ public partial class DemoAppPage : PhoneAppPage
         col.AddChild(footer);
 
         col.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+    }
+
+    private class RememberEntry
+    {
+        public string Title { get; set; } = "";
+        public string Text { get; set; } = "";
+        public string Choice { get; set; } = "";
+        /// <summary>-1 = 选过就行；-2 = 选过且不是 99（沉默那条单列）；其它 = 必须是这个值</summary>
+        public int Value { get; set; } = -1;
+        public string Where { get; set; } = "";
+    }
+
+    private class RemembersFile
+    {
+        public System.Collections.Generic.List<RememberEntry> Entries { get; set; } = new();
+    }
+
+    /// <summary>「她记得」账本：条目在 data/text/she_remembers.json，解锁看选择记录（含沉默 99）</summary>
+    private void AddRemembersCard(VBoxContainer box)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        var file = DataStore.LoadJson<RemembersFile>("res://data/text/she_remembers.json") ?? new RemembersFile();
+
+        Label Make(string text, int size, Color color)
+        {
+            var l = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+            l.AddThemeFontSizeOverride("font_size", size);
+            l.AddThemeColorOverride("font_color", color);
+            return l;
+        }
+
+        int unlocked = 0;
+        foreach (var e in file.Entries)
+        {
+            int picked = string.IsNullOrEmpty(e.Choice) ? -1 : gm.GetChoice(e.Choice);
+            bool open = picked >= 0 && (e.Value == -1 || (e.Value == -2 && picked != 99) || picked == e.Value);
+            if (open)
+            {
+                unlocked++;
+                box.AddChild(Make($"· {e.Title}", 24, new Color(0.16f, 0.16f, 0.18f)));
+                box.AddChild(Make(e.Text, 21, new Color(0.42f, 0.38f, 0.34f)));
+            }
+            else
+            {
+                box.AddChild(Make("· 还没记下的事", 24, new Color(0.62f, 0.60f, 0.58f)));
+                box.AddChild(Make(string.IsNullOrEmpty(e.Where) ? "走到该走到的时候，她自然会记起来。" : $"（{e.Where}——走到那儿，她就会记起来。）", 21, new Color(0.62f, 0.60f, 0.58f, 0.8f)));
+            }
+        }
+        box.AddChild(Make($"她已经记下了 {unlocked} 件小事。", 21, new Color(0.45f, 0.45f, 0.48f)));
     }
 
     /// <summary>成长卡（数值策划线）：阶段称号 + 进度条 + 五阶段台阶 + 逐章累计点，全是存档里的真数。</summary>

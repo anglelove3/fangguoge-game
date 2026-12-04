@@ -433,6 +433,9 @@ public partial class Ch14 : ChapterBase
 
     private void StartCampus()
     {
+        // 回声：见面那天你半天没说话，她其实也一样（当时开口了就不会来这条）
+        LiveEvents.Fire(this, ChapterId, "echo_ch14_jie_station");
+
         phase = Phase.Campus;
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;

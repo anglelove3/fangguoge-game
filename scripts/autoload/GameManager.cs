@@ -112,6 +112,22 @@ public partial class GameManager : Node
     // 已解锁的成就 id（跨周目保留：新开一局，成就墙不清空）
     private readonly System.Collections.Generic.HashSet<string> achievements = new();
 
+    // 试过的选项（跨周目保留，键形如 "ch05_goodnight#2"）：「还没走过」角标的账本
+    private readonly System.Collections.Generic.HashSet<string> triedChoices = new();
+
+    /// <summary>这个选项在任何周目里点过没有</summary>
+    public bool HasTriedChoice(string choiceId, int optionIndex) => triedChoices.Contains($"{choiceId}#{optionIndex}");
+
+    /// <summary>这一题在任何周目里答过没有（答过、且某一项没点过，才挂「还没走过」）</summary>
+    public bool HasAnsweredChoice(string choiceId)
+    {
+        string prefix = choiceId + "#";
+        foreach (var key in triedChoices)
+            if (key.StartsWith(prefix))
+                return true;
+        return false;
+    }
+
     /// <summary>元系统提示（成就解锁 / 抉择重写）：GameManager 只发信号，DialogueManager 的浮层负责显示</summary>
     public static event System.Action<string, string> MetaToast;
 
@@ -292,6 +308,7 @@ public partial class GameManager : Node
     public void RecordChoice(string choiceId, int optionIndex)
     {
         choiceHistory[choiceId] = optionIndex;
+        triedChoices.Add($"{choiceId}#{optionIndex}"); // 跨周目的"试过"账（不清）
         // 一按就落档：第九章有六幕，玩家在第二幕选完就强退的话，
         // 结束页的「选择回顾」不该把这一步当成没发生过。
         // （顺手把同一刻的数值/关系一起带走了——存档是整份写的。）
@@ -763,6 +780,7 @@ public partial class GameManager : Node
             phoneBattery = PhoneBattery,
             seenLines = new System.Collections.Generic.List<string>(seenLines),
             achievements = new System.Collections.Generic.List<string>(achievements),
+            triedChoices = new System.Collections.Generic.List<string>(triedChoices),
             playSeconds = TotalPlaySeconds
         };
 
@@ -988,6 +1006,10 @@ public partial class GameManager : Node
             foreach (var id in saveData.achievements ?? new())
                 if (!string.IsNullOrEmpty(id))
                     achievements.Add(id);
+            triedChoices.Clear();
+            foreach (var id in saveData.triedChoices ?? new())
+                if (!string.IsNullOrEmpty(id))
+                    triedChoices.Add(id);
             Achievements.SyncSilent(this);
 
             // 本轮游玩时长（老存档没有这个字段 → 0 起算）
@@ -1237,6 +1259,9 @@ public class SaveData
 
     /// <summary>已解锁成就 id（跨周目保留；老存档没有这个字段 → 读档时按进度静默补齐）</summary>
     public System.Collections.Generic.List<string> achievements { get; set; }
+
+    /// <summary>试过的选项键 "choiceId#序号"（跨周目保留；老存档没有 → 空）</summary>
+    public System.Collections.Generic.List<string> triedChoices { get; set; }
 }
 
 /// <summary>

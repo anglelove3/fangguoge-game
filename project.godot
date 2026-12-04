@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="基于放过哥的游戏中去"
-config/version="1.10.0"
+config/version="1.11.0"
 config/icon="res://icon.png"
 run/main_scene="res://scenes/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")

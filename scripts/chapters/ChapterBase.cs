@@ -483,10 +483,59 @@ public partial class ChapterBase : Control
     /// <summary>
     /// 进入下一章（带过渡效果）
     /// </summary>
+    /// <summary>
+    /// 章末轻轻报一句"还有什么没看"（只报数、不剧透位置）：
+    /// 这一幕没点开的闲笔 + 这一章没找到的隐藏物。只在第一次打完时说，免得重玩被念叨。
+    /// </summary>
+    private void NotifyChapterMissed()
+    {
+        int flavorMissed = 0;
+        CountFlavorMissed(this, ref flavorMissed);
+
+        int hiddenMissed = 0;
+        var file = DataStore.LoadJson<HiddenItemsFile>("res://data/hidden_items.json");
+        if (file?.Items != null)
+            foreach (var item in file.Items)
+                if (item.Chapter == ChapterIndex && !GameManager.Instance.HasHiddenItem(item.Id))
+                    hiddenMissed++;
+
+        if (flavorMissed <= 0 && hiddenMissed <= 0)
+            return;
+        var parts = new System.Collections.Generic.List<string>();
+        if (flavorMissed > 0)
+            parts.Add($"这一幕还有 {flavorMissed} 处小地方没点开");
+        if (hiddenMissed > 0)
+            parts.Add($"这一章还有 {hiddenMissed} 件藏起来的东西没找到");
+        string text = string.Join("，", parts) + "——菜单里选章，随时能回来慢慢看。";
+        DialogueManager.Instance?.ShowMetaToast("这一章 · 还差一点", text);
+    }
+
+    private static void CountFlavorMissed(Node node, ref int count)
+    {
+        if (node is FlavorSpots fs)
+            count += fs.UnusedOnceCount;
+        foreach (var child in node.GetChildren())
+            CountFlavorMissed(child, ref count);
+    }
+
+    private class HiddenItemsFile
+    {
+        public System.Collections.Generic.List<HiddenItemEntry> Items { get; set; } = new();
+    }
+
+    private class HiddenItemEntry
+    {
+        public string Id { get; set; } = "";
+        public int Chapter { get; set; }
+    }
+
     protected void GoToNextChapter(string nextScenePath, int nextChapterIndex)
     {
         // 成长曲线（数值策划线）：打完一章给一次成长，按章去重；曲线点记累计值，回顾页画图用。
         var gm = GameManager.Instance;
+        bool firstClear = !gm.HasChoice($"growth_done_{ChapterIndex}");
+        if (firstClear)
+            NotifyChapterMissed();
         if (!gm.HasChoice($"growth_done_{ChapterIndex}"))
         {
             gm.AddGrowth(NumericData.ChapterAward(ChapterIndex));

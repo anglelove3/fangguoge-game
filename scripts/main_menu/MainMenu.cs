@@ -74,7 +74,7 @@ public partial class MainMenu : Control
                 string traceText = $"已经历 {endingsSeen} 种后来 · 回廊里留着这一路的画";
                 // 满贯的痕迹也留一行：成就全齐、回廊全亮，都值得被菜单记住
                 if (gm.AchievementCount >= Achievements.All.Count)
-                    traceText += " · 十六枚成就一枚不缺";
+                    traceText += $" · {Achievements.All.Count} 枚成就一枚不缺";
                 if (gm.FurthestChapter >= 99)
                     traceText += " · 回廊的画全亮了";
                 var trace = new Label
@@ -210,6 +210,40 @@ public partial class MainMenu : Control
             vbox.MoveChild(jukeBtn, settingsButton.GetIndex());
             jukeBtn.Pressed += () => Jukebox.Show(this);
             WireButtonJuice(jukeBtn);
+        }
+
+        // 「这一路」总览：成就/成长/结局/收集一页看全（成就墙从此不用等通关）
+        {
+            var journeyBtn = new Button
+            {
+                Text = "这一路 · 走过的都算数",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            journeyBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(journeyBtn);
+            vbox.MoveChild(journeyBtn, settingsButton.GetIndex());
+            journeyBtn.Pressed += () => JourneyPanel.Show(this);
+            WireButtonJuice(journeyBtn);
+        }
+
+        // 时光机：章节里玩过的小游戏（打水漂/拔河/擦窗雾）在这里重玩，成绩单独记账
+        {
+            var tmBtn = new Button
+            {
+                Text = "时光机 · 再玩一会儿",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            tmBtn.AddThemeFontSizeOverride("font_size", 26);
+            var vbox = GetNode<VBoxContainer>("VBoxContainer");
+            vbox.AddChild(tmBtn);
+            vbox.MoveChild(tmBtn, settingsButton.GetIndex());
+            tmBtn.Pressed += () => TimeMachine.Show(this);
+            WireButtonJuice(tmBtn);
         }
 
         // 台球自由局：第九章在罗曼蒂克上过桌之后，菜单里随时能再打一局

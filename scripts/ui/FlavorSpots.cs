@@ -34,6 +34,20 @@ public partial class FlavorSpots : Control
     private readonly List<Spot> spots = new();
     private ulong lastActivityMsec;
     private const ulong IdleHintDelayMsec = 20000;
+    private string chapterKey = "";
+
+    /// <summary>这一幕里还没点开的"只看一次"小地方（章末错过计数用）</summary>
+    public int UnusedOnceCount
+    {
+        get
+        {
+            int n = 0;
+            foreach (var s in spots)
+                if (s.Once && !s.Used)
+                    n++;
+            return n;
+        }
+    }
 
     /// <summary>
     /// 数据文件结构：{ "spots": [ { id, x, y, w, h, once, lines:[{speaker,text}] } ] }
@@ -64,6 +78,7 @@ public partial class FlavorSpots : Control
     {
         var host = new FlavorSpots();
         host.Name = "FlavorSpots";
+        host.chapterKey = chapterId;
 
         // 【第三轮】先看一眼文件在不在：缺表是"这一幕没配点位"，不是故障——
         // 以前直接走 LoadJson 会打出"[数据] 找不到文件"，看着像 bug，其实只是这一幕没写。
@@ -120,6 +135,9 @@ public partial class FlavorSpots : Control
             return;
 
         spot.Used = true;
+        // 点开过就落账（跨周目不清的 seenPages）：章末"还有几处没看"靠它数
+        if (spot.Once && !string.IsNullOrEmpty(chapterKey))
+            GameManager.Instance?.MarkPageSeen($"flavor_{chapterKey}_{spot.Id}");
         lastActivityMsec = Time.GetTicksMsec();
 
         HotspotGlow.Sparkle(spot.Btn);

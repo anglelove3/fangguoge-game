@@ -347,6 +347,10 @@ public partial class Ch10 : ChapterBase
 
         // "手机活起来"：实验室压力第一响（明早组会，谁的样品没跑完）
         FireSlot("dorm1");
+
+        // 回声：罗曼蒂克那局台球，她还记着（赢/输各来一句，没打过就不来）
+        LiveEvents.Fire(this, ChapterId, "echo_ch10_jie_cue_win");
+        LiveEvents.Fire(this, ChapterId, "echo_ch10_jie_cue_lose");
     }
 
     private void UpdateHint()

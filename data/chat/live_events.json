@@ -100,6 +100,51 @@
       "contact": "jingen",
       "text": "校园卡还剩二十三块六这件事，我劝你别发朋友圈。二十块转你了，打车回来。",
       "delay": 10.0
+    },
+    {
+      "id": "echo_ch06_ma_night",
+      "chapter": "ch06",
+      "contact": "ma",
+      "text": "昨晚看你屋里灯亮到后半夜。没出啥事吧？没事就早点睡，听见没。",
+      "delay": 22.0,
+      "requiresChoice": "ch05_goodnight",
+      "requiresValue": 99
+    },
+    {
+      "id": "echo_ch10_jie_cue_win",
+      "chapter": "ch10",
+      "contact": "jie",
+      "text": "上次那局不算。你最后那杆，收得太明显了。有空再来，我可不让了。",
+      "delay": 16.0,
+      "requiresChoice": "ch09_billiard",
+      "requiresValue": 0
+    },
+    {
+      "id": "echo_ch10_jie_cue_lose",
+      "chapter": "ch10",
+      "contact": "jie",
+      "text": "上次赢你那局，我回去想了想。你是不是让着我了？……下次不许。",
+      "delay": 16.0,
+      "requiresChoice": "ch09_billiard",
+      "requiresValue": 1
+    },
+    {
+      "id": "echo_ch14_jie_station",
+      "chapter": "ch14",
+      "contact": "jie",
+      "text": "火车站那天，你半天没说话。其实我也是。手都不知道往哪儿放。……现在说出来，晚不晚？",
+      "delay": 20.0,
+      "requiresChoice": "ch13_firstword",
+      "requiresValue": 99
+    },
+    {
+      "id": "echo_ch20_jie_powder",
+      "chapter": "ch20",
+      "contact": "jie",
+      "text": "今天这家拌粉记得微辣。上次看你辣得直灌水，我可记着呢。",
+      "delay": 30.0,
+      "requiresChoice": "ch19_powder",
+      "requiresValue": -1
     }
   ]
 }

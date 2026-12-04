@@ -944,6 +944,63 @@
         "哈哈。"
       ],
       "reply_chance": 0.6
+    },
+    {
+      "id": "echo_m_food",
+      "author": "宝宝",
+      "authorId": "baobao",
+      "avatar": "res://assets/art/chat/her_avatar_v1.png",
+      "time": "3小时前",
+      "afterChapter": 6,
+      "requiresChoice": "ch01_order_food",
+      "requiresValue": -1,
+      "text": "路过那家川渝人家，菜单还是油亮亮的。点了上次那道菜。辣。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_m_breakup",
+      "author": "宝宝",
+      "authorId": "baobao",
+      "avatar": "res://assets/art/chat/her_avatar_v1.png",
+      "time": "昨天",
+      "afterChapter": 10,
+      "requiresChoice": "ch03_breakup",
+      "requiresValue": -1,
+      "text": "江边的风还是那么大。有些路走过了，就不回头了。往前走吧，都。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_m_read",
+      "author": "宝宝",
+      "authorId": "baobao",
+      "avatar": "res://assets/art/chat/her_avatar_v1.png",
+      "time": "凌晨",
+      "afterChapter": 12,
+      "requiresChoice": "ch11_read",
+      "requiresValue": -1,
+      "text": "深夜的那句没事，其实不太没事。谢谢你，那天看出来了。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
     }
   ],
   "publishGroups": [

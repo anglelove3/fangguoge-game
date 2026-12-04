@@ -244,6 +244,8 @@ public partial class ColdTable : Control
             Log($"成长阶段《{stage.Title}》：开局暖场 +{NumericData.CombatWarmthBonus(playerGrowth)}。");
         if (critChanceBonus > 0)
             Log($"成长阶段《{stage.Title}》：她更容易先笑一下（暴击率 +{critChanceBonus:P0}）。");
+        if (NumericData.StageIndex(playerGrowth) >= 2)
+            Log($"成长阶段《{stage.Title}》：开局多抽一张牌。");
         if (cfg.Waves.Count > 0)
             Log($"第 1 波 · {cfg.Waves[0].Title}。先看冷场在哪一路，再放牌。");
         Refresh();
@@ -626,6 +628,9 @@ public partial class ColdTable : Control
         Shuffle(rest);
         deck.AddRange(rest);
         DrawCards(1);
+        // 成长反哺（《开始懂》起）：开局多抽一张——数值线第一次在牌桌上有手感
+        if (NumericData.StageIndex(playerGrowth) >= 2)
+            DrawCards(1);
     }
 
     private void Shuffle<T>(List<T> list)

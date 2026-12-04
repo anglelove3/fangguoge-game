@@ -54,6 +54,9 @@ public partial class Ch20 : ChapterBase
             hintLabel.Visible = false;
         }
 
+        // 回声：拌粉的辣度，她记着呢（没去南昌就不会来）
+        LiveEvents.Fire(this, "ch20", "echo_ch20_jie_powder");
+
         var tw = CreateTween();
         tw.SetParallel(true);
         if (titleLabel != null)

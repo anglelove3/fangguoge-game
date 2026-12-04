@@ -505,6 +505,19 @@ public partial class DialogueManager : CanvasLayer
 			return;
 		}
 
+		// 「还没走过」角标：这一题以前答过、这一项从没点过（跨周目账在 GameManager）
+		bool[] untriedMask = null;
+		{
+			var gmTry = GameManager.Instance;
+			string fullId = $"{chapterId}_{choiceGroupId}";
+			if (gmTry != null && gmTry.HasAnsweredChoice(fullId))
+			{
+				untriedMask = new bool[group.Options.Count];
+				for (int i = 0; i < group.Options.Count; i++)
+					untriedMask[i] = !gmTry.HasTriedChoice(fullId, i);
+			}
+		}
+
 		choicePanel.ShowChoices(group.Options, index =>
 		{
 			var option = group.Options[index];
@@ -522,7 +535,7 @@ public partial class DialogueManager : CanvasLayer
 
 			state = State.Idle;
 			onSelected?.Invoke(index);
-		}, timeoutSec);
+		}, timeoutSec, untriedMask);
 	}
 
 	/// <summary>

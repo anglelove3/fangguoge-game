@@ -45,8 +45,10 @@ public partial class ChoicePanel : Control
 
     /// <summary>
     /// 显示一组选项。timeoutSec &gt; 0 时顶部多一条倒计时：它流完，对话管理器会自己走"沉默"。
+    /// untriedMask：这一项以前（别的周目）没选过 → 挂一枚「还没走过」小角标。
     /// </summary>
-    public void ShowChoices(List<ChoiceOptionData> options, Action<int> onSelected, float timeoutSec = 0f)
+    public void ShowChoices(List<ChoiceOptionData> options, Action<int> onSelected, float timeoutSec = 0f,
+        System.Collections.Generic.IReadOnlyList<bool> untriedMask = null)
     {
         callback = onSelected;
 
@@ -68,7 +70,9 @@ public partial class ChoicePanel : Control
         for (int i = 0; i < options.Count; i++)
         {
             var btn = new Button();
-            btn.Text = options[i].Text;
+            // 「还没走过」：别的周目答过这一题、但没点过这一项——给二周目一个找路的方向
+            bool untried = untriedMask != null && i < untriedMask.Count && untriedMask[i];
+            btn.Text = untried ? options[i].Text + "　· 还没走过" : options[i].Text;
             btn.CustomMinimumSize = new Vector2(780, 78);
             btn.AddThemeFontOverride("font", GetChoiceFont());
             btn.AddThemeFontSizeOverride("font_size", 30);
@@ -151,6 +155,26 @@ public partial class ChoicePanel : Control
                 return true;
         }
         return false;
+    }
+
+    /// <summary>数字键 1~4 直选（面板开着才响应；对白那边的空格/回车推进不受影响）</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible)
+            return;
+        if (@event is InputEventKey k && k.Pressed && !k.Echo)
+        {
+            int idx = k.Keycode switch
+            {
+                Key.Key1 or Key.Kp1 => 0,
+                Key.Key2 or Key.Kp2 => 1,
+                Key.Key3 or Key.Kp3 => 2,
+                Key.Key4 or Key.Kp4 => 3,
+                _ => -1,
+            };
+            if (idx >= 0 && idx < buttons.Count)
+                OnOptionPressed(idx);
+        }
     }
 
     private void OnOptionPressed(int index)

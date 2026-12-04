@@ -21,6 +21,8 @@ public partial class GalleryPanel : Control
         public string UnlockChoice { get; set; } = "";
         /// <summary>隐藏格没点亮时给的一句念想</summary>
         public string LockedText { get; set; } = "";
+        /// <summary>题词：成长走到《开始听》之后，大图底下多这一行</summary>
+        public string Epigraph { get; set; } = "";
     }
 
     public class GalleryFile
@@ -194,9 +196,13 @@ public partial class GalleryPanel : Control
         tex.OffsetLeft = 60; tex.OffsetRight = -60; tex.OffsetTop = 50; tex.OffsetBottom = -130;
         layer.AddChild(tex);
 
+        // 题词是成长的回礼：走到《开始听》之后，每幅画底下多一行当时没说出口的话
+        string captionText = $"{EntryName(entry)} —— {entry.Caption}";
+        if (!string.IsNullOrEmpty(entry.Epigraph) && (GameManager.Instance?.GrowthStage ?? 0) >= 1)
+            captionText += $"\n题词 · {entry.Epigraph}";
         var caption = new Label
         {
-            Text = $"{EntryName(entry)} —— {entry.Caption}",
+            Text = captionText,
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };

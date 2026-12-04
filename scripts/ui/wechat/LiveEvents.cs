@@ -34,6 +34,9 @@ public static class LiveEvents
         public float Delay { get; set; } = 5f;     // 触发后几秒送达
         public string Toast { get; set; } = "";    // 右上角提示（留空 = 默认文案）
         public string Item { get; set; } = "";     // 送达时顺带进背包的物品 id（留空 = 不给东西）
+        // 选择回声：做过某个选择（且是那个答案）这条才来——你说过的话，后来被人提起
+        public string RequiresChoice { get; set; } = "";
+        public int RequiresValue { get; set; } = -1; // -1 = 选过就行
     }
 
     private class LiveEventsFile
@@ -70,6 +73,14 @@ public static class LiveEvents
         {
             GD.PrintErr($"[动态事件] 找不到事件：{eventId}");
             return;
+        }
+
+        // 回声门槛：那个选择没做过（或答案不对），这条消息就当从来没有过，也不记账
+        if (!string.IsNullOrEmpty(def.RequiresChoice))
+        {
+            int picked = GameManager.Instance?.GetChoice(def.RequiresChoice) ?? -1;
+            if (picked < 0 || (def.RequiresValue >= 0 && picked != def.RequiresValue))
+                return;
         }
 
         float delay = Mathf.Max(0.5f, def.Delay);

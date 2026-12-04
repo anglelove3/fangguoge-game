@@ -104,12 +104,12 @@ public partial class DemoEnd : Control
             timeTween.TweenProperty(timeLine, "modulate:a", 1f, 0.9);
         }
 
-        // 满贯回响：十六枚成就一枚不缺的人，结算页认得出来
+        // 满贯回响：成就一枚不缺的人，结算页认得出来（枚数跟着成就表走，不写死）
         if (GameManager.Instance != null && GameManager.Instance.AchievementCount >= Achievements.All.Count)
         {
             var achLine = new Label
             {
-                Text = "十六枚成就，一枚不缺。这一路，你是真的走完了。",
+                Text = $"{Achievements.All.Count} 枚成就，一枚不缺。这一路，你是真的走完了。",
                 HorizontalAlignment = HorizontalAlignment.Center,
                 CustomMinimumSize = new Vector2(1080, 0),
                 MouseFilter = MouseFilterEnum.Ignore,
@@ -178,6 +178,13 @@ public partial class DemoEnd : Control
         GD.Print("[DEMO结束] 选择回顾页已展示");
     }
 
+    /// <summary>有"回声"的选择：当时的话，后来在微信/朋友圈里被人提起过</summary>
+    private static readonly System.Collections.Generic.HashSet<string> EchoChoices = new()
+    {
+        "ch01_order_food", "ch03_breakup", "ch05_goodnight", "ch09_billiard",
+        "ch11_read", "ch13_firstword", "ch19_powder",
+    };
+
     /// <summary>
     /// 按 data/text/demo_review.json 的清单，把玩家做过的选择一条一条列出来
     /// </summary>
@@ -192,6 +199,9 @@ public partial class DemoEnd : Control
             string answer = index >= 0 && dm != null
                 ? dm.GetChoiceOptionText(item.Chapter, item.GroupId, index)
                 : "";
+            // 回声标记：这句话后来真的被提起了——回顾时让玩家看见因果
+            if (index >= 0 && EchoChoices.Contains(item.Choice) && !string.IsNullOrEmpty(answer))
+                answer += "（后来，她提起过这件事）";
 
             // 玩到过的一处，行尾给一颗"重演这一处"：跳回那一章，已读对白自动快进，到抉择点停下重选
             Action replay = null;
@@ -519,6 +529,18 @@ public partial class DemoEnd : Control
         }
         var paper = new StyleBoxFlat { BgColor = new Color(0.96f, 0.92f, 0.83f) };
         paper.SetCornerRadiusAll(18);
+        // 成长反哺到卡面上：《很懂了》纸纹边，《开始懂了》金边——走得越远，卡越像样
+        int shareStage = gm?.GrowthStage ?? 0;
+        if (shareStage >= 4)
+        {
+            paper.BorderColor = new Color(0.85f, 0.66f, 0.25f, 0.95f);
+            paper.SetBorderWidthAll(3);
+        }
+        else if (shareStage >= 3)
+        {
+            paper.BorderColor = new Color(0.62f, 0.48f, 0.30f, 0.8f);
+            paper.SetBorderWidthAll(2);
+        }
         paper.ShadowColor = new Color(0, 0, 0, 0.4f);
         paper.ShadowSize = 24;
         paper.ShadowOffset = new Vector2(0, 10);
