@@ -181,8 +181,10 @@ public partial class DemoEnd : Control
     /// <summary>有"回声"的选择：当时的话，后来在微信/朋友圈里被人提起过</summary>
     private static readonly System.Collections.Generic.HashSet<string> EchoChoices = new()
     {
-        "ch01_order_food", "ch03_breakup", "ch05_goodnight", "ch09_billiard",
-        "ch11_read", "ch13_firstword", "ch19_powder",
+        "ch01_order_food", "ch03_breakup", "ch05_goodnight", "ch07_comfort",
+        "ch09_billiard", "ch09_seat", "ch10_remark", "ch11_read", "ch11_busy",
+        "ch12_why", "ch13_firstword", "ch15_shoulder", "ch16_final",
+        "ch19_powder", "ch21_shell",
     };
 
     /// <summary>

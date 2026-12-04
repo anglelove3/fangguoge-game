@@ -107,6 +107,9 @@ public partial class Ch11 : ChapterBase
     {
         GD.Print("第十一章：置顶 —— 一抬头就能看见");
 
+        // 回声：备注那件事，她后来提了一嘴
+        LiveEvents.Fire(this, ChapterId, "echo_ch11_jie_remark");
+
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch11.json") ?? new ChapterConfig();
 
         AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -16f, 1.5f);

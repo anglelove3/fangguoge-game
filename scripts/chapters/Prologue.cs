@@ -162,14 +162,32 @@ public partial class Prologue : ChapterBase
             // 二周目专属开场：走到过任何一种后来的人，再坐回这张桌子，先听见这两句。
             // 每周目只播一次（choiceHistory 开新局会清，这个标记跟着一起重置）。
             var gm = GameManager.Instance;
+            // ending_seen_1..4 对应 EndingType 枚举值（晴天/南风/寄居蟹/开始懂了）
             bool ngOpening = gm != null && !gm.HasChoice("ng_opening_shown")
-                && (gm.HasChoice("ending_seen_0") || gm.HasChoice("ending_seen_1")
-                    || gm.HasChoice("ending_seen_2") || gm.HasChoice("ending_seen_3"));
+                && (gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+                    || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
             if (ngOpening)
             {
                 gm.RecordChoice("ng_opening_shown", 1);
-                DialogueManager.Instance.PlaySequence(ChapterId, "intro_ng",
-                    () => DialogueManager.Instance.PlaySequence(ChapterId, "intro_a", OnIntroHookReady));
+                gm.RecordChoice("ng_plus", 1);
+                DialogueManager.Instance.PlaySequence(ChapterId, "intro_ng", () =>
+                {
+                    // 轻提示：还没走到的后来（不报条件，只留念想）
+                    var missing = new System.Collections.Generic.List<string>();
+                    var hints = new (int Id, string Name, string Hint)[]
+                    {
+                        (1, "晴天", "听说，要先敢把话说出口。"),
+                        (2, "南风", "有些路，是往南走出来的。"),
+                        (3, "寄居蟹", "躲起来，也是一种过法。"),
+                        (4, "开始懂了", "懂，从来不是算出来的。"),
+                    };
+                    foreach (var (id, name, hint) in hints)
+                        if (!gm.HasChoice($"ending_seen_{id}"))
+                            missing.Add($"《{name}》——{hint}");
+                    if (missing.Count > 0)
+                        DialogueManager.Instance?.ShowMetaToast("还没走到的后来", string.Join("\n", missing));
+                    DialogueManager.Instance.PlaySequence(ChapterId, "intro_a", OnIntroHookReady);
+                });
             }
             else
             {

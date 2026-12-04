@@ -1100,8 +1100,16 @@ public partial class GameManager : Node
             BackupSave();
         }
 
+        // 二周目种子：开新局前若走过后来 / 通关过，记一笔 ng_plus（Reset 会清 choice，但 ending_seen 保留）
+        bool wasNg = Cleared;
+        for (int i = 1; i <= 4 && !wasNg; i++)
+            if (HasChoice($"ending_seen_{i}"))
+                wasNg = true;
+
         ResetGame();
         QqSpaceView.DiscoveredOnce = false; // 新游戏：物证发现标记重置
+        if (wasNg)
+            RecordChoice("ng_plus", 1);
         SaveGame();
     }
 

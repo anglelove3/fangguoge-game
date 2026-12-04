@@ -145,6 +145,60 @@
       "delay": 30.0,
       "requiresChoice": "ch19_powder",
       "requiresValue": -1
+    },
+    {
+      "id": "echo_ch08_jie_comfort",
+      "chapter": "ch08",
+      "contact": "jie",
+      "text": "群里喊你那次，你回得挺干脆。我当时就想：这人，好像比以前松一点了。",
+      "delay": 18.0,
+      "requiresChoice": "ch07_comfort",
+      "requiresValue": -1
+    },
+    {
+      "id": "echo_ch11_jie_remark",
+      "chapter": "ch11",
+      "contact": "jie",
+      "text": "有人说改备注像给猫起名。你给我改的那个，我看见了。……挺好的。",
+      "delay": 14.0,
+      "requiresChoice": "ch10_remark",
+      "requiresValue": -1
+    },
+    {
+      "id": "echo_ch12_jie_why",
+      "chapter": "ch12",
+      "contact": "jie",
+      "text": "「出门全靠走」那句，你回得认真。我在这边笑了好久。骑车注意安全。",
+      "delay": 20.0,
+      "requiresChoice": "ch12_why",
+      "requiresValue": -1
+    },
+    {
+      "id": "echo_ch15_jie_shoulder",
+      "chapter": "ch16",
+      "contact": "jie",
+      "text": "网咖那晚靠着你睡过去了。醒来有点不好意思。……外套还在，谢谢。",
+      "delay": 16.0,
+      "requiresChoice": "ch15_shoulder",
+      "requiresValue": -1
+    },
+    {
+      "id": "echo_ch16_jie_final",
+      "chapter": "ch17",
+      "contact": "jie",
+      "text": "备忘录那句「今天天气晴」，我存了截图。台风天也能晴——你教我的。",
+      "delay": 12.0,
+      "requiresChoice": "ch16_final",
+      "requiresValue": 0
+    },
+    {
+      "id": "echo_ch21_jie_shell",
+      "chapter": "ch21",
+      "contact": "jie",
+      "text": "贝壳还在抽屉里。有时候打开看一眼，就觉得潮水又退了一点。",
+      "delay": 10.0,
+      "requiresChoice": "ch21_shell",
+      "requiresValue": -1
     }
   ]
 }

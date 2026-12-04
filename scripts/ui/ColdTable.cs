@@ -744,9 +744,13 @@ public partial class ColdTable : Control
             if (finishedSent)
                 return;
             finishedSent = true;
+            int finishGrade = Grade();
+            // 上一局战报：菜单「玩法」抽屉可回看（不区分剧情/自由）
+            GameManager.Instance?.RecordChoice("cold_last_grade", finishGrade);
+            GameManager.Instance?.RecordChoice("cold_last_waves", wavesCleared);
             Finished?.Invoke(new Result
             {
-                Grade = Grade(),
+                Grade = finishGrade,
                 Score = FinalScore(),
                 Atmosphere = atmosphere,
                 BossDown = bossDown,
@@ -1270,13 +1274,26 @@ public partial class ColdTable : Control
                 var statLabel = MakeLabel($"{card.SourceName} 攻{card.Atk} 命{card.Hp} 暖{card.Gen}", 13, new Color(0.35f, 0.26f, 0.18f));
                 statLabel.HorizontalAlignment = HorizontalAlignment.Center;
                 col.AddChild(statLabel);
+                // 连携预告：场上/手牌里能和谁成套，悬停时写进状态栏
+                string comboHint = ComboHintFor(card.Id);
+                if (!string.IsNullOrEmpty(comboHint))
+                {
+                    btn.MouseEntered += () =>
+                    {
+                        if (phase == Phase.Deploy)
+                            statusLabel.Text = comboHint;
+                    };
+                }
                 btn.Pressed += () =>
                 {
                     if (phase != Phase.Deploy)
                         return;
                     selected = index;
                     Sfx(AudioManager.SfxClick, -16f);
-                    Log($"拿着「{card.Name}」（{(card.Row == "front" ? "前排" : card.Row == "back" ? "后排" : "任意排")}）。{card.Text}");
+                    string rowName = card.Row == "front" ? "前排" : card.Row == "back" ? "后排" : "任意排";
+                    Log($"拿着「{card.Name}」（{rowName}）。{card.Text}");
+                    if (!string.IsNullOrEmpty(comboHint))
+                        Log(comboHint);
                     Refresh();
                 };
                 handRow.AddChild(btn);
@@ -1396,12 +1413,69 @@ public partial class ColdTable : Control
             StyleCardButton(btn, new Color(0.82f, 0.8f, 0.76f), false);
             return;
         }
-        btn.Text = e.Guard > 0
+        // 布阵期标威胁：催场客点名后排；Boss 点名要守气氛
+        string threat = "";
+        if (phase == Phase.Deploy)
+        {
+            if (e.Kind == "rusher")
+                threat = "\n⚠ 先打后排";
+            else if (e.Kind == "boss")
+                threat = "\n⚠ 冷场王";
+            else if (e.Kind == "heavy")
+                threat = "\n厚血";
+        }
+        string body = e.Guard > 0
             ? $"{e.Name}\n攻 {e.Atk}   防 {e.Guard}   命 {e.Hp}/{e.Max}"
             : $"{e.Name}\n攻 {e.Atk}   命 {e.Hp}/{e.Max}";
-        StyleCardButton(btn, e.Name == "冷场王" ? new Color(0.35f, 0.32f, 0.45f) : new Color(0.55f, 0.52f, 0.62f), false);
+        btn.Text = body + threat;
+        StyleCardButton(btn, e.Kind == "boss" || e.Name == "冷场王"
+            ? new Color(0.35f, 0.32f, 0.45f)
+            : e.Kind == "rusher" ? new Color(0.62f, 0.40f, 0.38f)
+            : new Color(0.55f, 0.52f, 0.62f), false);
         btn.AddThemeColorOverride("font_color", Colors.White);
         btn.AddThemeColorOverride("font_disabled_color", Colors.White);
+    }
+
+    /// <summary>手牌悬停/点选时：告诉你这张牌和谁能连携（场上已有的优先提示）</summary>
+    private string ComboHintFor(string cardId)
+    {
+        if (cfg.Combos == null || cfg.Combos.Count == 0)
+            return "";
+        var onBoard = new HashSet<string>();
+        foreach (var inst in front)
+            if (inst != null) onBoard.Add(inst.Def.Id);
+        foreach (var inst in back)
+            if (inst != null) onBoard.Add(inst.Def.Id);
+        var inHand = new HashSet<string>();
+        foreach (var c in hand)
+            inHand.Add(c.Id);
+
+        string NameOf(string id)
+        {
+            foreach (var c in cfg.Cards)
+                if (c.Id == id) return c.Name;
+            return id;
+        }
+
+        var ready = new List<string>();
+        var almost = new List<string>();
+        foreach (var combo in cfg.Combos)
+        {
+            string other = combo.A == cardId ? combo.B : combo.B == cardId ? combo.A : null;
+            if (other == null)
+                continue;
+            if (onBoard.Contains(other))
+                ready.Add($"连携就绪「{combo.Name}」· 桌上已有{NameOf(other)}");
+            else if (inHand.Contains(other) || onBoard.Contains(cardId))
+                almost.Add($"可连携「{combo.Name}」· 再放{NameOf(other)}");
+            else
+                almost.Add($"可连携「{combo.Name}」· 配{NameOf(other)}");
+        }
+        if (ready.Count > 0)
+            return string.Join("；", ready);
+        if (almost.Count > 0)
+            return almost[0];
+        return "";
     }
 
     private void PaintSlot(Button btn, TextureRect icon, CardInst inst, string emptyText)

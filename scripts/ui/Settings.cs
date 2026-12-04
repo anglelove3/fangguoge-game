@@ -164,6 +164,20 @@ public partial class Settings : Control
         };
         box.AddChild(reduceMotion);
 
+        var softFeedback = new CheckButton
+        {
+            Text = "软反馈 · 选择后用心跳/灯色暗示分量（不飘数字）",
+            ButtonPressed = gs.SoftFeedback,
+        };
+        softFeedback.AddThemeFontSizeOverride("font_size", 26);
+        softFeedback.AddThemeColorOverride("font_color", InkNormal);
+        softFeedback.Toggled += pressed =>
+        {
+            gs.SoftFeedback = pressed;
+            gs.Save();
+        };
+        box.AddChild(softFeedback);
+
         // ---- 开发者选项：章节直达（第三轮试玩请求）----
         // 只在这里放一个入口，真正的章表复用 ChapterJump（它和主菜单共用同一份章名/路径，
         // 避免又出现"两份表对不上"的老问题）。跳章只切场景，不带存档数值——
@@ -313,6 +327,7 @@ public partial class Settings : Control
             gs.Fullscreen = false;
             gs.AutoDefault = false;
             gs.ReduceMotion = false;
+            gs.SoftFeedback = true;
             gs.Save();
             gs.ApplyWindowMode();
             AudioManager.Instance?.RefreshVolumes();

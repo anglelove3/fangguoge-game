@@ -98,6 +98,8 @@ public partial class Ch21 : ChapterBase
 
     private void OpenLane()
     {
+        // 回声：贝壳入抽屉——选完就排期，结前打开手机会震一下
+        LiveEvents.Fire(this, "ch21", "echo_ch21_jie_shell");
         flavor.Visible = true;
         proceed.Visible = true;
         if (hintLabel != null)

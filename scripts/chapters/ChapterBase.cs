@@ -291,6 +291,25 @@ public partial class ChapterBase : Control
 
         // 调用子类的自定义初始化（虚方法，子类可以重写）
         OnChapterReady();
+
+        // 首局上手：进第一章时一次性轻提示（可关：看过就记 onboarding_tips）
+        if (ChapterIndex == 1)
+            CallDeferred(nameof(MaybeShowOnboardingTips));
+    }
+
+    private void MaybeShowOnboardingTips()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || gm.HasChoice("onboarding_tips"))
+            return;
+        gm.RecordChoice("onboarding_tips", 1);
+        // 错开半秒，别跟章标题抢
+        GetTree().CreateTimer(0.6).Timeout += () =>
+        {
+            DialogueManager.Instance?.ShowMetaToast(
+                "这一路可以这样走",
+                "手机随时能翻 · H 回想说过的话 · S 跳过已读 · 背包里有捡到的东西。慢慢来就好。");
+        };
     }
 
     /// <summary>

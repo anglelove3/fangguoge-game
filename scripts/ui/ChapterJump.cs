@@ -147,11 +147,12 @@ public static class ChapterJump
             bool unlocked = IsUnlocked(chapter, maxChapter);
             bool done = furthestIdx >= 0 && si < furthestIdx;
             int pick = chapter;
+            string progress = unlocked ? ChapterCollectHint(pick) : "";
             var btn = new Button
             {
                 Text = !unlocked ? $"{DisplayName(pick)} · 还没走到"
-                    : done ? $"✓ {DisplayName(pick)} · 已走完"
-                    : DisplayName(pick),
+                    : done ? $"✓ {DisplayName(pick)} · 已走完{progress}"
+                    : $"{DisplayName(pick)}{progress}",
                 Alignment = HorizontalAlignment.Left,
                 FocusMode = Control.FocusModeEnum.None,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,
@@ -174,5 +175,91 @@ public static class ChapterJump
             }
             list.AddChild(btn);
         }
+    }
+
+    /// <summary>
+    /// 选章列表上的收集小点：闲笔见过几处 / 隐藏物找到几件。
+    /// 只报完成度，不剧透还剩哪一处。
+    /// </summary>
+    private static string ChapterCollectHint(int chapter)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return "";
+
+        string prefix = chapter == 0 ? "prologue" : $"ch{chapter:00}";
+        // 闲笔可能拆成 ch10_dorm / ch10_lab 多份，按文件名前缀累加
+        int flavorSeen = 0, flavorTotal = 0;
+        using (var dir = DirAccess.Open("res://data/flavor"))
+        {
+            if (dir != null)
+            {
+                dir.ListDirBegin();
+                string name;
+                while ((name = dir.GetNext()) != "")
+                {
+                    if (dir.CurrentIsDir() || !name.EndsWith(".json"))
+                        continue;
+                    string stem = name[..^5]; // 去掉 .json
+                    if (stem == prefix || stem.StartsWith(prefix + "_"))
+                        CountFlavor(stem, ref flavorSeen, ref flavorTotal, gm);
+                }
+            }
+        }
+
+        int hiddenSeen = 0, hiddenTotal = 0;
+        var hidden = DataStore.LoadJson<HiddenFile>("res://data/hidden_items.json");
+        if (hidden?.Items != null)
+            foreach (var item in hidden.Items)
+                if (item.Chapter == chapter)
+                {
+                    hiddenTotal++;
+                    if (gm.HasHiddenItem(item.Id))
+                        hiddenSeen++;
+                }
+
+        var parts = new System.Collections.Generic.List<string>();
+        if (flavorTotal > 0)
+            parts.Add($"闲笔 {flavorSeen}/{flavorTotal}");
+        if (hiddenTotal > 0)
+            parts.Add($"隐藏 {hiddenSeen}/{hiddenTotal}");
+        return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
+    }
+
+    private static void CountFlavor(string key, ref int seen, ref int total, GameManager gm)
+    {
+        string path = $"res://data/flavor/{key}.json";
+        if (!FileAccess.FileExists(path))
+            return;
+        var file = DataStore.LoadJson<FlavorFile>(path);
+        if (file?.Spots == null)
+            return;
+        foreach (var spot in file.Spots)
+        {
+            total++;
+            if (gm.HasSeenPage($"flavor_{key}_{spot.Id}"))
+                seen++;
+        }
+    }
+
+    private class FlavorFile
+    {
+        public System.Collections.Generic.List<FlavorSpot> Spots { get; set; } = new();
+    }
+
+    private class FlavorSpot
+    {
+        public string Id { get; set; } = "";
+    }
+
+    private class HiddenFile
+    {
+        public System.Collections.Generic.List<HiddenItem> Items { get; set; } = new();
+    }
+
+    private class HiddenItem
+    {
+        public string Id { get; set; } = "";
+        public int Chapter { get; set; }
     }
 }

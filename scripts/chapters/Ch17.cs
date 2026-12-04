@@ -21,6 +21,9 @@ public partial class Ch17 : ChapterBase
     {
         GD.Print("第十七章：后来 —— 谁也不用放下自己的事。");
 
+        // 回声：备忘录「今天天气晴」发出去之后，她存了截图
+        LiveEvents.Fire(this, "ch17", "echo_ch16_jie_final");
+
         home = GetNode<TextureRect>("Home");
         var hotspots = GetNode<Control>("Hotspots");
         flavor = MakeFlavorLayer(hotspots, "ch17_home");

@@ -71,6 +71,9 @@ public partial class Ch16 : ChapterBase
     {
         GD.Print("第十六章：今天天气晴 —— 台风会过。话要说出去，才算数。");
 
+        // 回声：第十五章靠肩那晚，她后来道谢外套
+        LiveEvents.Fire(this, "ch16", "echo_ch15_jie_shoulder");
+
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch16.json") ?? new ChapterConfig();
 
         art = GetNode<TyphoonLabArt>("Lab");

@@ -66,7 +66,7 @@ public partial class MainMenu : Control
         {
             var gm = GameManager.Instance;
             int endingsSeen = 0;
-            for (int i = 0; i < 4; i++)
+            for (int i = 1; i <= 4; i++)
                 if (gm.HasChoice($"ending_seen_{i}"))
                     endingsSeen++;
             if (endingsSeen > 0)
@@ -116,157 +116,29 @@ public partial class MainMenu : Control
             if (hour >= 23 || hour < 5)
                 GameManager.Instance?.RecordChoice("opened_late_night", 1);
         }
-        if (GameManager.Instance.HasChoice("ch18_cold"))
+        // 主菜单收纳：外面只留「开始 / 继续 / 玩法 / 回忆 / 档案 / 设置 / 退出」
+        // 冷场·台球·时光机进玩法；回廊·留声机·这一路进回忆；存档槽进档案
         {
-            int coldBest = GameManager.Instance.GetChoice("cold_free_best");
-            int coldBestEasy = GameManager.Instance.GetChoice("cold_free_best_easy");
-            string GradeLetter(int g) => g == 0 ? "S" : g == 1 ? "A" : "B";
-            string coldText = coldBest >= 0
-                ? $"冷场保卫战 · 自由挑战（最佳 {GradeLetter(coldBest)}）"
-                : coldBestEasy >= 0
-                    ? $"冷场保卫战 · 自由挑战（轻松最佳 {GradeLetter(coldBestEasy)}）"
-                    : "冷场保卫战 · 自由挑战（还没上过桌）";
-            var coldBtn = new Button
-            {
-                Text = coldText,
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            coldBtn.AddThemeFontSizeOverride("font_size", 26);
             var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(coldBtn);
-            int anchor = continueButton != null ? continueButton.GetIndex() : 0;
-            vbox.MoveChild(coldBtn, anchor + 1);
-            coldBtn.Pressed += OnColdFreePressed;
-            WireButtonJuice(coldBtn);
-
-            // 今日饭局：日期种子的固定局，全服同一天同一副牌序，过天就换
-            var today = Time.GetDateDictFromSystem();
-            int ty = today["year"].AsInt32(), tm = today["month"].AsInt32(), td = today["day"].AsInt32();
-            bool dailyDone = GameManager.Instance.HasChoice($"daily_done_{ty:D4}{tm:D2}{td:D2}");
-            var dailyBtn = new Button
+            void AddDrawer(string label, System.Action open)
             {
-                Text = dailyDone
-                    ? $"今日饭局 · {tm}月{td}日（今天守住了 ✓）"
-                    : $"今日饭局 · {tm}月{td}日（还没打）",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            dailyBtn.AddThemeFontSizeOverride("font_size", 26);
-            vbox.AddChild(dailyBtn);
-            vbox.MoveChild(dailyBtn, coldBtn.GetIndex() + 1);
-            dailyBtn.Pressed += OnDailyPressed;
-            WireButtonJuice(dailyBtn);
-        }
+                var btn = new Button
+                {
+                    Text = label,
+                    FocusMode = FocusModeEnum.None,
+                    MouseDefaultCursorShape = CursorShape.PointingHand,
+                    CustomMinimumSize = new Vector2(0, 54),
+                };
+                btn.AddThemeFontSizeOverride("font_size", 26);
+                vbox.AddChild(btn);
+                vbox.MoveChild(btn, settingsButton.GetIndex());
+                btn.Pressed += () => open();
+                WireButtonJuice(btn);
+            }
 
-        // 回廊入口：走过的章节原画在这里回看（没存档也能进，只是全暗着）
-        {
-            var galleryBtn = new Button
-            {
-                Text = "回廊 · 走过的地方",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            galleryBtn.AddThemeFontSizeOverride("font_size", 26);
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(galleryBtn);
-            vbox.MoveChild(galleryBtn, settingsButton.GetIndex());
-            galleryBtn.Pressed += () => GalleryPanel.Show(this);
-            WireButtonJuice(galleryBtn);
-        }
-
-        // 存档槽入口：3 个手动槽（读/存），放在设置按钮上面
-        {
-            var slotsBtn = new Button
-            {
-                Text = "存档槽",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            slotsBtn.AddThemeFontSizeOverride("font_size", 26);
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(slotsBtn);
-            vbox.MoveChild(slotsBtn, settingsButton.GetIndex());
-            slotsBtn.Pressed += () => SaveSlots.ShowPanel(this);
-            WireButtonJuice(slotsBtn);
-        }
-
-        // 留声机入口：一路上的 BGM 逐个试听，放在设置按钮上面
-        {
-            var jukeBtn = new Button
-            {
-                Text = "留声机 · 这一路的旋律",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            jukeBtn.AddThemeFontSizeOverride("font_size", 26);
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(jukeBtn);
-            vbox.MoveChild(jukeBtn, settingsButton.GetIndex());
-            jukeBtn.Pressed += () => Jukebox.Show(this);
-            WireButtonJuice(jukeBtn);
-        }
-
-        // 「这一路」总览：成就/成长/结局/收集一页看全（成就墙从此不用等通关）
-        {
-            var journeyBtn = new Button
-            {
-                Text = "这一路 · 走过的都算数",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            journeyBtn.AddThemeFontSizeOverride("font_size", 26);
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(journeyBtn);
-            vbox.MoveChild(journeyBtn, settingsButton.GetIndex());
-            journeyBtn.Pressed += () => JourneyPanel.Show(this);
-            WireButtonJuice(journeyBtn);
-        }
-
-        // 时光机：章节里玩过的小游戏（打水漂/拔河/擦窗雾）在这里重玩，成绩单独记账
-        {
-            var tmBtn = new Button
-            {
-                Text = "时光机 · 再玩一会儿",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            tmBtn.AddThemeFontSizeOverride("font_size", 26);
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(tmBtn);
-            vbox.MoveChild(tmBtn, settingsButton.GetIndex());
-            tmBtn.Pressed += () => TimeMachine.Show(this);
-            WireButtonJuice(tmBtn);
-        }
-
-        // 台球自由局：第九章在罗曼蒂克上过桌之后，菜单里随时能再打一局
-        // （自由局只记胜场，不写第九章的剧情账、不发勇气——就是手痒了打一杆）
-        if (GameManager.Instance.HasChoice("ch09_billiard"))
-        {
-            int cueWins = Math.Max(0, GameManager.Instance.GetChoice("billiard_free_wins"));
-            int seriesWins = Math.Max(0, GameManager.Instance.GetChoice("billiard_series_wins"));
-            var cueBtn = new Button
-            {
-                Text = seriesWins > 0
-                    ? $"台球 · 三局两胜（系列赛已赢 {seriesWins} 场）"
-                    : cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                CustomMinimumSize = new Vector2(0, 54),
-            };
-            cueBtn.AddThemeFontSizeOverride("font_size", 26);
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            vbox.AddChild(cueBtn);
-            vbox.MoveChild(cueBtn, settingsButton.GetIndex());
-            cueBtn.Pressed += OnCuePressed;
-            WireButtonJuice(cueBtn);
+            AddDrawer("玩法 · 再坐一会儿", OpenPlayDrawer);
+            AddDrawer("回忆 · 走过的地方", OpenMemoryDrawer);
+            AddDrawer("档案 · 存档与进度", OpenArchiveDrawer);
         }
 
         // 绑定按钮事件
@@ -447,6 +319,94 @@ public partial class MainMenu : Control
     /// 原来一点"开始游戏"就当场 ResetGame()，上一局进度连个招呼都不打就没了。
     /// 现在：有存档 → 先弹二次确认，同意后把旧档备份成 savegame_prev.json 再清零。
     /// </summary>
+    private void OpenPlayDrawer()
+    {
+        var gm = GameManager.Instance;
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>();
+
+        if (gm.HasChoice("ch18_cold"))
+        {
+            int coldBest = gm.GetChoice("cold_free_best");
+            int coldBestEasy = gm.GetChoice("cold_free_best_easy");
+            string GradeLetter(int g) => g == 0 ? "S" : g == 1 ? "A" : "B";
+            string coldText = coldBest >= 0
+                ? $"冷场保卫战 · 自由挑战（最佳 {GradeLetter(coldBest)}）"
+                : coldBestEasy >= 0
+                    ? $"冷场保卫战 · 自由挑战（轻松最佳 {GradeLetter(coldBestEasy)}）"
+                    : "冷场保卫战 · 自由挑战（还没上过桌）";
+            entries.Add(new MenuDrawer.Entry { Text = coldText, Action = OnColdFreePressed });
+
+            var today = Time.GetDateDictFromSystem();
+            int ty = today["year"].AsInt32(), tm = today["month"].AsInt32(), td = today["day"].AsInt32();
+            bool dailyDone = gm.HasChoice($"daily_done_{ty:D4}{tm:D2}{td:D2}");
+            entries.Add(new MenuDrawer.Entry
+            {
+                Text = dailyDone
+                    ? $"今日饭局 · {tm}月{td}日（今天守住了 ✓）"
+                    : $"今日饭局 · {tm}月{td}日（还没打）",
+                Action = OnDailyPressed,
+            });
+
+            int lastGrade = gm.GetChoice("cold_last_grade");
+            int lastWaves = gm.GetChoice("cold_last_waves");
+            if (lastGrade >= 0 && lastWaves > 0)
+            {
+                string g = lastGrade == 0 ? "S" : lastGrade == 1 ? "A" : "B";
+                entries.Add(new MenuDrawer.Entry
+                {
+                    Text = $"上一局战报 · {g} · 守到第 {lastWaves} 波（点开再看）",
+                    Action = () => DialogueManager.Instance?.ShowMetaToast("上一局战报",
+                        $"评级 {g}，守到第 {lastWaves} 波。想再打，点上面的自由挑战或今日饭局。"),
+                });
+            }
+        }
+        else
+        {
+            entries.Add(new MenuDrawer.Entry { Text = "冷场保卫战 · 走到约会章才会解锁", Enabled = false });
+        }
+
+        if (gm.HasChoice("ch09_billiard"))
+        {
+            int cueWins = Math.Max(0, gm.GetChoice("billiard_free_wins"));
+            int seriesWins = Math.Max(0, gm.GetChoice("billiard_series_wins"));
+            entries.Add(new MenuDrawer.Entry
+            {
+                Text = seriesWins > 0
+                    ? $"台球 · 三局两胜（系列赛已赢 {seriesWins} 场）"
+                    : cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
+                Action = OnCuePressed,
+            });
+        }
+        else
+        {
+            entries.Add(new MenuDrawer.Entry { Text = "台球 · 走到第九章才会解锁", Enabled = false });
+        }
+
+        entries.Add(new MenuDrawer.Entry { Text = "时光机 · 再玩一会儿", Action = () => TimeMachine.Show(this) });
+
+        MenuDrawer.Show(this, "玩法", "冷场、台球、小游戏——手痒了就进来坐一会儿。", entries);
+    }
+
+    private void OpenMemoryDrawer()
+    {
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+        {
+            new() { Text = "这一路 · 走过的都算数", Action = () => JourneyPanel.Show(this) },
+            new() { Text = "回廊 · 走过的地方", Action = () => GalleryPanel.Show(this) },
+            new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },
+        };
+        MenuDrawer.Show(this, "回忆", "成就、画、歌——这一路留下的，都在这儿。", entries);
+    }
+
+    private void OpenArchiveDrawer()
+    {
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+        {
+            new() { Text = "存档槽 · 手动读档 / 存档", Action = () => SaveSlots.ShowPanel(this) },
+        };
+        MenuDrawer.Show(this, "档案", "进度放在自己手里。", entries);
+    }
+
     private void OnStartGamePressed()
     {
         if (GameManager.Instance.HasSaveFile())

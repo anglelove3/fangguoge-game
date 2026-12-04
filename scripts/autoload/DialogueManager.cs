@@ -494,6 +494,7 @@ public partial class DialogueManager : CanvasLayer
 
 				// 数值飘字（调试面板开着才有；玩家侧默认不飘）
 				statToast?.ShowDeltas(option.Affection, option.Courage);
+				SoftFeedbackFx.Play(this, option.Affection, option.Courage);
 
 				// 记录选择（结局判定 + 选择回顾会用到）
 				GameManager.Instance.RecordChoice($"{chapterId}_{choiceGroupId}", index);
@@ -526,8 +527,9 @@ public partial class DialogueManager : CanvasLayer
 			if (option.Affection != 0) GameManager.Instance.AddAffection(option.Affection);
 			if (option.Courage != 0) GameManager.Instance.AddCourage(option.Courage);
 
-			// 数值飘字：让玩家立刻看到"这个选择有分量"
+			// 数值飘字：调试态才有；玩家侧用软反馈（心跳灯色）代替刷分感
 			statToast?.ShowDeltas(option.Affection, option.Courage);
+			SoftFeedbackFx.Play(this, option.Affection, option.Courage);
 
 			// 记录选择（结局判定会用到）
 			GameManager.Instance.RecordChoice($"{chapterId}_{choiceGroupId}", index);

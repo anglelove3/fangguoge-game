@@ -204,6 +204,8 @@ public partial class Ch08 : ChapterBase
 
         // "手机活起来"：酒过三巡之前，妈发来一句"天凉了"
         LiveEvents.Fire(this, ChapterId, "ch08_ma_cold");
+        // 回声：第七章聚会回得干脆，她后来提了一句
+        LiveEvents.Fire(this, ChapterId, "echo_ch08_jie_comfort");
     }
 
     private void UpdateHint()

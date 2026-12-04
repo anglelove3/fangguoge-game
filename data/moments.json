@@ -1001,6 +1001,44 @@
         "嗯。"
       ],
       "reply_chance": 0.0
+    },
+    {
+      "id": "echo_m_seat",
+      "author": "宝宝",
+      "authorId": "baobao",
+      "avatar": "res://assets/art/chat/her_avatar_v1.png",
+      "time": "昨天",
+      "afterChapter": 9,
+      "requiresChoice": "ch09_seat",
+      "requiresValue": -1,
+      "text": "包厢里两张空椅子。坐哪儿，有时候比说什么更难选。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_m_busy",
+      "author": "宝宝",
+      "authorId": "baobao",
+      "avatar": "res://assets/art/chat/her_avatar_v1.png",
+      "time": "傍晚",
+      "afterChapter": 11,
+      "requiresChoice": "ch11_busy",
+      "requiresValue": -1,
+      "text": "忙完才回消息的人，我也当过。不怪。只是希望你也吃过饭。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
     }
   ],
   "publishGroups": [

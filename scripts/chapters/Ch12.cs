@@ -97,6 +97,9 @@ public partial class Ch12 : ChapterBase
     {
         GD.Print("第十二章：向南 —— 389 公里");
 
+        // 回声：「出门全靠走」你回得认真——她笑了好久（选择门控）
+        LiveEvents.Fire(this, ChapterId, "echo_ch12_jie_why");
+
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch12.json") ?? new ChapterConfig();
 
         AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -16f, 1.5f);

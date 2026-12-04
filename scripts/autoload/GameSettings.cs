@@ -39,6 +39,9 @@ public partial class GameSettings : Node
     /// <summary>减弱动效：关掉震屏、弹跳这类动静大的动画（晕动效的玩家用）</summary>
     public bool ReduceMotion { get; set; } = false;
 
+    /// <summary>软反馈：重要选择后用心跳灯色暗示「有分量」，不飘好感数字（默开；可关）</summary>
+    public bool SoftFeedback { get; set; } = true;
+
     /// <summary>全游戏唯一的版本号来源（project.godot 的 config/version；反馈文案/诊断包都从这里读，别再各写一份）</summary>
     public static string Version => ProjectSettings.GetSetting("application/config/version", "dev").AsString();
 
@@ -93,6 +96,7 @@ public partial class GameSettings : Node
         AmbienceVolume = (float)cfg.GetValue(Section, "ambience", AmbienceVolume);
         DialogAlpha = Mathf.Clamp((float)cfg.GetValue(Section, "dialog_alpha", DialogAlpha), 0.55f, 1f);
         ReduceMotion = (bool)cfg.GetValue(Section, "reduce_motion", ReduceMotion);
+        SoftFeedback = (bool)cfg.GetValue(Section, "soft_feedback", SoftFeedback);
         TextSpeed = (float)cfg.GetValue(Section, "text_speed", TextSpeed);
         TextScale = Mathf.Clamp((float)cfg.GetValue(Section, "text_scale", TextScale), 0.85f, 1.35f);
         AutoSpeed = (float)cfg.GetValue(Section, "auto_speed", AutoSpeed);
@@ -109,6 +113,7 @@ public partial class GameSettings : Node
         cfg.SetValue(Section, "ambience", AmbienceVolume);
         cfg.SetValue(Section, "dialog_alpha", DialogAlpha);
         cfg.SetValue(Section, "reduce_motion", ReduceMotion);
+        cfg.SetValue(Section, "soft_feedback", SoftFeedback);
         cfg.SetValue(Section, "text_speed", TextSpeed);
         cfg.SetValue(Section, "text_scale", TextScale);
         cfg.SetValue(Section, "auto_speed", AutoSpeed);
