@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 /// <summary>
@@ -49,8 +49,8 @@ public static class Achievements
             When = gm => gm.GrowthStage >= 4 },
         new() { Id = "cold_s", Name = "守住饭桌的人", Desc = "冷场保卫战打出了 S。",
             When = gm => gm.HasChoice("ch18_cold_s") || gm.GetChoice("cold_free_best") == 0 },
-        new() { Id = "cold_cards", Name = "卡册成册", Desc = "冷场卡册收齐了大半。",
-            When = gm => CountPrefix(gm, "ch18_card_") >= 8 },
+        new() { Id = "cold_cards", Name = "卡册成册", Desc = "冷场卡册收齐了三分之二。",
+            When = gm => CountPrefix(gm, "ch18_card_") >= 10 },
         new() { Id = "hidden_3", Name = "眼尖", Desc = "找到了三件藏起来的东西。",
             When = gm => gm.HiddenItemsFound >= 3 },
         new() { Id = "hidden_all", Name = "全都找到了", Desc = "隐藏物品一件不落。",
@@ -63,6 +63,18 @@ public static class Achievements
             When = gm => CountPrefix(gm, "ending_seen_") >= 4 },
         new() { Id = "replay_1", Name = "重写一句", Desc = "回到某一处抉择，选了另一条路。",
             When = gm => gm.HasChoice("replay_done") },
+        new() { Id = "jukebox_all", Name = "都听一遍", Desc = "留声机里的九首，都点过一遍。",
+            When = gm => CountPrefix(gm, "jukebox_heard_") >= 9 },
+        new() { Id = "night_owl", Name = "夜里来的", Desc = "在深夜里打开过这个游戏。",
+            When = gm => gm.HasChoice("opened_late_night") },
+        new() { Id = "billiard_pro", Name = "常胜的杆法", Desc = "自由局赢下三局。",
+            When = gm => gm.GetChoice("billiard_free_wins") >= 3 },
+        new() { Id = "endless_8", Name = "饭局常客", Desc = "无尽饭局熬到第八波。",
+            When = gm => gm.GetChoice("cold_endless_best_wave") >= 8 },
+        new() { Id = "daily_first", Name = "今日有局", Desc = "赴过一场今日饭局。",
+            When = gm => CountPrefix(gm, "daily_done_") >= 1 },
+        new() { Id = "share_3", Name = "发给一个人看", Desc = "保存过三张分享卡。",
+            When = gm => gm.GetChoice("share_saved") >= 3 },
     };
 
     public static Def ById(string id) => All.Find(d => d.Id == id);

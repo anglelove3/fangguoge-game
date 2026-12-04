@@ -100,6 +100,12 @@
         "text": "（说吧。想了十个小时的那句话。）"
       }
     ],
+    "firstword_silence": [
+      { "speaker": "", "text": "两步路，两个人先笑起来。谁都没先说话。" },
+      { "speaker": "", "text": "她呼着白气看你，你也看她。389 公里，好像就是为了这一下。" },
+      { "speaker": "江晚萤", "text": "……笑什么笑。神经病。", "portrait": "jie_winter_smile" },
+      { "speaker": "我", "text": "（不用说。都已经到这儿了。）" }
+    ],
     "firstword_0": [
       {
         "speaker": "我",

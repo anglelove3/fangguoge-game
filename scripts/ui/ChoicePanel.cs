@@ -24,6 +24,11 @@ public partial class ChoicePanel : Control
     private readonly List<Button> buttons = new();
     private Action<int> callback;
 
+    // 限时选择的倒计时细条：金色一点点流走，流完还没选，就是"沉默"那条路
+    private Control timedBar;
+    private ColorRect timedFill;
+    private Tween timedTween;
+
     // 选项文字字体（楷体 + 字间距）。整个面板共享一份，不用反复创建。
     private static Font choiceFont;
 
@@ -39,11 +44,18 @@ public partial class ChoicePanel : Control
     }
 
     /// <summary>
-    /// 显示一组选项
+    /// 显示一组选项。timeoutSec &gt; 0 时顶部多一条倒计时：它流完，对话管理器会自己走"沉默"。
     /// </summary>
-    public void ShowChoices(List<ChoiceOptionData> options, Action<int> onSelected)
+    public void ShowChoices(List<ChoiceOptionData> options, Action<int> onSelected, float timeoutSec = 0f)
     {
         callback = onSelected;
+
+        // 上一组的倒计时先清掉
+        timedTween?.Kill();
+        timedTween = null;
+        if (timedBar != null && GodotObject.IsInstanceValid(timedBar))
+            timedBar.QueueFree();
+        timedBar = null;
 
         // 清掉上一组按钮
         foreach (var b in buttons)
@@ -93,6 +105,35 @@ public partial class ChoicePanel : Control
             tween.TweenProperty(btn, "modulate:a", 1.0f, 0.15f);
         }
 
+        if (timeoutSec > 0f)
+        {
+            var hint = new Label
+            {
+                Text = "（不选，也是一种回答）",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            hint.AddThemeFontSizeOverride("font_size", 19);
+            hint.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.85f));
+            optionsBox.AddChild(hint);
+            optionsBox.MoveChild(hint, 0);
+
+            timedBar = new Control { CustomMinimumSize = new Vector2(780, 10), MouseFilter = MouseFilterEnum.Ignore };
+            var barBg = new ColorRect { Color = new Color(0.30f, 0.22f, 0.14f, 0.45f), MouseFilter = MouseFilterEnum.Ignore };
+            barBg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            timedBar.AddChild(barBg);
+            timedFill = new ColorRect { Color = new Color(0.85f, 0.62f, 0.25f, 0.9f), MouseFilter = MouseFilterEnum.Ignore };
+            timedFill.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            timedBar.AddChild(timedFill);
+            optionsBox.AddChild(timedBar);
+            optionsBox.MoveChild(timedBar, 1);
+
+            timedFill.PivotOffset = Vector2.Zero; // 从左往右流走
+            timedTween = CreateTween();
+            timedTween.TweenProperty(timedFill, "scale:x", 0f, timeoutSec)
+                .SetTrans(Tween.TransitionType.Linear);
+        }
+
         Show();
     }
 
@@ -117,6 +158,8 @@ public partial class ChoicePanel : Control
         // 确定音：比普通点击更"扎实"，给玩家"这一下算数"的感觉
         AudioManager.Instance?.PlaySfx(AudioManager.SfxConfirm, -8f);
 
+        timedTween?.Kill();
+        timedTween = null;
         Hide();
 
         var cb = callback;

@@ -136,7 +136,22 @@ public partial class Ch05 : ChapterBase
         HotspotGlow.Sparkle(phoneBtn);
         hintLabel.Visible = false;
 
-        DialogueManager.Instance.ShowChoice(ChapterId, "goodnight", OnGoodnightChosen);
+        // 限时 15 秒：什么都不点，光标闪到熄屏——沉默也是这一章的第四个选项
+        DialogueManager.Instance.ShowChoice(ChapterId, "goodnight", OnGoodnightChosen, 15f, OnGoodnightTimeout);
+    }
+
+    private void OnGoodnightTimeout()
+    {
+        var dm = DialogueManager.Instance;
+        // 沉默记账（99 = 没发出去的那一种），回顾册不收它，但存档认得
+        GameManager.Instance.RecordChoice($"{ChapterId}_goodnight", 99);
+        dm.PlaySequence(ChapterId, "choice_silence", () =>
+        {
+            dm.PlaySequence(ChapterId, "mom_msg", () =>
+            {
+                dm.PlaySequence(ChapterId, "qq_hint", OpenQqDiscovery);
+            });
+        });
     }
 
     private void OnGoodnightChosen(int index)

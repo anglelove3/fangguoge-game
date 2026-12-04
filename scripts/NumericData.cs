@@ -52,6 +52,8 @@ public static class NumericData
         public float HeavyMul { get; set; } = 1.3f;
         public float BossMul { get; set; } = 1.8f;
         public float MiniAtkMul { get; set; } = 0.5f;
+        public float RusherMul { get; set; } = 0.85f;   // 催场客：血薄
+        public float RusherAtkMul { get; set; } = 1.35f; // 手快，专打后排
         public int BossGuardAdd { get; set; } = 1;
     }
 

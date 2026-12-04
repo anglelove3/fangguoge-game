@@ -522,7 +522,7 @@ public partial class DialogueManager : CanvasLayer
 
 			state = State.Idle;
 			onSelected?.Invoke(index);
-		});
+		}, timeoutSec);
 	}
 
 	/// <summary>

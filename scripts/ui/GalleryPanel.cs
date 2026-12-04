@@ -15,6 +15,12 @@ public partial class GalleryPanel : Control
         public string Bg { get; set; } = "";
         public string Thumb { get; set; } = ""; // 卡片用小图；点开大图才加载 Bg 原图
         public string Caption { get; set; } = "";
+        /// <summary>隐藏格的名字（填了就不用章名，如「罗曼蒂克的绿台面」）</summary>
+        public string Name { get; set; } = "";
+        /// <summary>隐藏格的解锁账：GameManager 里有这个选择记录才点亮（空 = 按章节进度）</summary>
+        public string UnlockChoice { get; set; } = "";
+        /// <summary>隐藏格没点亮时给的一句念想</summary>
+        public string LockedText { get; set; } = "";
     }
 
     public class GalleryFile
@@ -88,8 +94,17 @@ public partial class GalleryPanel : Control
         var file = DataStore.LoadJson<GalleryFile>("res://data/text/gallery.json") ?? new GalleryFile();
         int reached = GameManager.Instance?.FurthestChapter ?? 0;
         foreach (var entry in file.Entries)
-            grid.AddChild(BuildCard(entry, ChapterJump.IsUnlocked(entry.Chapter, reached)));
+        {
+            // 隐藏格不看章节进度，看它自己的账（比如台球系列赛赢过没有）
+            bool unlocked = !string.IsNullOrEmpty(entry.UnlockChoice)
+                ? GameManager.Instance?.HasChoice(entry.UnlockChoice) == true
+                : ChapterJump.IsUnlocked(entry.Chapter, reached);
+            grid.AddChild(BuildCard(entry, unlocked));
+        }
     }
+
+    private static string EntryName(GalleryEntry entry) =>
+        !string.IsNullOrEmpty(entry.Name) ? entry.Name : ChapterJump.DisplayName(entry.Chapter);
 
     private Control BuildCard(GalleryEntry entry, bool unlocked)
     {
@@ -119,7 +134,7 @@ public partial class GalleryPanel : Control
 
         var name = new Label
         {
-            Text = ChapterJump.DisplayName(entry.Chapter),
+            Text = EntryName(entry),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         name.AddThemeFontSizeOverride("font_size", 24);
@@ -128,7 +143,9 @@ public partial class GalleryPanel : Control
 
         var caption = new Label
         {
-            Text = unlocked ? entry.Caption : DataStore.Text("gallery.locked"),
+            Text = unlocked ? entry.Caption
+                : !string.IsNullOrEmpty(entry.LockedText) ? entry.LockedText
+                : DataStore.Text("gallery.locked"),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseFilter = MouseFilterEnum.Ignore,
         };
@@ -179,7 +196,7 @@ public partial class GalleryPanel : Control
 
         var caption = new Label
         {
-            Text = $"{ChapterJump.DisplayName(entry.Chapter)} —— {entry.Caption}",
+            Text = $"{EntryName(entry)} —— {entry.Caption}",
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };

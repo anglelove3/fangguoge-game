@@ -111,13 +111,21 @@ public partial class MainMenu : Control
             greetLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
             greetLabel.OffsetLeft = 36; greetLabel.OffsetTop = 26; greetLabel.OffsetRight = 760; greetLabel.OffsetBottom = 58;
             AddChild(greetLabel);
+
+            // 深夜打开游戏这件事，成就墙记得（「夜里听歌的人」那一枚）
+            if (hour >= 23 || hour < 5)
+                GameManager.Instance?.RecordChoice("opened_late_night", 1);
         }
         if (GameManager.Instance.HasChoice("ch18_cold"))
         {
             int coldBest = GameManager.Instance.GetChoice("cold_free_best");
-            string coldText = coldBest < 0
-                ? "冷场保卫战 · 自由挑战（还没上过桌）"
-                : $"冷场保卫战 · 自由挑战（最佳 {(coldBest == 0 ? "S" : coldBest == 1 ? "A" : "B")}）";
+            int coldBestEasy = GameManager.Instance.GetChoice("cold_free_best_easy");
+            string GradeLetter(int g) => g == 0 ? "S" : g == 1 ? "A" : "B";
+            string coldText = coldBest >= 0
+                ? $"冷场保卫战 · 自由挑战（最佳 {GradeLetter(coldBest)}）"
+                : coldBestEasy >= 0
+                    ? $"冷场保卫战 · 自由挑战（轻松最佳 {GradeLetter(coldBestEasy)}）"
+                    : "冷场保卫战 · 自由挑战（还没上过桌）";
             var coldBtn = new Button
             {
                 Text = coldText,
@@ -132,6 +140,25 @@ public partial class MainMenu : Control
             vbox.MoveChild(coldBtn, anchor + 1);
             coldBtn.Pressed += OnColdFreePressed;
             WireButtonJuice(coldBtn);
+
+            // 今日饭局：日期种子的固定局，全服同一天同一副牌序，过天就换
+            var today = Time.GetDateDictFromSystem();
+            int ty = today["year"].AsInt32(), tm = today["month"].AsInt32(), td = today["day"].AsInt32();
+            bool dailyDone = GameManager.Instance.HasChoice($"daily_done_{ty:D4}{tm:D2}{td:D2}");
+            var dailyBtn = new Button
+            {
+                Text = dailyDone
+                    ? $"今日饭局 · {tm}月{td}日（今天守住了 ✓）"
+                    : $"今日饭局 · {tm}月{td}日（还没打）",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 54),
+            };
+            dailyBtn.AddThemeFontSizeOverride("font_size", 26);
+            vbox.AddChild(dailyBtn);
+            vbox.MoveChild(dailyBtn, coldBtn.GetIndex() + 1);
+            dailyBtn.Pressed += OnDailyPressed;
+            WireButtonJuice(dailyBtn);
         }
 
         // 回廊入口：走过的章节原画在这里回看（没存档也能进，只是全暗着）
@@ -190,9 +217,12 @@ public partial class MainMenu : Control
         if (GameManager.Instance.HasChoice("ch09_billiard"))
         {
             int cueWins = Math.Max(0, GameManager.Instance.GetChoice("billiard_free_wins"));
+            int seriesWins = Math.Max(0, GameManager.Instance.GetChoice("billiard_series_wins"));
             var cueBtn = new Button
             {
-                Text = cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
+                Text = seriesWins > 0
+                    ? $"台球 · 三局两胜（系列赛已赢 {seriesWins} 场）"
+                    : cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
                 FocusMode = FocusModeEnum.None,
                 MouseDefaultCursorShape = CursorShape.PointingHand,
                 CustomMinimumSize = new Vector2(0, 54),
@@ -201,13 +231,7 @@ public partial class MainMenu : Control
             var vbox = GetNode<VBoxContainer>("VBoxContainer");
             vbox.AddChild(cueBtn);
             vbox.MoveChild(cueBtn, settingsButton.GetIndex());
-            cueBtn.Pressed += () =>
-            {
-                var game = new BilliardGame { FreePlay = true, Name = "BilliardFree" };
-                AddChild(game);
-                game.Closed += () => game.QueueFree();
-                game.Open();
-            };
+            cueBtn.Pressed += OnCuePressed;
             WireButtonJuice(cueBtn);
         }
 
@@ -434,6 +458,117 @@ public partial class MainMenu : Control
         ChapterJump.ShowPanel(this, maxChapter);
     }
 
+    /// <summary>台球系列赛（三局两胜）：局间报比分，拿下系列赛点亮回廊隐藏格</summary>
+    private int seriesMe, seriesHer;
+    private bool seriesRunning;
+
+    private void OnCuePressed()
+    {
+        if (seriesRunning)
+            return;
+        seriesRunning = true;
+        seriesMe = 0;
+        seriesHer = 0;
+        DialogueManager.Instance?.ShowMetaToast("系列赛 · 三局两胜", "先拿两局的人赢。认输算输一局。");
+        LaunchSeriesGame();
+    }
+
+    private void LaunchSeriesGame()
+    {
+        if (!IsInsideTree())
+        {
+            seriesRunning = false;
+            return;
+        }
+        var game = new BilliardGame { FreePlay = true, Name = "BilliardSeries" };
+        AddChild(game);
+        game.Closed += async () =>
+        {
+            int r = game.LastResult;
+            game.QueueFree();
+            if (r < 0)
+            {
+                seriesRunning = false;
+                return;
+            }
+            if (r == 0) seriesMe++;
+            else if (r == 1) seriesHer++;
+            var gm = GameManager.Instance;
+            string score = $"{seriesMe} : {seriesHer}";
+            if (seriesMe >= 2 || seriesHer >= 2)
+            {
+                seriesRunning = false;
+                if (seriesMe >= 2)
+                {
+                    gm.RecordChoice("billiard_series_wins",
+                        Math.Max(0, gm.GetChoice("billiard_series_wins")) + 1);
+                    DialogueManager.Instance?.ShowMetaToast("系列赛拿下",
+                        $"总比分 {score}。回廊里亮了一格新的画。");
+                }
+                else
+                {
+                    DialogueManager.Instance?.ShowMetaToast("系列赛",
+                        $"总比分 {score}。她收了杆，下次再约。");
+                }
+                return;
+            }
+            DialogueManager.Instance?.ShowMetaToast("系列赛",
+                r == 2 ? $"平局不算分。{score}，再来一局。"
+                       : $"{(r == 0 ? "这一局你拿下了" : "这一局她拿下了")}。{score}，继续。");
+            await ToSignal(GetTree().CreateTimer(1.6f), SceneTreeTimer.SignalName.Timeout);
+            if (IsInstanceValid(this) && seriesRunning)
+                LaunchSeriesGame();
+        };
+        game.Open();
+    }
+
+    private static ulong TodaySeed()
+    {
+        var t = Time.GetDateDictFromSystem();
+        return (ulong)(t["year"].AsInt32() * 10000 + t["month"].AsInt32() * 100 + t["day"].AsInt32());
+    }
+
+    private static string TodayKey()
+    {
+        var t = Time.GetDateDictFromSystem();
+        return $"{t["year"].AsInt32():D4}{t["month"].AsInt32():D2}{t["day"].AsInt32():D2}";
+    }
+
+    private void OnDailyPressed()
+    {
+        var cold = new ColdTable { DailyMode = true, DailySeed = TodaySeed() };
+        cold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(cold);
+        cold.Finished += result =>
+        {
+            if (GodotObject.IsInstanceValid(cold))
+                cold.QueueFree();
+            OnDailyFinished(result);
+        };
+    }
+
+    private void OnDailyFinished(ColdTable.Result result)
+    {
+        var gm = GameManager.Instance;
+        foreach (var cardId in result.CardsUsed)
+            gm.RecordChoice($"ch18_card_{cardId}", 1);
+
+        string gradeName = result.Grade switch { 0 => "S", 1 => "A", _ => "B" };
+        if (result.Waves >= 5)
+        {
+            // 今日饭局守住才记账：同一天再打，只留更好的评级
+            string key = $"daily_done_{TodayKey()}";
+            int prev = gm.GetChoice(key);
+            if (prev < 0 || result.Grade < prev)
+                gm.RecordChoice(key, result.Grade);
+            DialogueManager.Instance?.ShowMetaToast("今日饭局", $"守住了 · 评级 {gradeName}。明天换一桌。");
+        }
+        else
+        {
+            DialogueManager.Instance?.ShowMetaToast("今日饭局", $"守到第 {result.Waves} 波。今天这桌有点难，明天再来。");
+        }
+    }
+
     /// <summary>自由挑战：五波之后冷场返场，直到气氛见底；最佳评级与卡册、成长补差额都记账</summary>
     private void OnColdFreePressed()
     {
@@ -452,23 +587,33 @@ public partial class MainMenu : Control
     {
         var gm = GameManager.Instance;
 
-        int prevBest = gm.GetChoice("cold_free_best");
+        // 轻松和标准两本账：轻松打出的评级不占标准的位置，S 级成就也只认标准
+        string bestKey = result.Easy ? "cold_free_best_easy" : "cold_free_best";
+        int prevBest = gm.GetChoice(bestKey);
         if (prevBest < 0 || result.Grade < prevBest)
-            gm.RecordChoice("cold_free_best", result.Grade);
+            gm.RecordChoice(bestKey, result.Grade);
         foreach (var cardId in result.CardsUsed)
             gm.RecordChoice($"ch18_card_{cardId}", 1);
 
-        // 成长只按最佳评级补差额：反复挑战能练手、能补卡册，但不能刷成长
-        int want = NumericData.BattleAward(result.Grade);
-        int already = Math.Max(0, gm.GetChoice("cold_free_growth_awarded"));
-        if (want > already)
+        // 无尽最深波数（成就「守到第八波」看它）
+        if (result.Waves > Math.Max(0, gm.GetChoice("cold_endless_best_wave")))
+            gm.RecordChoice("cold_endless_best_wave", result.Waves);
+
+        // 成长只按最佳评级补差额，且轻松模式不发：反复挑战能练手、能补卡册，但不能刷成长
+        if (!result.Easy)
         {
-            gm.AddGrowth(want - already);
-            gm.RecordChoice("cold_free_growth_awarded", want);
+            int want = NumericData.BattleAward(result.Grade);
+            int already = Math.Max(0, gm.GetChoice("cold_free_growth_awarded"));
+            if (want > already)
+            {
+                gm.AddGrowth(want - already);
+                gm.RecordChoice("cold_free_growth_awarded", want);
+            }
         }
 
         string gradeName = result.Grade switch { 0 => "S", 1 => "A", _ => "B" };
-        DialogueManager.Instance?.ShowMetaToast("自由挑战战报", $"评级 {gradeName} · 守住了 {result.Waves} 波");
+        DialogueManager.Instance?.ShowMetaToast("自由挑战战报",
+            $"评级 {gradeName} · 守住了 {result.Waves} 波{(result.Easy ? "（轻松）" : "")}");
     }
 
     /// <summary>

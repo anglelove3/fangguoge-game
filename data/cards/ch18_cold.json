@@ -16,7 +16,18 @@
     { "id": "soup", "icon": "res://assets/art/cards/cold_soup.jpg", "name": "今日例汤", "source": "menu", "sourceName": "菜单抽牌", "row": "front", "atk": 1, "hp": 6, "cost": 1, "gen": 1, "text": "先喝汤。放下时气氛 +2。", "onPlace": "heal2" },
     { "id": "water", "icon": "res://assets/art/cards/cold_water.jpg", "name": "服务员添水", "source": "menu", "sourceName": "菜单抽牌", "row": "any", "atk": 1, "hp": 4, "cost": 1, "gen": 1, "text": "水添满，话就续上。放下时再抽一张。", "onPlace": "draw" },
     { "id": "dessert_menu", "icon": "res://assets/art/cards/cold_dessert.jpg", "name": "甜点单", "source": "menu", "sourceName": "菜单抽牌", "row": "back", "atk": 3, "hp": 2, "cost": 2, "gen": 1, "text": "甜点还没上，先让人惦记。" },
-    { "id": "receipt_pad", "icon": "res://assets/art/cards/cold_receipt.jpg", "name": "计分纸", "source": "menu", "sourceName": "菜单抽牌", "row": "any", "atk": 2, "hp": 5, "cost": 1, "gen": 1, "text": "纸摊在桌上，谁输谁赢都写。" }
+    { "id": "receipt_pad", "icon": "res://assets/art/cards/cold_receipt.jpg", "name": "计分纸", "source": "menu", "sourceName": "菜单抽牌", "row": "any", "atk": 2, "hp": 5, "cost": 1, "gen": 1, "text": "纸摊在桌上，谁输谁赢都写。" },
+    { "id": "seat", "icon": "res://assets/art/cards/cold_seat.jpg", "name": "留的座位", "source": "pickup", "sourceName": "餐厅拾取", "row": "back", "atk": 0, "hp": 3, "cost": 1, "gen": 3, "text": "给还没来的人留着。产暖场特别快，就是不经打。" },
+    { "id": "playlist", "icon": "res://assets/art/cards/cold_playlist.jpg", "name": "她的歌单", "source": "memory", "sourceName": "旧物", "row": "back", "atk": 1, "hp": 4, "cost": 2, "gen": 1, "text": "歌单转起来了。放下时，下一波攻击 +1。", "onPlace": "buffAtkAll" },
+    { "id": "gift", "icon": "res://assets/art/cards/cold_gift.jpg", "name": "没拆的礼物", "source": "memory", "sourceName": "旧物", "row": "front", "atk": 0, "hp": 12, "cost": 3, "gen": 0, "text": "一直没拆。被打散时拆开：暖场 +2，再抽一张牌。", "onDeath": "giftOpen" }
+  ],
+  "combos": [
+    { "a": "kazoo", "b": "moon", "name": "她哼起歌", "text": "卡祖笛起了个头，胸针在领口晃。她跟着哼了两句。这一波攻击 +1。", "effect": "atkWave" },
+    { "a": "soup", "b": "water", "name": "汤里添水", "text": "例汤见底，服务员正好添上水。桌上的牌都回了 2 点。", "effect": "healCards2" },
+    { "a": "hot_cup", "b": "window", "name": "窗边的热气", "text": "热杯子挨着靠窗的灯，玻璃上起了一层雾。气氛 +3。", "effect": "atmo3" },
+    { "a": "ticket", "b": "receipt_pad", "name": "账算得清", "text": "票根压在计分纸上，谁也不欠谁。暖场 +3。", "effect": "warmth3" },
+    { "a": "earphone", "b": "dessert_menu", "name": "甜的要分着吃", "text": "一人一只耳机，甜点单翻到最后一页。这一波更容易让她先笑。", "effect": "critWave" },
+    { "a": "kazoo", "b": "playlist", "name": "循环到那首", "text": "歌单往下翻，卡祖笛跟上——是那首。再抽一张牌。", "effect": "draw1" }
   ],
   "actions": [
     { "id": "listen", "name": "倾听", "text": "气氛 +4。她说完，你再接。", "effect": "heal4" },
@@ -56,7 +67,7 @@
       "intro": "她夹了一筷子菜，没抬头。怕说错的那句先到了。",
       "enemies": [
         { "lane": 0, "name": "距离感", "kind": "heavy" },
-        { "lane": 1, "name": "怕说错", "kind": "normal" }
+        { "lane": 1, "name": "怕说错", "kind": "rusher" }
       ]
     },
     {

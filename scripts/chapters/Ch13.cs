@@ -360,7 +360,18 @@ public partial class Ch13 : ChapterBase
         var dm = DialogueManager.Instance;
         dm.PlaySequence(ChapterId, "meet_intro", () =>
         {
-            dm.ShowChoice(ChapterId, "firstword", OnFirstWordChosen);
+            // 限时 12 秒：见面第一句话也可以是先笑，谁都没先开口
+            dm.ShowChoice(ChapterId, "firstword", OnFirstWordChosen, 12f, OnFirstWordTimeout);
+        });
+    }
+
+    private void OnFirstWordTimeout()
+    {
+        var dm = DialogueManager.Instance;
+        GameManager.Instance.RecordChoice($"{ChapterId}_firstword", 99);
+        dm.PlaySequence(ChapterId, "firstword_silence", () =>
+        {
+            dm.PlaySequence(ChapterId, "meet_end", StartSupper);
         });
     }
 

@@ -188,6 +188,9 @@ public partial class BilliardGame : Control
     /// <summary>自由局（主菜单「随便打一局」）：结算不写第九章剧情账、不发勇气，只累计胜场</summary>
     public bool FreePlay { get; set; }
 
+    /// <summary>本局结果（系列赛记分用）：-1 未结算 / 0 我赢 / 1 她赢 / 2 平局</summary>
+    public int LastResult { get; private set; } = -1;
+
     // ==================== 生命周期 ====================
 
     public override void _Ready()
@@ -984,6 +987,7 @@ public partial class BilliardGame : Control
         // 黑八判负/直胜优先于比分（result = 8 就是"黑八定生死"那一档）
         if (result == 8)
             result = meWin ? 0 : 1;
+        LastResult = result;
         if (FreePlay)
         {
             // 自由局账外：赢了只在菜单的胜场数上 +1，不碰剧情与数值

@@ -25,11 +25,20 @@ public partial class ColdTable : Control
         public int Atmosphere;
         public bool BossDown;
         public int Waves;                 // 守住的波数（自由挑战结算用）
+        public bool Easy;                 // 轻松难度打的（最佳评级与成长分开记账）
+        public bool Daily;                // 今日饭局（日期种子局）
         public List<string> CardsUsed = new();
     }
 
     /// <summary>自由挑战模式：五波打完不收摊，冷场一波波返场，直到气氛见底或打满上限</summary>
     public bool Endless;
+
+    /// <summary>轻松难度：敌人更软、气氛上限 +6。只在自由挑战/今日饭局里可切，剧情桌恒为标准</summary>
+    public bool EasyMode;
+
+    /// <summary>今日饭局：按日期定种子的固定局（五波），同一天打开多少次都是同一副牌序</summary>
+    public bool DailyMode;
+    public ulong DailySeed;
     private const int EndlessCap = 12;
 
     /// <summary>取第 n 波定义：剧情五波读数据表，自由挑战的返场波按波数现场生成</summary>
@@ -44,7 +53,7 @@ public partial class ColdTable : Control
             Title = n % 3 == 0 ? "冷场王返场" : $"返场冷场 · 第 {n} 波",
             Intro = n % 3 == 0 ? "它换了件衣服又回来了。" : "菜还没上齐，冷场又凑了过来。",
         };
-        string[] kinds = { "normal", "mini", "heavy", "normal" };
+        string[] kinds = { "normal", "mini", "heavy", "normal", "rusher" };
         int lanes = n % 3 == 0 ? 3 : 2;
         for (int lane = 0; lane < lanes; lane++)
         {
@@ -53,7 +62,7 @@ public partial class ColdTable : Control
             {
                 Lane = lane,
                 Kind = kind,
-                Name = kind switch { "boss" => "冷场王", "heavy" => "大块头冷场", "mini" => "小股冷场", _ => "冷场" },
+                Name = kind switch { "boss" => "冷场王", "heavy" => "大块头冷场", "mini" => "小股冷场", "rusher" => "催场客", _ => "冷场" },
             });
         }
         return def;
@@ -83,6 +92,18 @@ public partial class ColdTable : Control
         public int Gen { get; set; }
         public string Text { get; set; } = "";
         public string OnPlace { get; set; } = "";
+        /// <summary>被打散时触发的动词（giftOpen = 没拆的礼物：拆开抽 1 + 暖场 2）</summary>
+        public string OnDeath { get; set; } = "";
+    }
+
+    /// <summary>连携套餐：两张指定的牌同桌一波，触发一次组合效果</summary>
+    public class ComboDef
+    {
+        public string A { get; set; } = "";
+        public string B { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Text { get; set; } = "";
+        public string Effect { get; set; } = "";
     }
 
     public class ActionDef
@@ -117,6 +138,7 @@ public partial class ColdTable : Control
         public List<CardDef> Cards { get; set; } = new();
         public List<ActionDef> Actions { get; set; } = new();
         public List<WaveDef> Waves { get; set; } = new();
+        public List<ComboDef> Combos { get; set; } = new();
     }
 
     private sealed class CardInst
@@ -131,6 +153,7 @@ public partial class ColdTable : Control
     private sealed class EnemyInst
     {
         public string Name;
+        public string Kind = "normal"; // 体型：催场客(rusher)专打后排，反击选目标时要看它
         public int Atk;
         public int Guard;
         public int Hp;
@@ -194,9 +217,19 @@ public partial class ColdTable : Control
 
     public override void _Ready()
     {
-        rng.Randomize();
+        // 今日饭局用日期种子：同一天第几次打开，牌序都一样；平时随机
+        if (DailyMode)
+            rng.Seed = DailySeed;
+        else
+            rng.Randomize();
         cfg = DataStore.LoadJson<ColdFile>("res://data/cards/ch18_cold.json") ?? new ColdFile();
         atmosphere = maxAtmosphere = Math.Max(1, cfg.Atmosphere);
+        baseMaxAtmosphere = maxAtmosphere;
+        if (EasyMode)
+        {
+            maxAtmosphere += 6;
+            atmosphere += 6;
+        }
         warmth = cfg.StartWarmth;
         // 双线换算：剧情成长阶段反哺战斗（开始懂了 ≥60 分：开局暖场 +1；很懂了 ≥110：暴击 +5%）
         playerGrowth = GameManager.Instance?.Growth ?? 0;
@@ -355,6 +388,19 @@ public partial class ColdTable : Control
         recallButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         recallButton.Pressed += RecallAll;
         toolRow.AddChild(recallButton);
+
+        difficultyButton = new Button
+        {
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        difficultyButton.AddThemeFontSizeOverride("font_size", 17);
+        difficultyButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.9f));
+        difficultyButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        difficultyButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
+        difficultyButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        difficultyButton.Pressed += ToggleDifficulty;
+        toolRow.AddChild(difficultyButton);
 
         BuildSettlement();
         BuildTutorial();
@@ -669,6 +715,11 @@ public partial class ColdTable : Control
             atmosphere = Math.Min(maxAtmosphere, atmosphere + 2);
             Log("气氛 +2。");
         }
+        else if (card.OnPlace == "buffAtkAll")
+        {
+            nextAtkBuff = true;
+            Log("歌单转起来了。下一波攻击 +1。");
+        }
         else if (card.OnPlace == "draw")
         {
             DrawCards(1);
@@ -695,6 +746,8 @@ public partial class ColdTable : Control
                 Atmosphere = atmosphere,
                 BossDown = bossDown,
                 Waves = wavesCleared,
+                Easy = EasyMode,
+                Daily = DailyMode,
                 CardsUsed = new List<string>(cardsUsed),
             });
             return;
@@ -722,15 +775,23 @@ public partial class ColdTable : Control
                 "mini" => ec.MiniMul,
                 "heavy" => ec.HeavyMul,
                 "boss" => ec.BossMul,
+                "rusher" => ec.RusherMul,
                 _ => ec.NormalMul,
             };
             int hp = Math.Max(1, Mathf.RoundToInt((ec.HpBase + ec.HpPerWave * (wave - 1)) * mul));
             float atkF = ec.AtkBase + ec.AtkPerWave * (wave - 1);
             if (e.Kind == "mini")
                 atkF *= ec.MiniAtkMul;
+            else if (e.Kind == "rusher")
+                atkF *= ec.RusherAtkMul; // 催场客：血薄手快，专挑后排下手
             int atk = Math.Max(1, Mathf.RoundToInt(atkF));
+            if (EasyMode)
+            {
+                hp = Math.Max(1, Mathf.RoundToInt(hp * 0.75f));
+                atk = Math.Max(1, Mathf.RoundToInt(atk * 0.8f));
+            }
             int guard = Mathf.FloorToInt(ec.GuardPerWave * (wave - 1)) + (e.Kind == "boss" ? ec.BossGuardAdd : 0);
-            enemies[e.Lane] = new EnemyInst { Name = e.Name, Atk = atk, Guard = guard, Hp = hp, Max = hp };
+            enemies[e.Lane] = new EnemyInst { Name = e.Name, Kind = e.Kind, Atk = atk, Guard = guard, Hp = hp, Max = hp };
         }
     }
 
@@ -741,6 +802,9 @@ public partial class ColdTable : Control
             return;
         atkBuffWave = nextAtkBuff; nextAtkBuff = false;
         shieldWave = nextShield; nextShield = false;
+        comboAtkWave = comboCritWave = false;
+        combosThisWave.Clear();
+        CheckCombos(); // 连携套餐：两张对的牌同桌，这一波就多一层味道
         for (int i = 0; i < 3; i++)
         {
             if (enemies[i] == null)
@@ -810,8 +874,8 @@ public partial class ColdTable : Control
                     {
                         if (inst == null || enemy.Hp <= 0)
                             continue;
-                        int baseDmg = Math.Max(f.MinDamage, inst.AtkNow + (atkBuffWave ? 1 : 0) - enemy.Guard);
-                        bool crit = rng.Randf() < f.CritChance + critChanceBonus;
+                        int baseDmg = Math.Max(f.MinDamage, inst.AtkNow + (atkBuffWave || comboAtkWave ? 1 : 0) - enemy.Guard);
+                        bool crit = rng.Randf() < f.CritChance + critChanceBonus + (comboCritWave ? 0.25f : 0f);
                         int dmg = Math.Max(f.MinDamage, Mathf.RoundToInt(baseDmg * atmoFactor * comboFactor * (crit ? f.CritFactor : 1f)));
                         int real = Math.Min(dmg, enemy.Hp);
                         enemy.Hp -= real;
@@ -857,7 +921,8 @@ public partial class ColdTable : Control
                 if (hitLanes.Count > 0)
                     Sfx(AudioManager.SfxMetalTap, -16f, killedLanes.Count > 0 ? 0.9f : 1.05f);
 
-                // 冷场反击：先打前排，没有前排打后排，再没有打气氛
+                // 冷场反击：先打前排，没有前排打后排，再没有打气氛。
+                // 例外是催场客：它专挑后排下手——后排不再是绝对安全的地方
                 var hurtButtons = new List<Button>();
                 bool atmosphereHurt = false;
                 for (int lane = 0; lane < 3; lane++)
@@ -865,24 +930,31 @@ public partial class ColdTable : Control
                     var enemy = enemies[lane];
                     if (enemy == null || enemy.Hp <= 0)
                         continue;
-                    if (front[lane] != null)
+                    CardInst target = null;
+                    bool targetBack = false;
+                    if (enemy.Kind == "rusher" && back[lane] != null)
                     {
-                        hurtButtons.Add(frontSlots[lane]);
-                        front[lane].Hp -= enemy.Atk;
-                        if (front[lane].Hp <= 0)
-                        {
-                            Log($"「{front[lane].Def.Name}」被「{enemy.Name}」打散了。");
-                            front[lane] = null;
-                        }
+                        target = back[lane];
+                        targetBack = true;
+                    }
+                    else if (front[lane] != null)
+                    {
+                        target = front[lane];
                     }
                     else if (back[lane] != null)
                     {
-                        hurtButtons.Add(backSlots[lane]);
-                        back[lane].Hp -= enemy.Atk;
-                        if (back[lane].Hp <= 0)
+                        target = back[lane];
+                        targetBack = true;
+                    }
+                    if (target != null)
+                    {
+                        hurtButtons.Add(targetBack ? backSlots[lane] : frontSlots[lane]);
+                        target.Hp -= enemy.Atk;
+                        if (target.Hp <= 0)
                         {
-                            Log($"「{back[lane].Def.Name}」被「{enemy.Name}」打散了。");
-                            back[lane] = null;
+                            Log($"「{target.Def.Name}」被「{enemy.Name}」打散了。");
+                            OnCardDeath(target);
+                            if (targetBack) back[lane] = null; else front[lane] = null;
                         }
                     }
                     else
@@ -1241,6 +1313,12 @@ public partial class ColdTable : Control
                     if (inst != null) anyPlaced = true;
             recallButton.Visible = phase == Phase.Deploy && anyPlaced;
         }
+        if (difficultyButton != null)
+        {
+            // 难度只在自由桌（挑战/每日）开打前能换，剧情桌不掺和
+            difficultyButton.Visible = (Endless || DailyMode) && wave == 1 && phase == Phase.Deploy;
+            difficultyButton.Text = EasyMode ? "难度：轻松（点回标准）" : "难度：标准（点切轻松）";
+        }
         mainButton.Disabled = phase == Phase.Auto || phase == Phase.Intermission;
         if (phase == Phase.Deploy)
             mainButton.Text = $"开始第 {wave} 波";
@@ -1376,6 +1454,10 @@ public partial class ColdTable : Control
     }
 
     private float speedMul = 1f; // 战斗倍速（1×/2×，老玩家赶时间用）
+    private int baseMaxAtmosphere; // 气氛上限基准（轻松难度 +6 是借的，切回来要还）
+    private bool comboAtkWave, comboCritWave; // 本波连携加成（开波时由 CheckCombos 点亮）
+    private readonly HashSet<string> combosThisWave = new();
+    private Button difficultyButton;
 
     private async Task Pause(float seconds)
     {
@@ -1402,6 +1484,86 @@ public partial class ColdTable : Control
         selected = -1;
         Log($"把 {n} 张牌都收回来了，重新摆。");
         Sfx(AudioManager.SfxCardFly, -16f, 1.1f);
+        Refresh();
+    }
+
+    /// <summary>牌被打散时的钩子：没拆的礼物会在这个时候自己拆开</summary>
+    private void OnCardDeath(CardInst inst)
+    {
+        if (inst?.Def?.OnDeath == "giftOpen")
+        {
+            warmth += 2;
+            DrawCards(1);
+            Log($"「{inst.Def.Name}」拆开了：暖场 +2，又抽了一张牌。");
+            Sfx(AudioManager.SfxItemPlace, -12f, 1.15f);
+        }
+    }
+
+    /// <summary>
+    /// 连携套餐检查（每波开打时）：两张对的牌都在桌上，这一波触发一次。
+    /// 布阵从"摆数值"变成"凑味道"——卡册里写了配方，桌上见效。
+    /// </summary>
+    private void CheckCombos()
+    {
+        if (cfg.Combos == null || cfg.Combos.Count == 0)
+            return;
+        var onBoard = new HashSet<string>();
+        foreach (var inst in front)
+            if (inst != null) onBoard.Add(inst.Def.Id);
+        foreach (var inst in back)
+            if (inst != null) onBoard.Add(inst.Def.Id);
+
+        foreach (var combo in cfg.Combos)
+        {
+            string key = combo.A + "+" + combo.B;
+            if (combosThisWave.Contains(key) || !onBoard.Contains(combo.A) || !onBoard.Contains(combo.B))
+                continue;
+            combosThisWave.Add(key);
+            switch (combo.Effect)
+            {
+                case "atkWave":
+                    comboAtkWave = true;
+                    break;
+                case "critWave":
+                    comboCritWave = true;
+                    break;
+                case "healCards2":
+                    foreach (var inst in front) if (inst != null) inst.Hp = Math.Min(inst.MaxHp, inst.Hp + 2);
+                    foreach (var inst in back) if (inst != null) inst.Hp = Math.Min(inst.MaxHp, inst.Hp + 2);
+                    break;
+                case "atmo3":
+                    atmosphere = Math.Min(maxAtmosphere, atmosphere + 3);
+                    break;
+                case "warmth3":
+                    warmth += 3;
+                    break;
+                case "draw1":
+                    DrawCards(1);
+                    break;
+            }
+            Log($"连携「{combo.Name}」——{combo.Text}");
+            FloatText(warmthLabel, combo.Name, new Color(1f, 0.85f, 0.45f), 24);
+            Sfx(AudioManager.SfxConfirmSoft, -14f, 1.3f);
+        }
+    }
+
+    /// <summary>难度切换（只在自由挑战/今日饭局的第一波布阵时可点）：切完重摆本波预览</summary>
+    private void ToggleDifficulty()
+    {
+        EasyMode = !EasyMode;
+        if (EasyMode)
+        {
+            maxAtmosphere = baseMaxAtmosphere + 6;
+            atmosphere += 6;
+            Log("轻松一点：气氛更足，对面的冷场也收着劲。最佳评级会和标准分开记。");
+        }
+        else
+        {
+            maxAtmosphere = baseMaxAtmosphere;
+            atmosphere = Math.Min(atmosphere, maxAtmosphere);
+            Log("回到标准难度。");
+        }
+        SpawnWavePreview();
         Refresh();
     }
 

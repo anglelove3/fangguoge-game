@@ -39,6 +39,16 @@ public static class ShareShot
         string stamp = Time.GetDatetimeStringFromSystem().Replace(":", "-").Replace("T", "_");
         string path = $"{dir}/{prefix}_{stamp}.png";
         var err = img.SavePng(path);
+        // 「发给一个人看」：每成功存下一张记一笔
+        if (err == Error.Ok)
+        {
+            var gm = GameManager.Instance;
+            if (gm != null)
+            {
+                gm.RecordChoice("share_saved", gm.GetChoice("share_saved") + 1);
+                Achievements.Check(gm);
+            }
+        }
         onSaved?.Invoke(err == Error.Ok ? ProjectSettings.GlobalizePath(path) : "");
     }
 }

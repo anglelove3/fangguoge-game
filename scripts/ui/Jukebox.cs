@@ -93,8 +93,9 @@ public static class Jukebox
             foreach (var child in rowsBox.GetChildren())
                 child.QueueFree();
             string now = AudioManager.Instance?.CurrentBgmPath ?? "";
-            foreach (var (path, name, note) in Tracks)
+            for (int ti = 0; ti < Tracks.Length; ti++)
             {
+                var (path, name, note) = Tracks[ti];
                 bool playing = now == path;
                 var btn = new Button
                 {
@@ -114,9 +115,17 @@ public static class Jukebox
                 btn.AddThemeStyleboxOverride("pressed", sb);
                 btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
                 string captured = path;
+                int capturedIndex = ti;
                 btn.Pressed += () =>
                 {
                     AudioManager.Instance?.PlayBgm(captured, -14f, 1.2f);
+                    // 「都听一遍」：点过哪一首，记上一笔
+                    var gm = GameManager.Instance;
+                    if (gm != null && !gm.HasChoice($"jukebox_heard_{capturedIndex}"))
+                    {
+                        gm.RecordChoice($"jukebox_heard_{capturedIndex}", 1);
+                        Achievements.Check(gm);
+                    }
                     // 等新曲真正起来（交叉淡变要点时间）再刷新高亮
                     var timer = host.GetTree().CreateTimer(1.35);
                     timer.Timeout += () => { if (GodotObject.IsInstanceValid(rowsBox)) rebuild(); };

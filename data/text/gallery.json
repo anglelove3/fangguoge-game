@@ -131,6 +131,15 @@
       "bg": "res://assets/art/backgrounds/beach_day_v1.png",
       "thumb": "res://assets/art/gallery_thumbs/ch21.jpg",
       "caption": "日子过好了，哪儿都是海边。"
+    },
+    {
+      "chapter": 90,
+      "bg": "res://assets/art/backgrounds/ch09_luoman_v3.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch90.jpg",
+      "caption": "罗曼蒂克的绿台面。她说，输的人请下一杯。",
+      "name": "罗曼蒂克的绿台面",
+      "unlockChoice": "billiard_series_wins",
+      "lockedText": "还没解锁 · 在罗曼蒂克赢下一场三局两胜"
     }
   ]
 }
