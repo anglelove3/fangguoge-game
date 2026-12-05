@@ -113,6 +113,13 @@ public static class JourneyPanel
                 cards++;
         box.AddChild(Make($"隐藏物品 · {gm.HiddenItemsFound} / {GameManager.TotalHiddenItems}", 19, ink));
         box.AddChild(Make($"冷场卡册 · {cards} / {ColdTable.CardCatalog().Count}", 19, ink));
+        int combos = 0;
+        foreach (var key in gm.ChoiceHistory.Keys)
+            if (key.StartsWith("ch18_combo_"))
+                combos++;
+        int comboTotal = ColdTable.ComboCatalog().Count;
+        if (comboTotal > 0)
+            box.AddChild(Make($"连携图鉴 · {combos} / {comboTotal}", 19, ink));
         box.AddChild(Make($"回廊 · {GalleryUnlockedCount(gm)} / {GalleryTotalCount()} 张亮着", 19, ink));
         int stone = gm.GetChoice("tm_stone_best");
         int tug = gm.GetChoice("tm_tug_release");
@@ -126,6 +133,15 @@ public static class JourneyPanel
         {
             bool has = gm.HasAchievement(def.Id);
             box.AddChild(Make(has ? $"✓ 《{def.Name}》{def.Desc}" : $"· 还没点亮——{def.Desc}", 19, has ? got : locked));
+        }
+
+        // ---- 下一步三件事：成绩单变成向导 ----
+        var nextActs = BuildNextActions(gm, host, layer);
+        if (nextActs.Count > 0)
+        {
+            box.AddChild(Make("下一步", 22, gold));
+            foreach (var (label, _) in nextActs)
+                box.AddChild(Make($"→ {label}", 19, ink));
         }
 
         // ---- 快捷入口 ----
@@ -146,10 +162,117 @@ public static class JourneyPanel
             links.AddChild(b);
             return b;
         }
+        foreach (var (label, act) in nextActs)
+            Link(ShortLink(label), act);
         Link("去回廊", () => GalleryPanel.Show(host));
         Link("时光机", () => TimeMachine.Show(host));
         Link("留声机", () => Jukebox.Show(host));
         Link("合上", () => { });
+    }
+
+    private static string ShortLink(string label)
+    {
+        if (label.StartsWith("今日")) return "今日饭局";
+        if (label.StartsWith("闲笔")) return "补闲笔";
+        if (label.StartsWith("留声")) return "留声机";
+        if (label.StartsWith("连携")) return "连携";
+        if (label.StartsWith("冷场")) return "冷场";
+        return label.Length > 6 ? label[..6] : label;
+    }
+
+    private static List<(string Label, System.Action Act)> BuildNextActions(GameManager gm, Control host, Control layer)
+    {
+        var list = new List<(string, System.Action)>();
+        void Add(string label, System.Action act)
+        {
+            if (list.Count >= 3) return;
+            list.Add((label, act));
+        }
+
+        // 1) 今日饭局还没打
+        if (gm.HasChoice("ch18_cold"))
+        {
+            var today = Time.GetDateDictFromSystem();
+            string key = $"daily_done_{today["year"].AsInt32():D4}{today["month"].AsInt32():D2}{today["day"].AsInt32():D2}";
+            if (!gm.HasChoice(key))
+                Add("今日饭局还没赴——玩法抽屉里坐一桌", () =>
+                    DialogueManager.Instance?.ShowMetaToast("下一步", "合上后打开「玩法 · 再坐一会儿」。"));
+        }
+
+        // 2) 某章闲笔未齐：从已解锁章里找第一处缺口
+        int furthest = gm.FurthestChapter >= 99 ? ChapterJump.LastChapter : gm.FurthestChapter;
+        for (int c = 0; c <= furthest && list.Count < 3; c++)
+        {
+            // 复用选章完成度提示：含「闲笔 a/b」且未满
+            // 直接扫 flavor 目录前缀
+            string prefix = c == 0 ? "prologue" : $"ch{c:00}";
+            int seen = 0, total = 0;
+            using (var dir = DirAccess.Open("res://data/flavor"))
+            {
+                if (dir != null)
+                {
+                    dir.ListDirBegin();
+                    string name;
+                    while ((name = dir.GetNext()) != "")
+                    {
+                        if (dir.CurrentIsDir() || !name.EndsWith(".json")) continue;
+                        string stem = name[..^5];
+                        if (stem != prefix && !stem.StartsWith(prefix + "_")) continue;
+                        var file = DataStore.LoadJson<FlavorSpotsFile>($"res://data/flavor/{name}");
+                        if (file?.Spots == null) continue;
+                        foreach (var spot in file.Spots)
+                        {
+                            total++;
+                            if (gm.HasSeenPage($"flavor_{stem}_{spot.Id}"))
+                                seen++;
+                        }
+                    }
+                }
+            }
+            if (total > 0 && seen < total)
+            {
+                int pick = c;
+                Add($"闲笔未齐 · {ChapterJump.DisplayName(pick)}（{seen}/{total}）", () =>
+                {
+                    int max = gm.FurthestChapter >= 99 ? 99 : gm.FurthestChapter;
+                    ChapterJump.ShowPanel(host, max);
+                });
+                break;
+            }
+        }
+
+        // 3) 留声机没听完
+        int heard = 0;
+        foreach (var key in gm.ChoiceHistory.Keys)
+            if (key.StartsWith("jukebox_heard_"))
+                heard++;
+        if (heard < 9)
+            Add($"留声机还差 {9 - heard} 首", () => Jukebox.Show(host));
+
+        // 4) 连携图鉴未满（冷场解锁后）
+        if (gm.HasChoice("ch18_cold"))
+        {
+            int combos = 0;
+            foreach (var key in gm.ChoiceHistory.Keys)
+                if (key.StartsWith("ch18_combo_"))
+                    combos++;
+            int need = ColdTable.ComboCatalog().Count;
+            if (need > 0 && combos < need)
+                Add($"连携图鉴 {combos}/{need}——再坐一桌凑味道", () =>
+                    DialogueManager.Instance?.ShowMetaToast("下一步", "合上后打开「玩法」，再坐一桌凑连携。"));
+        }
+
+        return list;
+    }
+
+    private class FlavorSpotsFile
+    {
+        public List<FlavorSpotDef> Spots { get; set; } = new();
+    }
+
+    private class FlavorSpotDef
+    {
+        public string Id { get; set; } = "";
     }
 
     private static int GalleryTotalCount()

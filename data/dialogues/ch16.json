@@ -366,11 +366,29 @@
       {
         "heartChoice": "heart_storm"
       }
+    ],
+    "choice_silence": [
+      {
+        "speaker": "",
+        "text": "（光标一闪。又一闪。台风在窗外砸玻璃。）"
+      },
+      {
+        "speaker": "",
+        "text": "（十八秒。五个字一个也没动。）"
+      },
+      {
+        "speaker": "我",
+        "text": "（……算了。等天晴再说。）"
+      },
+      {
+        "speaker": "",
+        "text": "（备忘录还亮着。屏幕最终自己暗下去。那五个字，留在没发出去的夜里。）"
+      }
     ]
   },
   "choices": {
     "final": {
-      "prompt": "（窗外台风正紧。备忘录里那五个字，光标还在闪。）",
+      "prompt": "（窗外台风正紧。备忘录里那五个字，光标还在闪。——不点，也是一种落笔。）",
       "promptSpeaker": "我",
       "promptPortrait": "",
       "options": [

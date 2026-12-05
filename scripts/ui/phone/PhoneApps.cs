@@ -1759,7 +1759,13 @@ public partial class DemoAppPage : PhoneAppPage
 
         // 「她记得」App：你做过的事，她那边都记着账——随剧情一条一条解锁
         if (def.Id == "remembers")
+        {
+            // 打开即消红点：记下当前已解锁条数
+            int unlockedNow = CountUnlockedRemembers();
+            GameManager.Instance?.MarkPageSeen("remembers_app");
+            GameManager.Instance?.RecordChoice("remembers_seen_count", unlockedNow);
             AddRemembersCard(linesBox);
+        }
 
         // 页脚小字
         var footer = new Label
@@ -1788,6 +1794,24 @@ public partial class DemoAppPage : PhoneAppPage
     private class RemembersFile
     {
         public System.Collections.Generic.List<RememberEntry> Entries { get; set; } = new();
+    }
+
+    /// <summary>「她记得」已解锁条数（桌面红点与打开消点共用）</summary>
+    public static int CountUnlockedRemembers()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return 0;
+        var file = DataStore.LoadJson<RemembersFile>("res://data/text/she_remembers.json") ?? new RemembersFile();
+        int unlocked = 0;
+        foreach (var e in file.Entries)
+        {
+            int picked = string.IsNullOrEmpty(e.Choice) ? -1 : gm.GetChoice(e.Choice);
+            bool open = picked >= 0 && (e.Value == -1 || (e.Value == -2 && picked != 99) || picked == e.Value);
+            if (open)
+                unlocked++;
+        }
+        return unlocked;
     }
 
     /// <summary>「她记得」账本：条目在 data/text/she_remembers.json，解锁看选择记录（含沉默 99）</summary>

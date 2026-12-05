@@ -6,7 +6,7 @@
 
 | 版本 | 内容 | 下载 |
 |---|---|---|
-| **现在这一版 v1.12.0** | 序章 + 第一~十七章 + 约会插章 + 旅行篇三章（全 22 章）；v1.12.0「体验收口」：主菜单收纳进玩法/回忆/档案三抽屉、回声扩容、首局上手提示、选章完成度、冷场连携预告与威胁标记、选择软反馈、二周目开场加厚；此前还有总览页、时光机、她记得、冷场连携与每日饭局、台球系列赛、限时沉默。点下面的链接会直接下 zip（约 200MB） | [⬇ 直接下载 fangguoge-demo-win64.zip](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) |
+| **现在这一版 v1.13.0** | 序章 + 第一~十七章 + 约会插章 + 旅行篇三章（全 22 章）；v1.13.0「回流」：冷场结算再坐一桌、连携图鉴与六味成席、成长晋级纸卡、她记得红点、结算成就目标、台球分桌、这一路下一步向导、第十六章终选限时沉默；此前还有菜单三抽屉、回声、上手提示、选章完成度、软反馈。点下面的链接会直接下 zip（约 200MB） | [⬇ 直接下载 fangguoge-demo-win64.zip](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) |
 | 上一版 v1.5.0（保留） | 序章到第十四章的旧试玩包，没有删 | [⬇ v1.5.0](https://github.com/anglelove3/fangguoge-demo/releases/download/v1.5.0/fangguoge-demo-win64.zip) |
 | 开发仓 | 源码、美术和数据。场景与头像已收到铅笔水彩，第十七章《后来》已接上 | [fangguoge-game](https://github.com/anglelove3/fangguoge-game) |
 

@@ -70,6 +70,9 @@ public partial class ColdTable : Control
 
     public event Action<Result> Finished;
 
+    /// <summary>结算页点了「再坐一桌」：先结算本局，父节点收完账后可立刻重开（仅自由/今日）</summary>
+    public bool WantRematch { get; private set; }
+
     /// <summary>给背包卡册读牌表：名字与收集进度只认这一份数据，不在 UI 里再抄一份。</summary>
     public static List<CardDef> CardCatalog()
     {
@@ -451,6 +454,19 @@ public partial class ColdTable : Control
         settleBody = MakeLabel("", 20, new Color(0.25f, 0.18f, 0.12f));
         settleBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         box.AddChild(settleBody);
+
+        // 自由挑战 / 今日饭局：结算页可直接再坐一桌，不用退菜单
+        if (Endless || DailyMode)
+        {
+            var rematch = new Button { Text = "再坐一桌", FocusMode = FocusModeEnum.None };
+            rematch.AddThemeFontSizeOverride("font_size", 21);
+            rematch.Pressed += () =>
+            {
+                WantRematch = true;
+                OnMainPressed();
+            };
+            box.AddChild(rematch);
+        }
 
         var btn = new Button { Text = "收好卡册，回到饭桌", FocusMode = FocusModeEnum.None };
         btn.AddThemeFontSizeOverride("font_size", 21);
@@ -1623,7 +1639,21 @@ public partial class ColdTable : Control
             Log($"连携「{combo.Name}」——{combo.Text}");
             FloatText(warmthLabel, combo.Name, new Color(1f, 0.85f, 0.45f), 24);
             Sfx(AudioManager.SfxConfirmSoft, -14f, 1.3f);
+            // 连携图鉴：第一次打出就入账（Journey / 成就「六味成席」认它）
+            string catalogKey = "ch18_combo_" + combo.A + "+" + combo.B;
+            if (GameManager.Instance != null && !GameManager.Instance.HasChoice(catalogKey))
+            {
+                GameManager.Instance.RecordChoice(catalogKey, 1);
+                DialogueManager.Instance?.ShowMetaToast($"连携入册 · {combo.Name}", combo.Text);
+            }
         }
+    }
+
+    /// <summary>连携图鉴表：Journey / 成就共用，不在别处再抄一份。</summary>
+    public static List<ComboDef> ComboCatalog()
+    {
+        var file = DataStore.LoadJson<ColdFile>("res://data/cards/ch18_cold.json");
+        return file?.Combos ?? new List<ComboDef>();
     }
 
     /// <summary>难度切换（只在自由挑战/今日饭局的第一波布阵时可点）：切完重摆本波预览</summary>

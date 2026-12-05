@@ -254,7 +254,7 @@ public partial class DemoEnd : Control
             bool got = gm.HasAchievement(def.Id);
             var l = new Label
             {
-                Text = got ? $"· 《{def.Name}》{def.Desc}" : "· 还没点亮的一格。",
+                Text = got ? $"· 《{def.Name}》{def.Desc}" : $"· 还没点亮——{def.Desc}",
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             l.AddThemeFontSizeOverride("font_size", 19);

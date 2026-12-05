@@ -533,6 +533,18 @@ public partial class PhoneDesktop : Control
             bool poke = gm != null && gm.Growth > 0 && !gm.HasSeenPage("growth_app");
             growth.SetBadge(poke ? 1 : 0);
         }
+
+        // 「她记得」：有新解锁条目、比上次打开时多 → 亮红点（打开 App 才消）
+        if (icons.TryGetValue("remembers", out var remembers))
+        {
+            var gm = GameManager.Instance;
+            int unlocked = DemoAppPage.CountUnlockedRemembers();
+            int seen = gm != null ? Math.Max(0, gm.GetChoice("remembers_seen_count")) : 0;
+            // 从没打开过、且已有解锁：也亮；打开过但有新增：亮差额
+            bool neverOpened = gm != null && !gm.HasSeenPage("remembers_app");
+            int badge = neverOpened && unlocked > 0 ? unlocked : Math.Max(0, unlocked - seen);
+            remembers.SetBadge(badge);
+        }
     }
 }
 

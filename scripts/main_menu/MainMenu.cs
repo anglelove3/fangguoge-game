@@ -371,10 +371,15 @@ public partial class MainMenu : Control
             int seriesWins = Math.Max(0, gm.GetChoice("billiard_series_wins"));
             entries.Add(new MenuDrawer.Entry
             {
+                Text = cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
+                Action = OnCueFreePressed,
+            });
+            entries.Add(new MenuDrawer.Entry
+            {
                 Text = seriesWins > 0
                     ? $"台球 · 三局两胜（系列赛已赢 {seriesWins} 场）"
-                    : cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
-                Action = OnCuePressed,
+                    : "台球 · 三局两胜",
+                Action = OnCueSeriesPressed,
             });
         }
         else
@@ -456,7 +461,31 @@ public partial class MainMenu : Control
     private int seriesMe, seriesHer;
     private bool seriesRunning;
 
-    private void OnCuePressed()
+    /// <summary>随便打一局：只记自由局胜场，不进系列赛</summary>
+    private void OnCueFreePressed()
+    {
+        if (seriesRunning)
+            return;
+        var game = new BilliardGame { FreePlay = true, Name = "BilliardFree" };
+        AddChild(game);
+        game.Closed += () =>
+        {
+            int r = game.LastResult;
+            game.QueueFree();
+            if (r < 0)
+                return;
+            string line = r switch
+            {
+                0 => "这一杆你拿下了。想再打，随时再约。",
+                1 => "这一杆她收了。再来一杆？",
+                _ => "平局。再约一桌？",
+            };
+            DialogueManager.Instance?.ShowMetaToast("台球 · 随便打一局", line);
+        };
+        game.Open();
+    }
+
+    private void OnCueSeriesPressed()
     {
         if (seriesRunning)
             return;
@@ -497,12 +526,12 @@ public partial class MainMenu : Control
                     gm.RecordChoice("billiard_series_wins",
                         Math.Max(0, gm.GetChoice("billiard_series_wins")) + 1);
                     DialogueManager.Instance?.ShowMetaToast("系列赛拿下",
-                        $"总比分 {score}。回廊里亮了一格新的画。");
+                        $"总比分 {score}。回廊里亮了一格新的画。想再约，玩法抽屉里还有。");
                 }
                 else
                 {
                     DialogueManager.Instance?.ShowMetaToast("系列赛",
-                        $"总比分 {score}。她收了杆，下次再约。");
+                        $"总比分 {score}。她收了杆。想再约，玩法抽屉里还有。");
                 }
                 return;
             }
@@ -535,9 +564,12 @@ public partial class MainMenu : Control
         AddChild(cold);
         cold.Finished += result =>
         {
+            bool rematch = cold.WantRematch;
             if (GodotObject.IsInstanceValid(cold))
                 cold.QueueFree();
             OnDailyFinished(result);
+            if (rematch)
+                CallDeferred(nameof(OnDailyPressed));
         };
     }
 
@@ -571,9 +603,12 @@ public partial class MainMenu : Control
         AddChild(cold);
         cold.Finished += result =>
         {
+            bool rematch = cold.WantRematch;
             if (GodotObject.IsInstanceValid(cold))
                 cold.QueueFree();
             OnColdFreeFinished(result);
+            if (rematch)
+                CallDeferred(nameof(OnColdFreePressed));
         };
     }
 

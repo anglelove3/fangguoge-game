@@ -77,6 +77,8 @@ public static class Achievements
             When = gm => gm.GetChoice("share_saved") >= 3 },
         new() { Id = "time_machine", Name = "回去坐一会儿", Desc = "时光机里的三样，都再玩过一遍。",
             When = gm => gm.GetChoice("tm_stone_best") >= 0 && gm.GetChoice("tm_tug_count") >= 1 && gm.GetChoice("tm_fog_count") >= 1 },
+        new() { Id = "combo_all", Name = "六味成席", Desc = "冷场桌上的六对连携，都尝过一遍。",
+            When = gm => CountPrefix(gm, "ch18_combo_") >= 6 },
     };
 
     public static Def ById(string id) => All.Find(d => d.Id == id);

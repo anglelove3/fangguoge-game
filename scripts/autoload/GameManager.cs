@@ -270,7 +270,12 @@ public partial class GameManager : Node
         int after = NumericData.StageIndex(Growth);
         GD.Print($"[成长值] {Growth} (+{value}) · 阶段《{NumericData.StageOf(Growth).Title}》");
         if (after > before)
-            GD.Print($"[成长值] 阶段提升：《{NumericData.StageOf(Growth).Title}》");
+        {
+            var stage = NumericData.StageOf(Growth);
+            GD.Print($"[成长值] 阶段提升：《{stage.Title}》");
+            // 晋级纸卡：当场看见抬头 + perk，不只写后台账
+            RaiseMetaToast($"成长 · 《{stage.Title}》", stage.Perk);
+        }
         Achievements.Check(this);
     }
 

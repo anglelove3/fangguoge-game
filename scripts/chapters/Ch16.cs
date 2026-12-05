@@ -301,7 +301,17 @@ public partial class Ch16 : ChapterBase
     private void ShowFinal()
     {
         StoryClock.UseSegment("final");
-        DialogueManager.Instance.ShowChoice(ChapterId, "final", OnFinalChosen);
+        // 限时 18 秒：光标闪着也不点——沉默也是第四种落笔
+        DialogueManager.Instance.ShowChoice(ChapterId, "final", OnFinalChosen, 18f, OnFinalTimeout);
+    }
+
+    private void OnFinalTimeout()
+    {
+        // 99 = 没发出去的那一种（和第五章晚安沉默同口径）
+        GameManager.Instance.RecordChoice($"{ChapterId}_final", 99);
+        UnlockGate("deleted");
+        var dm = DialogueManager.Instance;
+        dm.PlaySequence(ChapterId, "choice_silence", StartOutro);
     }
 
     private void OnFinalChosen(int index)
