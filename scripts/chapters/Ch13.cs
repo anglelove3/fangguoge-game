@@ -14,7 +14,7 @@ using System.Collections.Generic;
 /// 【与第十一章的联动】开场形态由 ch12_charge1 的选择决定：稳充线骑到街口才下车；
 /// 赌线电量耗尽在坡下、推 5 公里进城——「越接近越慢」的物理版。
 ///
-/// 【BGM】老街 No.1 → 长堤 No.3（慢板）→ 小馆 No.1 → 夜堤 No.3，不再用公路曲——
+/// 【BGM】现女友小太阳主打（章内同主题变奏），不再用公路曲——
 /// 到了她的城市，轮子的声音就停了。
 /// </summary>
 public partial class Ch13 : ChapterBase
@@ -81,7 +81,7 @@ public partial class Ch13 : ChapterBase
         if (GameManager.Instance.ChoiceHistory.TryGetValue("ch12_charge1", out var saved))
             chargeIndex = saved == 1 ? 1 : 0;
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -18f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -18f, 1.5f);
 
         bgStreet = GetNode<TextureRect>("Background");
         bgBank = GetNode<TextureRect>("Bank");
@@ -122,10 +122,7 @@ public partial class Ch13 : ChapterBase
         phoneBtn.Visible = true;
         flavorBank.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, $"street_arrive_{chargeIndex}", OnIntroFinished);
     }
@@ -321,16 +318,19 @@ public partial class Ch13 : ChapterBase
         hintLabel.Visible = false;
         flavorStreet.Visible = false;
 
-        // 长堤淡入 + 20 秒缓慢推近——「越接近越慢」的镜头语言
+        // 长堤淡入 + 缓慢推近——「越接近越慢」；减弱动效时只淡入不推镜
         CrossfadeTo(bgBank, 1.4f);
         bgBank.PivotOffset = new Vector2(896, 512);
         bgBank.Scale = Vector2.One;
-        var zoom = CreateTween();
-        zoom.TweenProperty(bgBank, "scale", new Vector2(1.12f, 1.12f), 20f)
-            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        if (GameSettings.Instance?.ReduceMotion != true)
+        {
+            var zoom = CreateTween();
+            zoom.TweenProperty(bgBank, "scale", new Vector2(1.12f, 1.12f), 20f)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        }
 
         StoryClock.UseSegment("walk");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -16f, 2.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -16f, 2.5f);
 
         var dm = DialogueManager.Instance;
         dm.PlaySequence(ChapterId, "walk_arrive", () =>
@@ -358,11 +358,26 @@ public partial class Ch13 : ChapterBase
         StoryClock.UseSegment("meet");
 
         var dm = DialogueManager.Instance;
-        dm.PlaySequence(ChapterId, "meet_intro", () =>
+        void AfterMeetIntro()
         {
             // 限时 12 秒：见面第一句话也可以是先笑，谁都没先开口
             dm.ShowChoice(ChapterId, "firstword", OnFirstWordChosen, 12f, OnFirstWordTimeout);
-        });
+        }
+        // 二周目轻认人：走过别的后来，再走到长亭门口
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch13_ng_meet"))
+        {
+            gm.RecordChoice("ch13_ng_meet", 1);
+            dm.PlaySequence(ChapterId, "meet_ng", () =>
+                dm.PlaySequence(ChapterId, "meet_intro", AfterMeetIntro));
+        }
+        else
+        {
+            dm.PlaySequence(ChapterId, "meet_intro", AfterMeetIntro);
+        }
     }
 
     private void OnFirstWordTimeout()
@@ -394,7 +409,7 @@ public partial class Ch13 : ChapterBase
 
         CrossfadeTo(bgXiaoguan, 1.2f);
         StoryClock.UseSegment("night");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -16f, 2.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -16f, 2.0f);
 
         var dm = DialogueManager.Instance;
         dm.PlaySequence(ChapterId, "supper_arrive", () =>
@@ -445,7 +460,7 @@ public partial class Ch13 : ChapterBase
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         night.TweenProperty(bgXiaoguan, "modulate:a", 0.0f, 1.4f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -15f, 2.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -15f, 2.5f);
 
         // 解锁夜段聊天
         UnlockGate("night");
@@ -501,18 +516,22 @@ public partial class Ch13 : ChapterBase
 
     private void FinishEnding()
     {
+        // 告别轻漂移先走完一小段，再切约会章；减弱动效直接交棒
         var bg = GetNodeOrNull<TextureRect>("Background");
-        if (bg != null)
+        const float farewell = 2.8f;
+        if (bg != null && GameSettings.Instance?.ReduceMotion != true)
         {
             bg.PivotOffset = GetViewportRect().Size / 2f;
             var drift = CreateTween();
             drift.SetParallel(true);
-            drift.TweenProperty(bg, "position:x", bg.Position.X - 90f, 20.0)
+            drift.TweenProperty(bg, "position:x", bg.Position.X - 28f, farewell)
                 .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-            drift.TweenProperty(bg, "scale", new Vector2(1.045f, 1.045f), 20.0)
+            drift.TweenProperty(bg, "scale", new Vector2(1.02f, 1.02f), farewell)
                 .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+            drift.Chain().TweenCallback(Callable.From(() =>
+                GoToNextChapter("res://scenes/chapters/ch18/ch18.tscn", 18)));
+            return;
         }
-        // 约会章插在十里长亭和她来学校之间：他自己买票，只有两个人
         GoToNextChapter("res://scenes/chapters/ch18/ch18.tscn", 18);
     }
 

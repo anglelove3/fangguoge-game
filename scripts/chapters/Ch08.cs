@@ -40,7 +40,7 @@ public partial class Ch08 : ChapterBase
     {
         GD.Print("第八章：放过自己 —— 酒过三巡，才敢说的话");
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -14f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -14f, 1.5f);
 
         hotspotsRoot = GetNode<Control>("Hotspots");
         hintLabel = GetNode<Label>("HintLabel");
@@ -84,30 +84,42 @@ public partial class Ch08 : ChapterBase
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         // 第三轮：河边开场——先把他一个人放在黄昏的河堤上，想完事情再去夜摊。
         var bg = GetNodeOrNull<TextureRect>("Background");
         if (bg != null)
         {
             stallBg = bg.Texture;
-            if (ResourceLoader.Exists("res://assets/art/backgrounds/river_dusk_v1.png"))
+            if (ResourceLoader.Exists("res://assets/art/backgrounds/river_dusk_v2.jpg"))
             {
-                bg.Texture = GD.Load<Texture2D>("res://assets/art/backgrounds/river_dusk_v1.png");
+                bg.Texture = GD.Load<Texture2D>("res://assets/art/backgrounds/river_dusk_v2.jpg");
                 // 【第三轮回归抓到】河边开场时酒瓶和两只杯子还挂在河面上——
                 // 倒酒道具要到 BackToNightStall() 回到夜摊才该出现。
                 if (drink != null)
                     drink.Visible = false;
             }
         }
-        DialogueManager.Instance.PlaySequence(ChapterId, "river_intro", () =>
+        void AfterRiverIntro()
         {
             // 第三轮：二十秒内不选，也是答案——就坐着看河水
             DialogueManager.Instance.ShowChoice(ChapterId, "river", OnRiverChosen, 20f, OnRiverTimeout);
-        });
+        }
+        // 二周目轻认人：走过后来再坐回河堤，多两句不泄条件的余温
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch08_ng_river"))
+        {
+            gm.RecordChoice("ch08_ng_river", 1);
+            DialogueManager.Instance.PlaySequence(ChapterId, "river_ng", () =>
+                DialogueManager.Instance.PlaySequence(ChapterId, "river_intro", AfterRiverIntro));
+        }
+        else
+        {
+            DialogueManager.Instance.PlaySequence(ChapterId, "river_intro", AfterRiverIntro);
+        }
     }
 
     /// <summary>河边的「不选」——比任何选项都真实的那种回答</summary>
@@ -206,6 +218,23 @@ public partial class Ch08 : ChapterBase
         LiveEvents.Fire(this, ChapterId, "ch08_ma_cold");
         // 回声：第七章聚会回得干脆，她后来提了一句
         LiveEvents.Fire(this, ChapterId, "echo_ch08_jie_comfort");
+
+        // 二周目：四杯都亲手倒过一次，酒桌上的路就认得了。
+        // 只省去重复操作，真正要接住的那句话仍由玩家自己选。
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm.HasChoice("ch08_poured_once") && !gm.HasChoice("ch08_ng_pour_skip"))
+        {
+            gm.RecordChoice("ch08_ng_pour_skip", 1);
+            pourCount = 4;
+            drink?.FillInstant();
+            hotspotsRoot.Visible = false;
+            hintLabel.Visible = false;
+            DialogueManager.Instance.PlaySequence(ChapterId, "pour_skip", StartReplyChoice);
+            return;
+        }
     }
 
     private void UpdateHint()
@@ -251,6 +280,8 @@ public partial class Ch08 : ChapterBase
         HotspotGlow.Sparkle(pourBtn);
 
         pourCount++;
+        if (pourCount >= 4 && GameManager.Instance?.HasChoice("ch08_poured_once") != true)
+            GameManager.Instance?.RecordChoice("ch08_poured_once", 1);
         UpdateHint();
 
         int cup = pourCount;
@@ -315,8 +346,8 @@ public partial class Ch08 : ChapterBase
         {
             if (!GodotObject.IsInstanceValid(this))
                 return;
-            // 第二十四轮 F35：碰杯是这一章的情绪转折——苦涩（Gym3）从这一口起转成释然（Piano Between）
-            AudioManager.Instance?.PlayBgm(AudioManager.BgmPianoBetween, -14f, 2.5f);
+            // v1.25：暗版收束 → 短静默 → 小太阳轻触（正式主打从第十一章接稳）
+            AudioManager.Instance?.PlayBgm("", 0f, 1.8f);
             DialogueManager.Instance.PlaySequence(ChapterId, "outro", () =>
             {
                 // 第十九轮保底（F16）：玩家跳过了删除引导也没关系——剧情上"回去的路上"这一刀照样落。
@@ -324,8 +355,15 @@ public partial class Ch08 : ChapterBase
                 // 已经亲手删过的话，DeleteFriend 幂等，不会重复落档。
                 GameManager.Instance?.DeleteFriend("baobao", "ch08_auto_delete");
 
-                AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 2.5f);
-                GoToNextChapter("res://scenes/chapters/ch09/ch09.tscn", 9);
+                // 小太阳先立住几秒，再淡进第九章，别刚起音就被暗曲盖掉
+                AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -18f, 2.8f);
+                DialogueManager.Instance?.HoldMetaToasts(4.5f);
+                GetTree().CreateTimer(2.6).Timeout += () =>
+                {
+                    if (!GodotObject.IsInstanceValid(this))
+                        return;
+                    GoToNextChapter("res://scenes/chapters/ch09/ch09.tscn", 9);
+                };
             });
         });
     }

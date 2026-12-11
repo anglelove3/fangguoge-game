@@ -26,6 +26,7 @@ public partial class HerPovMoment : Control
 
     private string[] captions;
     private float[] capTimes;
+    private bool overlayLocked;
 
     public HerPovMoment(System.Action done)
     {
@@ -36,6 +37,8 @@ public partial class HerPovMoment : Control
     {
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
         var size = GetViewportRect().Size;
 
         // 全黑（但带一点冷的蓝——夜里广场的光）
@@ -117,7 +120,8 @@ public partial class HerPovMoment : Control
 
     public override void _Process(double delta)
     {
-        t += (float)delta;
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        t += (float)delta * (calm ? 1.45f : 1f);
         float sizeOk = GetViewportRect().Size.X;
 
         // 字幕推进
@@ -169,12 +173,34 @@ public partial class HerPovMoment : Control
                                         0.62f + 0.38f * screenBright);
         }
 
-        if (t >= 13.6f)
+        // 收束淡出，避免黑场硬切回广场
+        const float endAt = 12.8f;
+        const float fade = 0.85f;
+        if (t >= endAt)
         {
+            float a = 1f - Mathf.Clamp((t - endAt) / fade, 0f, 1f);
+            Modulate = new Color(1f, 1f, 1f, a);
+        }
+        if (t >= endAt + fade)
+        {
+            ReleaseOverlay();
             var cb = onDone;
             QueueFree();
             cb?.Invoke();
             return;
         }
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 }

@@ -8,7 +8,8 @@
       },
       {
         "speaker": "我",
-        "text": "（——不对。是我又一次，坐回了这张桌子前。）"
+        "text": "（——不对。是我又一次，坐回了这张桌子前。）",
+        "portrait": "luxun_half_prologue"
       },
       {
         "speaker": "",
@@ -30,7 +31,8 @@
       },
       {
         "speaker": "我",
-        "text": "（这台电脑，陪我熬过的夜比我的床还多。）"
+        "text": "（这台电脑，陪我熬过的夜比我的床还多。）",
+        "portrait": "luxun_half_prologue"
       },
       {
         "speaker": "",
@@ -71,11 +73,13 @@
       },
       {
         "speaker": "我",
-        "text": "（风从窗缝里钻进来，凉凉的。）"
+        "text": "（风从窗缝里钻进来，凉凉的。）",
+        "portrait": "luxun_half_prologue"
       },
       {
         "speaker": "我",
-        "text": "（秋天的晚上，安静得刚刚好。）"
+        "text": "（秋天的晚上，安静得刚刚好。）",
+        "portrait": "luxun_half_prologue"
       }
     ],
     "all_found": [

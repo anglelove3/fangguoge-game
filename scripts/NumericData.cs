@@ -77,6 +77,15 @@ public static class NumericData
         public int PityFrontDraws { get; set; } = 3;
     }
 
+    public class EndingsCfg
+    {
+        public int SunnyAffection { get; set; } = 70;
+        public int SunnyCourage { get; set; } = 65;
+        public int SouthAffection { get; set; } = 50;
+        public int SouthCourage { get; set; } = 50;
+        public int HiddenAffectionMax { get; set; } = 50;
+    }
+
     public class NumericFile
     {
         public GrowthCfg Growth { get; set; } = new();
@@ -84,6 +93,7 @@ public static class NumericData
         public EnemyCurveCfg EnemyCurve { get; set; } = new();
         public ScoreCfg Score { get; set; } = new();
         public EconomyCfg Economy { get; set; } = new();
+        public EndingsCfg Endings { get; set; } = new();
     }
 
     private static NumericFile data;
@@ -118,8 +128,14 @@ public static class NumericData
         return idx + 1 < stages.Count ? stages[idx + 1] : null;
     }
 
-    /// <summary>双线换算：剧情成长阶段反哺冷场战斗 —— 开局暖场加成（「开始懂」起 +1）</summary>
-    public static int CombatWarmthBonus(int growth) => StageIndex(growth) >= 2 ? 1 : 0;
+    /// <summary>双线换算：剧情成长阶段反哺冷场战斗 —— 开局暖场（「开始懂」+1，「开始懂了」再 +1）</summary>
+    public static int CombatWarmthBonus(int growth)
+    {
+        int stage = StageIndex(growth);
+        if (stage >= 4) return 2;
+        if (stage >= 2) return 1;
+        return 0;
+    }
 
     /// <summary>双线换算：暴击率加成（「很懂了」起 +CritStageBonus）</summary>
     public static float CombatCritBonus(int growth) => StageIndex(growth) >= 3 ? Data.Formula.CritStageBonus : 0f;

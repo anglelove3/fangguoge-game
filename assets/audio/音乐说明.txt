@@ -1,18 +1,52 @@
+========== v1.25+ 双主打曲库（Kevin MacLeod / incompetech.com，CC BY）==========
+片尾 credits 已同步本说明。现女友「小太阳」正式曲交稿后，覆盖 bgm_sun_theme_v1.mp3 即可。
+
+
+正式 credits 页必须署名：
+  Music by Kevin MacLeod (incompetech.com)
+  Licensed under Creative Commons: By Attribution 4.0 License
+  http://creativecommons.org/licenses/by/4.0/
+
+bgm_ex_theme_v1.mp3
+  曲目：Reminiscing
+  角色：前女友主打
+
+bgm_ex_dark_v1.mp3
+  曲目：Past Sadness
+  角色：前女友暗版（撕裂深夜）
+
+bgm_sun_theme_v1.mp3
+  曲目：Happy Alley
+  角色：现女友「小太阳」占位曲（Happy Alley / CC BY）。录视频/试玩可先听；成曲后整曲覆盖 bgm_sun_theme_v1.mp3 即可，代码映射不用改
+
+bgm_sun_date_v1.mp3
+  曲目：Smoother Move
+  角色：约会近版变奏
+
+bgm_sun_travel_v1.mp3
+  曲目：Carefree
+  角色：旅行开阔变奏（与旧 bgm_road_v1 同源）
+
+bgm_combat_v1.mp3
+  曲目：Thinking Music
+  角色：冷场桌独立气氛曲（不蹭主打）
+
+========== 辅曲 / 旧库存（主流程已让位）==========
+
 gymnopedie_no1.ogg
 曲目：Erik Satie — Gymnopédie No. 1（钢琴演奏：Robin Alciatore）
 来源：https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg
 许可证：公有领域（Public Domain）
+用途：主菜单极轻回声
 
-gymnopedie_no2.ogg / gymnopedie_no3.ogg（第十一轮新增：第三章 / 第四章）
+gymnopedie_no2.ogg / gymnopedie_no3.ogg
 曲目：Erik Satie — Gymnopédie No. 2 / No. 3（演奏：Kevin MacLeod）
-专辑：Classical Sampler（2011）
-来源：https://incompetech.com/music/royalty-free/index.html?isearch=Satie
 许可证：Creative Commons Attribution 3.0（CC BY 3.0）
-要求署名——正式credits页必须写上：
-  "Gymnopédies No.2 & No.3 by Kevin MacLeod (incompetech.com),
-   licensed under Creative Commons Attribution 3.0"
-（No.1 用的公有领域录音，不需要署名；换掉这两首时记得同步删除本段）
+用途：旧档兼容，主流程不再抢戏
 
-说明：这是 DEMO 阶段的占位背景音乐。之后想换音乐，
-替换 assets/audio/bgm/ 里的文件，并同步修改
-scripts/autoload/AudioManager.cs 里的 DefaultBgmPath 即可。
+bgm_road_v1.mp3 / bgm_sad_trio.mp3 / bgm_heartbreaking.mp3 /
+bgm_warm_v1.ogg / bgm_release_v1.mp3 / bgm_piano_between.mp3
+  旧心情曲库文件保留；代码侧 Warm/Release/Road 已别名到新主打。
+
+说明：替换现女友正式曲时，覆盖 bgm_sun_theme_v1.mp3（及如需同步的 Date/Travel 变奏），
+不必改 AudioManager 常量名。

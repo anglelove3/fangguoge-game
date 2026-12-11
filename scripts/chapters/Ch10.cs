@@ -122,7 +122,7 @@ public partial class Ch10 : ChapterBase
 
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch10.json") ?? new ChapterConfig();
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym2, -16f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -16f, 1.5f);
 
         bgDorm = GetNode<TextureRect>("Background");
         bgLab = GetNode<TextureRect>("Lab");
@@ -221,10 +221,7 @@ public partial class Ch10 : ChapterBase
         flavorLab.Visible = false;
         flavorWedding.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
@@ -651,7 +648,7 @@ public partial class Ch10 : ChapterBase
         hintLabel.Visible = false;
         DipTo(bgDorm);
         StoryClock.UseSegment("night2");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -16f, 2.0f); // 夜里私聊那首
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -16f, 2.0f); // 夜里私聊那首
         DialogueManager.Instance.PlaySequence(ChapterId, "night2_arrive", EnterDorm2);
     }
 
@@ -697,7 +694,7 @@ public partial class Ch10 : ChapterBase
         hintLabel.Visible = false;
         CrossfadeTo(bgWedding, 1.3f);
         StoryClock.UseSegment("wedding");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 2.0f); // 婚宴用稍快的那首
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -14f, 2.0f); // 婚宴用稍快的那首
         FadeCrowd(-18f, 2.4f);
         DialogueManager.Instance.PlaySequence(ChapterId, "wedding_arrive", EnterWedding);
     }
@@ -779,10 +776,19 @@ public partial class Ch10 : ChapterBase
         AudioManager.Instance?.PlaySfx(AudioManager.SfxClink, -6f, 0.03f);
         hintLabel.Visible = false;
 
-        dm.PlaySequence(ChapterId, "toast_intro", () =>
+        dm.PlaySequence(ChapterId, "toast_intro", () => AskToast());
+    }
+
+    private void AskToast()
+    {
+        // 一桌人等着：十来秒里必须当场接话。没接住就再问一次，不替玩家选。
+        DialogueManager.Instance.ShowChoice(ChapterId, "toast", OnToastChosen, 12f, () =>
         {
-            DialogueManager.Instance.ShowChoice(ChapterId, "toast", OnToastChosen);
-        });
+            if (!GodotObject.IsInstanceValid(this) || toastChosen)
+                return;
+            DialogueManager.Instance?.ShowMetaToast("一桌人还在等", "杯子已经举起来了。接一句，也算数。");
+            AskToast();
+        }, "（桌上的人还在等）");
     }
 
     private void OnToastChosen(int index)
@@ -819,7 +825,7 @@ public partial class Ch10 : ChapterBase
         DipTo(bgDorm);
         StoryClock.UseSegment("wedding_night");
         FadeCrowd(-60f, 1.6f); // 出了宴会厅，人声就留在门里了
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -16f, 2.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -16f, 2.0f);
         DialogueManager.Instance.PlaySequence(ChapterId, "night3_arrive", EnterDorm3);
     }
 
@@ -862,7 +868,7 @@ public partial class Ch10 : ChapterBase
         hintLabel.Visible = false;
         CrossfadeTo(bgGate, 1.4f);
         StoryClock.UseSegment("gate");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -15f, 2.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -15f, 2.5f);
         DialogueManager.Instance.PlaySequence(ChapterId, "gate_arrive", PlayOutro);
     }
 

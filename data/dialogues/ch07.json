@@ -61,7 +61,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就是说！等你这句话，等了一下午"
+        "text": "就是说！等你这句话，等了一下午",
+        "portrait": "jingen_smile"
       },
       {
         "speaker": "俊杰（师弟）",
@@ -109,7 +110,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就是说，你人到了就行，别的不用你操心"
+        "text": "就是说，你人到了就行，别的不用你操心",
+        "portrait": "jingen_laugh"
       },
       {
         "speaker": "三金师兄",
@@ -153,7 +155,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就——是——说——！迟到的人，自罚三杯茶！"
+        "text": "就——是——说——！迟到的人，自罚三杯茶！",
+        "portrait": "jingen_smile"
       },
       {
         "speaker": "",
@@ -175,7 +178,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就是说，上次他点了盘苦瓜炒苦瓜"
+        "text": "就是说，上次他点了盘苦瓜炒苦瓜",
+        "portrait": "jingen_smile"
       },
       {
         "speaker": "我",
@@ -183,7 +187,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "懂行！老板——辣子鸡一份！"
+        "text": "懂行！老板——辣子鸡一份！",
+        "portrait": "jingen_smile"
       }
     ],
     "menu_echo_la": [
@@ -205,7 +210,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就是说，从一而终！老板——辣子鸡一份！"
+        "text": "就是说，从一而终！老板——辣子鸡一份！",
+        "portrait": "jingen_smile"
       }
     ],
     "friends_1": [
@@ -227,7 +233,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就是说，实验做不出来算什么？饭吃得出来就行。"
+        "text": "就是说，实验做不出来算什么？饭吃得出来就行。",
+        "portrait": "jingen_smile"
       },
       {
         "speaker": "",
@@ -245,7 +252,8 @@
     "friends_more": [
       {
         "speaker": "金艮",
-        "text": "就是说，你今天话少，那这桌菜就得替你多听着。"
+        "text": "就是说，你今天话少，那这桌菜就得替你多听着。",
+        "portrait": "jingen_smile"
       },
       {
         "speaker": "",
@@ -276,7 +284,8 @@
       },
       {
         "speaker": "金艮",
-        "text": "就是说，谁最后一个收筷子谁买单！"
+        "text": "就是说，谁最后一个收筷子谁买单！",
+        "portrait": "jingen_smile"
       },
       {
         "speaker": "俊杰（师弟）",

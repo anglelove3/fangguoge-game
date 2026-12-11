@@ -150,7 +150,8 @@
       },
       {
         "speaker": "老友",
-        "text": "在呢，怎么了？"
+        "text": "在呢，怎么了？",
+        "portrait": "roommate_surprised"
       },
       {
         "speaker": "我",

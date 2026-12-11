@@ -39,6 +39,20 @@ public partial class GameSettings : Node
     /// <summary>减弱动效：关掉震屏、弹跳这类动静大的动画（晕动效的玩家用）</summary>
     public bool ReduceMotion { get; set; } = false;
 
+    /// <summary>作品集演示：本幕结构 / 组件旁白每次进章都提，不记「已看过」</summary>
+    public bool ShowcaseHints { get; set; } = false;
+
+    /// <summary>
+    /// 允许冷场旁观者使用官方样例 Live2D（Haru/Mao）。默认关，避免串戏；
+    /// 正式 `.model3.json` 不走此开关。开发按 F10 切换。
+    /// </summary>
+    public bool AllowSampleLive2D { get; set; } = false;
+
+    /// <summary>
+    /// 江晚萤/陆洵正式 Live2D：有模型时在冷场/对白/同框启用。默认开；关则强制 L2/静帧。
+    /// </summary>
+    public bool EnableCharacterLive2D { get; set; } = true;
+
     /// <summary>软反馈：重要选择后用心跳灯色暗示「有分量」，不飘好感数字（默开；可关）</summary>
     public bool SoftFeedback { get; set; } = true;
 
@@ -59,6 +73,13 @@ public partial class GameSettings : Node
 
     /// <summary>文字大小（0.85~1.35，第三轮：玩家反馈字小看不清）</summary>
     public float TextScale { get; set; } = 1.0f;
+
+    /// <summary>按文字大小设置换算字号（选项 / 手机主文 / 冷场状态栏共用）</summary>
+    public static int ScaledFont(int baseSize)
+    {
+        float scale = Instance?.TextScale ?? 1.0f;
+        return Math.Max(12, (int)(baseSize * scale));
+    }
 
     /// <summary>文字速度换算成"每秒几个字"（打字机用）</summary>
     public float CharsPerSecond => Mathf.Lerp(12f, 60f, Mathf.Clamp(TextSpeed, 0f, 1f));
@@ -96,6 +117,9 @@ public partial class GameSettings : Node
         AmbienceVolume = (float)cfg.GetValue(Section, "ambience", AmbienceVolume);
         DialogAlpha = Mathf.Clamp((float)cfg.GetValue(Section, "dialog_alpha", DialogAlpha), 0.55f, 1f);
         ReduceMotion = (bool)cfg.GetValue(Section, "reduce_motion", ReduceMotion);
+        ShowcaseHints = (bool)cfg.GetValue(Section, "showcase_hints", ShowcaseHints);
+        AllowSampleLive2D = (bool)cfg.GetValue(Section, "allow_sample_live2d", AllowSampleLive2D);
+        EnableCharacterLive2D = (bool)cfg.GetValue(Section, "enable_character_live2d", EnableCharacterLive2D);
         SoftFeedback = (bool)cfg.GetValue(Section, "soft_feedback", SoftFeedback);
         TextSpeed = (float)cfg.GetValue(Section, "text_speed", TextSpeed);
         TextScale = Mathf.Clamp((float)cfg.GetValue(Section, "text_scale", TextScale), 0.85f, 1.35f);
@@ -113,6 +137,9 @@ public partial class GameSettings : Node
         cfg.SetValue(Section, "ambience", AmbienceVolume);
         cfg.SetValue(Section, "dialog_alpha", DialogAlpha);
         cfg.SetValue(Section, "reduce_motion", ReduceMotion);
+        cfg.SetValue(Section, "showcase_hints", ShowcaseHints);
+        cfg.SetValue(Section, "allow_sample_live2d", AllowSampleLive2D);
+        cfg.SetValue(Section, "enable_character_live2d", EnableCharacterLive2D);
         cfg.SetValue(Section, "soft_feedback", SoftFeedback);
         cfg.SetValue(Section, "text_speed", TextSpeed);
         cfg.SetValue(Section, "text_scale", TextScale);

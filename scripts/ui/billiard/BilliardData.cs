@@ -58,6 +58,31 @@ public static class BilliardData
         public string Title { get; set; } = "";
         public HudText Hud { get; set; } = new();
         public Dictionary<string, List<CommentLine>> Comments { get; set; } = new();
+        public List<Puzzle> Puzzles { get; set; } = new();
+    }
+
+    public class PuzzleBall
+    {
+        public int Number { get; set; }
+        public float X { get; set; }
+        public float Y { get; set; }
+    }
+
+    /// <summary>
+    /// 残局只描述台面、花色与杆数；目标统一为清掉自己的球后收黑八，
+    /// 不依赖反弹次数等当前物理层没有稳定记录的数据。
+    /// </summary>
+    public class Puzzle
+    {
+        public string Id { get; set; } = "";
+        public string Title { get; set; } = "";
+        public string Intro { get; set; } = "";
+        public string Difficulty { get; set; } = "入门";
+        public string GoalPreview { get; set; } = "";
+        public string Hint { get; set; } = "";
+        public int ShotLimit { get; set; } = 1;
+        public int PlayerSuit { get; set; } = 0;
+        public List<PuzzleBall> Balls { get; set; } = new();
     }
 
     // ==================== 读取 ====================
@@ -70,4 +95,7 @@ public static class BilliardData
     /// <summary>取一组台词（事件名：start / your_turn / win …）；没有就返回空表</summary>
     public static List<CommentLine> Comments(string key) =>
         Data.Comments.TryGetValue(key, out var list) ? list : new List<CommentLine>();
+
+    public static Puzzle PuzzleById(string id) =>
+        Data.Puzzles.Find(p => p.Id == id);
 }

@@ -1,8 +1,8 @@
 [gd_scene load_steps=4 format=3 uid="uid://ch17scene001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch17.cs" id="1_ch17"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch17_meet_v1.jpg" id="2_meet"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch17_home_v1.jpg" id="3_home"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch17_meet_v2.jpg" id="2_meet"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch17_home_v2.jpg" id="3_home"]
 
 [node name="Ch17" type="Control"]
 layout_mode = 3

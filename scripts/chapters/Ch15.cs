@@ -62,7 +62,7 @@ public partial class Ch15 : ChapterBase
     {
         GD.Print("第十五章：那束光 —— 不用算里程的那一夜");
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -18f, 2.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -18f, 2.0f);
 
         art = GetNode<NetcafeArt>("Netcafe");
         bgStreet = GetNode<TextureRect>("Street");
@@ -105,10 +105,7 @@ public partial class Ch15 : ChapterBase
         flavorHall.Visible = false;
         flavorBooth.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "street", StartHall);
     }
@@ -335,7 +332,7 @@ public partial class Ch15 : ChapterBase
             StoryClock.UseSegment("dawn");
 
             // 天亮：切主旋律（序章那首歌在这里回来一次，给第十六章的尾声做呼应）
-            AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -19f, 4.0f);
+            AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -19f, 4.0f);
 
             var tw = CreateTween();
             tw.TweenProperty(bgBoothDim, "modulate", new Color(1.08f, 1.04f, 0.96f, 1f), 2.5f)

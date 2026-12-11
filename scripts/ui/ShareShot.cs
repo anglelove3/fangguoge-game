@@ -27,8 +27,16 @@ public static class ShareShot
         }
         if (region.HasValue)
         {
+            // Control 坐标是视口设计分辨率（1920×1080）；截图像素可能是窗口覆盖分辨率（如 1280×720）
             var r = region.Value;
-            var rect = new Rect2I((int)r.Position.X, (int)r.Position.Y, (int)r.Size.X, (int)r.Size.Y);
+            var vpSize = host.GetViewport().GetVisibleRect().Size;
+            float sx = vpSize.X > 1f ? img.GetWidth() / vpSize.X : 1f;
+            float sy = vpSize.Y > 1f ? img.GetHeight() / vpSize.Y : 1f;
+            var rect = new Rect2I(
+                (int)Math.Floor(r.Position.X * sx),
+                (int)Math.Floor(r.Position.Y * sy),
+                Math.Max(1, (int)Math.Ceiling(r.Size.X * sx)),
+                Math.Max(1, (int)Math.Ceiling(r.Size.Y * sy)));
             rect = rect.Intersection(new Rect2I(0, 0, img.GetWidth(), img.GetHeight()));
             if (rect.Size.X > 8 && rect.Size.Y > 8)
                 img = img.GetRegion(rect);
@@ -45,7 +53,8 @@ public static class ShareShot
             var gm = GameManager.Instance;
             if (gm != null)
             {
-                gm.RecordChoice("share_saved", gm.GetChoice("share_saved") + 1);
+                int prev = gm.GetChoice("share_saved");
+                gm.RecordChoice("share_saved", (prev < 0 ? 0 : prev) + 1);
                 Achievements.Check(gm);
             }
         }

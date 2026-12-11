@@ -43,7 +43,9 @@ public partial class BalanceScale : Node2D
     public float CurrentTilt01 => Mathf.Clamp(Mathf.Abs(currentAngle) / 10f, 0f, 1f);
 
     /// <summary>接近平衡（|角度| < 1.5°）——第三轮 F5：平衡的瞬间左右浮现美好画面</summary>
-    public bool IsBalanced => Mathf.Abs(currentAngle + IdleAmp * Mathf.Sin(timeAcc * 1.15f)) < 1.5f;
+    private float IdleNow => GameSettings.Instance?.ReduceMotion == true ? 0f : IdleAmp;
+
+    public bool IsBalanced => Mathf.Abs(currentAngle + IdleNow * Mathf.Sin(timeAcc * 1.15f)) < 1.5f;
 
     /// <summary>左托盘上的记忆纸片数量（三张卡片）</summary>
     public int MemoryChips { get; private set; }
@@ -149,7 +151,7 @@ public partial class BalanceScale : Node2D
 
     public override void _Draw()
     {
-        float shown = currentAngle + IdleAmp * Mathf.Sin(timeAcc * 1.15f);
+        float shown = currentAngle + IdleNow * Mathf.Sin(timeAcc * 1.15f);
 
         // 第三轮：水彩天平贴图（与分屏两幅画的画风统一）——整图绕横杆中点旋转表达倾斜，
         // 贴图缺失时回退到下面的程序化绘制

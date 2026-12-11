@@ -411,11 +411,12 @@ public partial class NotesAppPage : PhoneAppPage
             && note.States.TryGetValue(note.FixedState, out var fixedState))
             return fixedState;
         int idx = GameManager.Instance?.GetChoice("ch16_final") ?? -1;
+        // 0 发出 / 1 改成别的 / 2 删掉 / 99 限时沉默——沉默与删掉同一态（草稿未发送）
         string key = idx switch
         {
             0 => "sent",
             1 => "soft",
-            2 => "deleted",
+            2 or 99 => "deleted",
             _ => "",
         };
         if (string.IsNullOrEmpty(key))

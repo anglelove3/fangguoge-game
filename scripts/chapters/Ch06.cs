@@ -40,7 +40,7 @@ public partial class Ch06 : ChapterBase
 
         // 第十一轮 B4：这一章是深夜，换第三首吉姆诺佩蒂（更慢、更空）
         // 第十一轮 B4：这一章是深夜，换第三首吉姆诺佩蒂（更慢、更空）
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -15f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -15f, 1.5f);
 
         background = GetNode<TextureRect>("Background");
         hotspotsRoot = GetNode<Control>("Hotspots");
@@ -75,10 +75,7 @@ public partial class Ch06 : ChapterBase
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
@@ -275,9 +272,9 @@ public partial class Ch06 : ChapterBase
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
 
-        var dayLab = GD.Load<Texture2D>("res://assets/art/backgrounds/day_lab_v3.jpg");
+        var dayLab = GD.Load<Texture2D>("res://assets/art/backgrounds/day_lab_v4.jpg");
         // 天亮了：深夜那首退场，回到主题曲（跟着画面一起淡过来）
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 2.2f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -14f, 2.2f);
         var tw = CreateTween();
         tw.TweenProperty(background, "modulate:a", 0f, 0.8);
         tw.TweenCallback(Callable.From(() =>

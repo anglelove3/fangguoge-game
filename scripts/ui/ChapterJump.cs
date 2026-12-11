@@ -13,10 +13,10 @@ public static class ChapterJump
     /// <summary>约会章。故事上在第十三章之后、第十四章之前，存档号单独用 18。</summary>
     public const int DateChapter = 18;
 
-    /// <summary>章节直达和结束页用的故事顺序。19/20/21 是第十七章之后的旅行篇。</summary>
+    /// <summary>章节直达和结束页用的故事顺序。旅行篇走完，才回到第十七章《后来》。</summary>
     public static readonly int[] StoryOrder =
     {
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 14, 15, 16, 17, 19, 20, 21,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 14, 15, 16, 19, 20, 21, 17,
     };
 
     public static readonly string[] ChapterNames =
@@ -57,15 +57,21 @@ public static class ChapterJump
         _ => chapter >= 0 && chapter < ChapterNames.Length ? ChapterNames[chapter] : $"第 {chapter} 章",
     };
 
+    /// <summary>章号在叙事顺序里的位置；99 代表故事已经走完。</summary>
+    public static int StoryRank(int chapter) =>
+        chapter >= 99 ? int.MaxValue : Array.IndexOf(StoryOrder, chapter);
+
     /// <summary>继续游戏里，这个章号现在能不能选。</summary>
     public static bool IsUnlocked(int chapter, int reached)
     {
         if (reached >= 99)
             return true;
         if (chapter == DateChapter)
-            return reached == DateChapter || reached >= 14;
-        int progress = reached == DateChapter ? 13 : reached;
-        return chapter <= progress;
+            return reached == DateChapter || StoryRank(reached) >= StoryRank(14);
+
+        int chapterRank = StoryRank(chapter);
+        int reachedRank = StoryRank(reached);
+        return chapterRank >= 0 && reachedRank >= chapterRank;
     }
 
     /// <summary>在 host 上弹章节选择面板，点选即跳章</summary>
@@ -76,9 +82,10 @@ public static class ChapterJump
     {
         var layer = new Control { MouseFilter = Control.MouseFilterEnum.Stop };
         layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(new EscDismiss());
         host.AddChild(layer);
 
-        layer.Draw += () => layer.DrawRect(layer.GetRect(), new Color(0.04f, 0.05f, 0.08f, 0.72f));
+        layer.Draw += () => layer.DrawRect(layer.GetRect(), PaperUi.Dim with { A = 0.72f });
         layer.GuiInput += e =>
         {
             if (e is InputEventMouseButton mb && mb.Pressed)
@@ -86,13 +93,7 @@ public static class ChapterJump
         };
 
         var panel = new Panel { MouseFilter = Control.MouseFilterEnum.Stop };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.11f, 0.14f, 0.96f),
-            BorderColor = new Color(0.90f, 0.80f, 0.55f, 0.5f),
-            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-        };
-        style.SetCornerRadiusAll(14);
+        var style = PaperUi.Drawer(14);
         style.ContentMarginLeft = 22; style.ContentMarginRight = 22;
         style.ContentMarginTop = 18; style.ContentMarginBottom = 18;
         panel.AddThemeStyleboxOverride("panel", style);
@@ -122,8 +123,18 @@ public static class ChapterJump
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         title.AddThemeFontSizeOverride("font_size", 28);
-        title.AddThemeColorOverride("font_color", new Color(0.95f, 0.93f, 0.85f));
+        title.AddThemeColorOverride("font_color", PaperUi.Ink);
         col.AddChild(title);
+        var legend = new Label
+        {
+            Text = "组件图例 · 骑行 / 天平 / 台球 / 冷场 / 旅行纸笺（手势·同框·行程牌）",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        legend.AddThemeFontSizeOverride("font_size", 15);
+        legend.AddThemeColorOverride("font_color", PaperUi.Muted);
+        col.AddChild(legend);
         col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8), MouseFilter = Control.MouseFilterEnum.Ignore });
 
         var scroll = new ScrollContainer { MouseFilter = Control.MouseFilterEnum.Stop };
@@ -145,7 +156,8 @@ public static class ChapterJump
         {
             int chapter = StoryOrder[si];
             bool unlocked = IsUnlocked(chapter, maxChapter);
-            bool done = furthestIdx >= 0 && si < furthestIdx;
+            var gmDone = GameManager.Instance;
+            bool done = gmDone != null && (gmDone.HasSeenPage($"walked_{chapter}") || ChapterHasPlayTrace(gmDone, chapter));
             int pick = chapter;
             string progress = unlocked ? ChapterCollectHint(pick) : "";
             var btn = new Button
@@ -160,11 +172,7 @@ public static class ChapterJump
                 CustomMinimumSize = new Vector2(0, 42),
                 Disabled = !unlocked,
             };
-            btn.AddThemeFontSizeOverride("font_size", 22);
-            btn.AddThemeColorOverride("font_disabled_color", new Color(0.55f, 0.55f, 0.58f, 0.7f));
-            btn.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.04f) });
-            btn.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = new Color(0.90f, 0.80f, 0.55f, 0.16f) });
-            btn.AddThemeStyleboxOverride("disabled", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.015f) });
+            PaperUi.StyleDrawerRow(btn, 22, done);
             if (unlocked)
             {
                 btn.Pressed += () =>
@@ -181,31 +189,24 @@ public static class ChapterJump
     /// 选章列表上的收集小点：闲笔见过几处 / 隐藏物找到几件。
     /// 只报完成度，不剧透还剩哪一处。
     /// </summary>
+    /// <summary>跳章只会把最远章推远，不会替没进过的章留下选择。有本章选择，才算真正走过。</summary>
+    private static bool ChapterHasPlayTrace(GameManager gm, int chapter)
+    {
+        string prefix = chapter == 0 ? "prologue_" : $"ch{chapter}_";
+        foreach (var key in gm.ChoiceHistory.Keys)
+            if (key.StartsWith(prefix))
+                return true;
+        return false;
+    }
+
     private static string ChapterCollectHint(int chapter)
     {
         var gm = GameManager.Instance;
         if (gm == null)
             return "";
 
-        string prefix = chapter == 0 ? "prologue" : $"ch{chapter:00}";
-        // 闲笔可能拆成 ch10_dorm / ch10_lab 多份，按文件名前缀累加
-        int flavorSeen = 0, flavorTotal = 0;
-        using (var dir = DirAccess.Open("res://data/flavor"))
-        {
-            if (dir != null)
-            {
-                dir.ListDirBegin();
-                string name;
-                while ((name = dir.GetNext()) != "")
-                {
-                    if (dir.CurrentIsDir() || !name.EndsWith(".json"))
-                        continue;
-                    string stem = name[..^5]; // 去掉 .json
-                    if (stem == prefix || stem.StartsWith(prefix + "_"))
-                        CountFlavor(stem, ref flavorSeen, ref flavorTotal, gm);
-                }
-            }
-        }
+        // 闲笔只认代码真接线的白名单（与 Journey 共用 FlavorSpots.CountForChapter）
+        FlavorSpots.CountForChapter(chapter, gm, out int flavorSeen, out int flavorTotal);
 
         int hiddenSeen = 0, hiddenTotal = 0;
         var hidden = DataStore.LoadJson<HiddenFile>("res://data/hidden_items.json");
@@ -224,32 +225,6 @@ public static class ChapterJump
         if (hiddenTotal > 0)
             parts.Add($"隐藏 {hiddenSeen}/{hiddenTotal}");
         return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
-    }
-
-    private static void CountFlavor(string key, ref int seen, ref int total, GameManager gm)
-    {
-        string path = $"res://data/flavor/{key}.json";
-        if (!FileAccess.FileExists(path))
-            return;
-        var file = DataStore.LoadJson<FlavorFile>(path);
-        if (file?.Spots == null)
-            return;
-        foreach (var spot in file.Spots)
-        {
-            total++;
-            if (gm.HasSeenPage($"flavor_{key}_{spot.Id}"))
-                seen++;
-        }
-    }
-
-    private class FlavorFile
-    {
-        public System.Collections.Generic.List<FlavorSpot> Spots { get; set; } = new();
-    }
-
-    private class FlavorSpot
-    {
-        public string Id { get; set; } = "";
     }
 
     private class HiddenFile

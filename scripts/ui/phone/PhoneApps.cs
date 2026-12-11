@@ -1767,6 +1767,15 @@ public partial class DemoAppPage : PhoneAppPage
             AddRemembersCard(linesBox);
         }
 
+        // 「他记得」：与她记得对称的便签账本
+        if (def.Id == "he_remembers")
+        {
+            int unlockedNow = CountUnlockedHeRemembers();
+            GameManager.Instance?.MarkPageSeen("he_remembers_app");
+            GameManager.Instance?.RecordChoice("he_remembers_seen_count", unlockedNow);
+            AddHeRemembersCard(linesBox);
+        }
+
         // 页脚小字
         var footer = new Label
         {
@@ -1848,6 +1857,75 @@ public partial class DemoAppPage : PhoneAppPage
             }
         }
         box.AddChild(Make($"她已经记下了 {unlocked} 件小事。", 21, new Color(0.45f, 0.45f, 0.48f)));
+    }
+
+    /// <summary>「他记得」已解锁条数</summary>
+    public static int CountUnlockedHeRemembers()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return 0;
+        var file = DataStore.LoadJson<RemembersFile>("res://data/text/he_remembers.json") ?? new RemembersFile();
+        int unlocked = 0;
+        foreach (var e in file.Entries)
+        {
+            int picked = string.IsNullOrEmpty(e.Choice) ? -1 : gm.GetChoice(e.Choice);
+            bool open = picked >= 0 && (e.Value == -1 || (e.Value == -2 && picked != 99) || picked == e.Value);
+            if (open)
+                unlocked++;
+        }
+        return unlocked;
+    }
+
+    private void AddHeRemembersCard(VBoxContainer box)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        var file = DataStore.LoadJson<RemembersFile>("res://data/text/he_remembers.json") ?? new RemembersFile();
+
+        Label Make(string text, int size, Color color)
+        {
+            var l = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+            l.AddThemeFontSizeOverride("font_size", size);
+            l.AddThemeColorOverride("font_color", color);
+            return l;
+        }
+
+        int unlocked = 0;
+        foreach (var e in file.Entries)
+        {
+            int picked = string.IsNullOrEmpty(e.Choice) ? -1 : gm.GetChoice(e.Choice);
+            bool open = picked >= 0 && (e.Value == -1 || (e.Value == -2 && picked != 99) || picked == e.Value);
+            if (open)
+            {
+                unlocked++;
+                box.AddChild(Make($"· {e.Title}", 24, new Color(0.16f, 0.16f, 0.18f)));
+                box.AddChild(Make(e.Text, 21, new Color(0.34f, 0.40f, 0.46f)));
+            }
+            else
+            {
+                box.AddChild(Make("· 还没写下的事", 24, new Color(0.62f, 0.60f, 0.58f)));
+                box.AddChild(Make(string.IsNullOrEmpty(e.Where) ? "走到该停的时候，你自然会记一笔。" : $"（{e.Where}——走到那儿，你就会写下来。）", 21, new Color(0.62f, 0.60f, 0.58f, 0.8f)));
+            }
+        }
+        box.AddChild(Make($"你已经记下了 {unlocked} 件小事。", 21, new Color(0.45f, 0.45f, 0.48f)));
+
+        if (TravelScrapbook.HasAnyPage(gm))
+        {
+            var openBook = new Button
+            {
+                Text = "打开合订手账",
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+            };
+            openBook.Pressed += () =>
+            {
+                var host = GetTree()?.CurrentScene as Control ?? this;
+                TravelScrapbook.Open(host, markRead: true);
+            };
+            box.AddChild(openBook);
+        }
     }
 
     /// <summary>成长卡（数值策划线）：阶段称号 + 进度条 + 五阶段台阶 + 逐章累计点，全是存档里的真数。</summary>

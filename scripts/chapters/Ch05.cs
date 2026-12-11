@@ -34,7 +34,7 @@ public partial class Ch05 : ChapterBase
     {
         GD.Print("第五章：晚安 —— 分手当夜，谁也没说晚安");
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmSadTrio, -15f, 2.0f); // 分手当夜——沉重比孤独更贴（第二十四轮 F35）
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -15f, 2.0f); // 分手当夜——沉重比孤独更贴（第二十四轮 F35）
 
         hotspotsRoot = GetNode<Control>("Hotspots");
         hintLabel = GetNode<Label>("HintLabel");
@@ -61,15 +61,20 @@ public partial class Ch05 : ChapterBase
         hintLabel.Visible = false;
         bedBtn.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", () =>
         {
-            AddChild(new BalconyLight(() =>
-                DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OnArriveFinished)));
+            // 宿舍门口先站一会儿：阳台烟，再进门（arrive）
+            DialogueManager.Instance.PlayLines(new System.Collections.Generic.List<DialogueLine>
+            {
+                new() { Speaker = "我", Text = "（走到宿舍楼下的时候，脚有点沉。）" },
+                new() { Speaker = "我", Text = "（先去阳台站一会儿。烟点着了，火很小。）" },
+            }, () =>
+            {
+                AddChild(new BalconyLight(() =>
+                    DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OnArriveFinished)));
+            });
         });
     }
 
@@ -207,7 +212,11 @@ public partial class Ch05 : ChapterBase
                 UpdateHint();
             });
         };
-        overlay.Open("");
+        // qq_hint 已说明要去看空间：直开 QQ，别先卡在锁屏
+        DialogueManager.Instance?.ShowMetaToast(
+            "系统 · QQ 空间",
+            "社交模拟：动态三条 → 点开照片触发发现演出。伤害由玩家亲手翻出。");
+        overlay.OpenPhoneApp("qq");
     }
 
     // ==================== 睡下：接《手滑》 ====================

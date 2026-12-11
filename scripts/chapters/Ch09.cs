@@ -62,7 +62,13 @@ public partial class Ch09 : ChapterBase
     {
         GD.Print("第九章：三点水 —— 朋友攒的局，和一个名字里有水的姑娘");
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 1.5f);
+        // 让上一章小太阳在淡入里多停一拍，再接置顶的暗曲
+        GetTree().CreateTimer(1.6).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this))
+                return;
+            AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -14f, 2.2f);
+        };
 
         bgDorm = GetNode<TextureRect>("Background");
         bgRmt = GetNode<TextureRect>("Luoman");
@@ -123,12 +129,23 @@ public partial class Ch09 : ChapterBase
         flavorRmt.Visible = false;
         flavorWjy.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
-        DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
+        var dm = DialogueManager.Instance;
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch09_ng"))
+        {
+            gm.RecordChoice("ch09_ng", 1);
+            dm.PlaySequence(ChapterId, "intro_ng", () =>
+                dm.PlaySequence(ChapterId, "intro", OnIntroFinished));
+        }
+        else
+        {
+            dm.PlaySequence(ChapterId, "intro", OnIntroFinished);
+        }
     }
 
     /// <summary>建一层风味热点（"点万物有回应"），挂到 Hotspots 下面</summary>
@@ -320,7 +337,7 @@ public partial class Ch09 : ChapterBase
         GetNodeOrNull<Control>("RainWindowFx")?.Hide();
         FadeMahjong(-22f, 2.2f);
         // 第二十四轮 F35：离开工位进会场——那点柔软收起来，理性冷静的《Gym2》回岗
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym2, -15f, 2.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -15f, 2.5f);
         DialogueManager.Instance.PlaySequence(ChapterId, "arrive", EnterRmt);
     }
 

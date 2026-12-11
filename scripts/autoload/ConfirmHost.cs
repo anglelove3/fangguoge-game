@@ -53,7 +53,7 @@ public partial class ConfirmHost : CanvasLayer
         root.AddChild(center);
 
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-        panel.AddThemeStyleboxOverride("panel", MakePaper());
+        panel.AddThemeStyleboxOverride("panel", PaperUi.Panel());
         center.AddChild(panel);
 
         var margin = new MarginContainer();
@@ -191,49 +191,14 @@ public partial class ConfirmHost : CanvasLayer
 
     // ==================== 小样式 ====================
 
-    /// <summary>面板样式：和选项按钮同一套"奶油纸片"</summary>
-    private static StyleBoxFlat MakePaper()
-    {
-        var sb = new StyleBoxFlat { BgColor = new Color(0.95f, 0.90f, 0.80f, 0.98f) };
-        sb.SetCornerRadiusAll(20);
-        sb.CornerDetail = 20;
-        sb.BorderWidthLeft = sb.BorderWidthTop = sb.BorderWidthRight = sb.BorderWidthBottom = 1;
-        sb.BorderColor = new Color(1f, 0.96f, 0.88f, 0.6f);
-        sb.ShadowColor = new Color(0.15f, 0.08f, 0.03f, 0.45f);
-        sb.ShadowSize = 16;
-        sb.ShadowOffset = new Vector2(0, 6);
-        return sb;
-    }
-
     private static Button MakeButton(string textKey)
     {
         var btn = new Button
         {
             Text = DataStore.Text(textKey),
-            CustomMinimumSize = new Vector2(300, 62),
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            CustomMinimumSize = new Vector2(300, 64),
         };
-        btn.AddThemeFontSizeOverride("font_size", 24);
-        btn.AddThemeColorOverride("font_color", new Color(0.33f, 0.2f, 0.11f));
-        btn.AddThemeColorOverride("font_hover_color", new Color(0.24f, 0.13f, 0.06f));
-        btn.AddThemeStyleboxOverride("normal", MakeButtonPaper(new Color(0.945f, 0.855f, 0.718f), 6));
-        btn.AddThemeStyleboxOverride("hover", MakeButtonPaper(new Color(1f, 0.913f, 0.788f), 11));
-        btn.AddThemeStyleboxOverride("pressed", MakeButtonPaper(new Color(0.82f, 0.66f, 0.47f), 3));
-        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        UiSounds.Wire(btn);
+        PaperUi.StylePrimaryButton(btn, 24);
         return btn;
-    }
-
-    private static StyleBoxFlat MakeButtonPaper(Color bg, int shadow)
-    {
-        var sb = new StyleBoxFlat { BgColor = bg };
-        sb.SetCornerRadiusAll(16);
-        sb.CornerDetail = 16;
-        sb.ShadowColor = new Color(0.22f, 0.12f, 0.05f, 0.35f);
-        sb.ShadowSize = shadow;
-        sb.ShadowOffset = new Vector2(0, 3);
-        sb.ContentMarginLeft = sb.ContentMarginRight = 28;
-        sb.ContentMarginTop = sb.ContentMarginBottom = 14;
-        return sb;
     }
 }

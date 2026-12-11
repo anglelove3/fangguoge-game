@@ -94,14 +94,26 @@ public partial class GalleryPanel : Control
         scroll.AddChild(grid);
 
         var file = DataStore.LoadJson<GalleryFile>("res://data/text/gallery.json") ?? new GalleryFile();
-        int reached = GameManager.Instance?.FurthestChapter ?? 0;
+        var gm = GameManager.Instance;
+        // 通关过：回廊按「这一路走过」点亮，不随二周目 Furthest 归零而熄灭
+        int reached = gm == null ? 0 : (gm.Cleared || gm.FurthestChapter >= 99 ? 99 : gm.FurthestChapter);
         foreach (var entry in file.Entries)
         {
             // 隐藏格不看章节进度，看它自己的账（比如台球系列赛赢过没有）
             bool unlocked = !string.IsNullOrEmpty(entry.UnlockChoice)
-                ? GameManager.Instance?.HasChoice(entry.UnlockChoice) == true
+                ? gm?.HasChoice(entry.UnlockChoice) == true
                 : ChapterJump.IsUnlocked(entry.Chapter, reached);
             grid.AddChild(BuildCard(entry, unlocked));
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event.IsActionPressed("ui_cancel")
+            || (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape))
+        {
+            GetViewport().SetInputAsHandled();
+            QueueFree();
         }
     }
 
@@ -128,10 +140,10 @@ public partial class GalleryPanel : Control
             MouseFilter = MouseFilterEnum.Ignore,
         };
         string cardImg = !string.IsNullOrEmpty(entry.Thumb) ? entry.Thumb : entry.Bg;
-        if (unlocked && !string.IsNullOrEmpty(cardImg) && ResourceLoader.Exists(cardImg))
+        if (!string.IsNullOrEmpty(cardImg) && ResourceLoader.Exists(cardImg))
             tex.Texture = GD.Load<Texture2D>(cardImg);
-        else
-            tex.Modulate = new Color(0.23f, 0.20f, 0.18f);
+        if (!unlocked)
+            tex.Modulate = new Color(0.28f, 0.24f, 0.22f, 0.92f);
         vbox.AddChild(tex);
 
         var name = new Label
@@ -185,6 +197,20 @@ public partial class GalleryPanel : Control
         bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         layer.AddChild(bg);
 
+        // 终阶《开始懂了》：大图先垫一圈金线，再叠图——回廊手感追上 perk 文案
+        bool goldFrame = (GameManager.Instance?.GrowthStage ?? 0) >= 4;
+        if (goldFrame)
+        {
+            var gold = new ColorRect
+            {
+                Color = new Color(0.85f, 0.68f, 0.28f, 0.7f),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            gold.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            gold.OffsetLeft = 54; gold.OffsetRight = -54; gold.OffsetTop = 44; gold.OffsetBottom = -124;
+            layer.AddChild(gold);
+        }
+
         var tex = new TextureRect
         {
             Texture = GD.Load<Texture2D>(entry.Bg),
@@ -193,7 +219,9 @@ public partial class GalleryPanel : Control
             MouseFilter = MouseFilterEnum.Ignore,
         };
         tex.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        tex.OffsetLeft = 60; tex.OffsetRight = -60; tex.OffsetTop = 50; tex.OffsetBottom = -130;
+        float inset = goldFrame ? 62f : 60f;
+        tex.OffsetLeft = inset; tex.OffsetRight = -inset;
+        tex.OffsetTop = goldFrame ? 52f : 50f; tex.OffsetBottom = goldFrame ? -132f : -130f;
         layer.AddChild(tex);
 
         // 题词是成长的回礼：走到《开始听》之后，每幅画底下多一行当时没说出口的话

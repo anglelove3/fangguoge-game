@@ -28,6 +28,10 @@ obj/
 *.apkx
 *.aabx
 
+# Live2D / Cubism 本机下载解压缓存（勿进仓、勿进导出）
+tools/_tmp_cubism/
+tools/_live2d_dl/
+
 # OS generated
 .DS_Store
 .DS_Store?
@@ -44,6 +48,9 @@ desktop.ini
 
 # 生成式工具原始输出目录（用到的图都已复制进 assets/art/）
 vibe_images/
+
+# 资产替换前的本机备份（运行时已进 assets/，不必入库）
+美术打磨/_runtime_backup_before_*/
 
 # 本地回归测试脚本与截图（只在开发机上用，不进仓库）
 test/

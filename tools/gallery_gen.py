@@ -7,7 +7,7 @@ import json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
-ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 14, 15, 16, 17, 19, 20, 21]
+ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 14, 15, 16, 19, 20, 21, 17]
 
 CAPTIONS = {
     0: "深夜的实验室，《开始懂了》循环到副歌。",
@@ -41,8 +41,9 @@ OVERRIDES = {
     10: "res://assets/art/backgrounds/ch10_wedding_v4.jpg",
     11: "res://assets/art/backgrounds/ch11_river_v3.jpg",
     12: "res://assets/art/backgrounds/ch12_road_v2.jpg",
-    19: "res://assets/art/backgrounds/ch12_road_v2.jpg",
-    20: "res://assets/art/backgrounds/river_dusk_v1.png",
+    19: "res://assets/art/backgrounds/ch19_station_v4.jpg",
+    20: "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
+    21: "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
 }
 
 def scene_path(ch):

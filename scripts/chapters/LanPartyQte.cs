@@ -33,6 +33,7 @@ public partial class LanPartyQte : Control
 
     private Action<int> onFinished;
     private Label tipLabel;
+    private bool overlayLocked;
 
     /// <summary>三拍打完：参数是命中数（0~3）</summary>
     public void Begin(Action<int> onDone)
@@ -43,6 +44,11 @@ public partial class LanPartyQte : Control
         running = true;
         Visible = true;
         MouseFilter = MouseFilterEnum.Stop;
+        if (!overlayLocked)
+        {
+            PaperUi.LockPlayOverlay();
+            overlayLocked = true;
+        }
         PickZone();
         marker = 0f;
         dir = 1f;
@@ -50,7 +56,10 @@ public partial class LanPartyQte : Control
         flashTimer = 0f;
 
         tipLabel ??= BuildTip();
-        tipLabel.Text = "光标进蓝区就按 — 空格 / 点击";
+        tipLabel.Text = "组件 · 开黑三拍 — 光标进蓝区就按（空格 / 点击）";
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 开黑 QTE",
+            "三拍判定、速度递增。命中不影响主线通关，只改勇气与台词。");
         QueueRedraw();
     }
 
@@ -110,7 +119,10 @@ public partial class LanPartyQte : Control
             return;
         }
 
-        marker += dir * speed * (float)delta;
+        // 减弱动效：光标略慢、判定区略宽，降低连点负担
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        float spd = speed * (calm ? 0.72f : 1f);
+        marker += dir * spd * (float)delta;
         if (marker >= 1f) { marker = 1f; dir = -1f; }
         else if (marker <= 0f) { marker = 0f; dir = 1f; }
         QueueRedraw();
@@ -135,7 +147,8 @@ public partial class LanPartyQte : Control
 
     private void Judge()
     {
-        bool hit = Mathf.Abs(marker - zoneCenter) <= ZoneHalfWidth;
+        float half = ZoneHalfWidth * (GameSettings.Instance?.ReduceMotion == true ? 1.45f : 1f);
+        bool hit = Mathf.Abs(marker - zoneCenter) <= half;
         lastHit = hit;
         if (hit) hits++;
 
@@ -151,8 +164,22 @@ public partial class LanPartyQte : Control
         running = false;
         Visible = false;
         MouseFilter = MouseFilterEnum.Ignore;
+        ReleaseOverlay();
         QueueRedraw();
         onFinished?.Invoke(hits);
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     public override void _Draw()

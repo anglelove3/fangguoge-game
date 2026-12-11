@@ -102,7 +102,7 @@ public partial class Ch12 : ChapterBase
 
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch12.json") ?? new ChapterConfig();
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -16f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -16f, 1.5f);
 
         bgDorm = GetNode<TextureRect>("Background");
         bgShop = GetNode<TextureRect>("ShopLayer");
@@ -145,7 +145,7 @@ public partial class Ch12 : ChapterBase
         flavorShop = MakeFlavorLayer("ch12_shop");
 
         // 骑行层：底图 + 电机声先备好（层默认隐藏）
-        ride.SetBackground(GD.Load<Texture2D>("res://assets/art/backgrounds/ch12_road_v2.jpg"));
+        ride.SetBackground(GD.Load<Texture2D>("res://assets/art/backgrounds/ch12_road_v3.jpg"));
         if (!string.IsNullOrEmpty(cfg.ScooterSfx))
             ride.SetEngineStream(GD.Load<AudioStream>(cfg.ScooterSfx));
 
@@ -160,10 +160,7 @@ public partial class Ch12 : ChapterBase
         phoneBtn.Visible = true;
         flavorShop.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
@@ -443,6 +440,12 @@ public partial class Ch12 : ChapterBase
             {
                 ride.SetBattery(58f);
                 ride.PauseForChoice();
+                ride.AddSign("关卡节点 · 充电抉择", 0.15f);
+                ride.AddFlavor("电量见底之前，先选稳一点还是赌一把", 0.4f);
+                SoftFeedbackFx.PlayThought(this, "桩就在前面。稳一点，还是赌一把？");
+                dm.ShowMetaToast(
+                    "公路 · 充电节点",
+                    "稳充满电 / 赌一把续航——会连锁到雨后第三次充电。");
                 dm.ShowChoice(ChapterId, "charge1", OnCharge1Chosen);
             });
         });
@@ -580,6 +583,8 @@ public partial class Ch12 : ChapterBase
             ride.ShowBanner(cfg.JieContact, "雨那么大，你敢骑？？？"); // F19：雨天实时横幅
 
             ride.PauseForChoice();
+            SoftFeedbackFx.PlayThought(this, "雨砸在头盔上。继续骑，还是先躲一躲？");
+            dm.ShowMetaToast("公路 · 雨", "继续骑 / 桥洞等 / 先问她——这一拍也算数。");
             dm.ShowChoice(ChapterId, "rain", OnRainChosen);
         });
     }

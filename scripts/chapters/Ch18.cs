@@ -17,6 +17,8 @@ public partial class Ch18 : ChapterBase
     private Label hintLabel;
     private bool finished;
     private bool proceeded;
+    private bool coldAwarded;
+    private int coldStoryGrade = 2;
 
     protected override void OnChapterReady()
     {
@@ -54,13 +56,12 @@ public partial class Ch18 : ChapterBase
             hintLabel.Visible = false;
         }
 
+        // 场景切入本身也在淡入；先完整停留一拍，避免标题跟着转场一起消失。
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
         var tw = CreateTween();
-        tw.SetParallel(true);
-        if (titleLabel != null)
-            tw.TweenProperty(titleLabel, "modulate:a", 0.0f, 1.8f);
-        if (subtitleLabel != null)
-            tw.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 1.8f);
-        tw.Chain().TweenCallback(Callable.From(StartDate));
+        tw.TweenInterval(calm ? 0.35 : 1.35);
+        tw.TweenCallback(Callable.From(() =>
+            FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartDate)));
     }
 
     private Control MakeFlavorLayer(Control hotspotsRoot)
@@ -75,7 +76,21 @@ public partial class Ch18 : ChapterBase
 
     private void StartDate()
     {
-        DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OpenLane);
+        var dm = DialogueManager.Instance;
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch18_ng"))
+        {
+            gm.RecordChoice("ch18_ng", 1);
+            dm.PlaySequence(ChapterId, "intro_ng", () =>
+                dm.PlaySequence(ChapterId, "arrive", OpenLane));
+        }
+        else
+        {
+            dm.PlaySequence(ChapterId, "arrive", OpenLane);
+        }
     }
 
     private void OpenLane()
@@ -122,72 +137,102 @@ public partial class Ch18 : ChapterBase
             StoryClock.UseSegment("table");
             dm.PlaySequence(ChapterId, "table", () =>
             {
-                dm.PlaySequence(ChapterId, "cold_intro", StartCold);
+                dm.PlaySequence(ChapterId, "cold_intro", () => StartCold());
             });
         });
     }
 
-    private void StartCold()
+    private void StartCold(bool practice = false, bool acquireLock = true)
     {
-        DialogueManager.Instance?.SetUiSuppressed(true);
-        var cold = new ColdTable();
+        if (acquireLock)
+        {
+            DialogueManager.Instance?.SetUiSuppressed(true);
+            DialogueManager.Instance?.SetCornerHudHidden(true);
+        }
+        var cold = new ColdTable { PracticeMode = practice };
         cold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(cold);
         cold.Finished += result =>
         {
+            bool again = cold.WantPractice;
             if (GodotObject.IsInstanceValid(cold))
                 cold.QueueFree();
-            OnColdFinished(result);
+            OnColdFinished(result, practice, again);
         };
     }
 
-    private void OnColdFinished(ColdTable.Result result)
+    private void OnColdFinished(ColdTable.Result result, bool practice, bool practiceAgain)
     {
         var gm = GameManager.Instance;
-        string key = result.Grade switch
+        if (result.Waves <= 0)
         {
-            0 => "ch18_cold_s",
-            1 => "ch18_cold_a",
-            _ => "ch18_cold_b",
-        };
-        gm.RecordChoice("ch18_cold", result.Grade);
-        gm.RecordChoice(key, result.Grade);
-        gm.RecordChoice("ch18_remark_echo", result.Grade);
-        gm.RecordRelationshipEvent("jie", "ch18_remark_echo");
+            DialogueManager.Instance?.ShowMetaToast("这桌还没守住", "守住至少一波，才记进约会。");
+            Callable.From(() => StartCold(practice, acquireLock: false)).CallDeferred();
+            return;
+        }
         foreach (var cardId in result.CardsUsed)
             gm.RecordChoice($"ch18_card_{cardId}", 1);
 
-        // 卡册全等级发放；具体收了哪几张，背包详情按 ch18_card_* 逐张翻。
-        gm.AddItem("cold_album");
-        // 纪念物：票根人人有，合照要 A 以上，金卡只有 S
-        gm.AddItem("moment_stub");
-        if (result.Grade <= 1)
+        if (!practice && !coldAwarded)
         {
-            gm.RecordChoice("ch18_reward_photo", 0);
-            gm.AddItem("moment_photo");
+            coldAwarded = true;
+            coldStoryGrade = result.Grade;
+            string key = result.Grade switch
+            {
+                0 => "ch18_cold_s",
+                1 => "ch18_cold_a",
+                _ => "ch18_cold_b",
+            };
+            // 新牌 / 成长 / 成就纸卡压到余韵对白之后，别盖住 cold_s
+            DialogueManager.Instance?.HoldMetaToasts(6.5f);
+            gm.RecordChoice("ch18_cold", result.Grade);
+            gm.RecordChoice(key, result.Grade);
+            gm.RecordChoice("ch18_remark_echo", result.Grade);
+            gm.RecordRelationshipEvent("jie", "ch18_remark_echo");
+            ColdTable.UnlockProgressFromResult(result, storyFirstClear: true);
+
+            // 卡册全等级发放；具体收了哪几张，背包详情按 ch18_card_* 逐张翻。
+            gm.AddItem("cold_album");
+            gm.AddItem("moment_stub");
+            if (result.Grade <= 1)
+            {
+                gm.RecordChoice("ch18_reward_photo", 0);
+                gm.AddItem("moment_photo");
+            }
+            if (result.Grade == 0)
+            {
+                gm.RecordChoice("ch18_reward_gold", 0);
+                gm.AddItem("gold_card");
+            }
+
+            if (result.Grade == 0) { gm.AddAffection(4); gm.AddCourage(3); }
+            else if (result.Grade == 1) { gm.AddAffection(3); gm.AddCourage(2); }
+            else { gm.AddAffection(2); gm.AddCourage(1); }
+
+            int want = NumericData.BattleAward(result.Grade);
+            int already = gm.HasChoice("ch18_growth_awarded") ? gm.GetChoice("ch18_growth_awarded") : 0;
+            if (want > already)
+            {
+                gm.AddGrowth(want - already);
+                gm.RecordChoice("ch18_growth_awarded", want);
+            }
         }
-        if (result.Grade == 0)
+        else if (practice)
         {
-            gm.RecordChoice("ch18_reward_gold", 0);
-            gm.AddItem("gold_card");
+            ColdTable.UnlockProgressFromResult(result, storyFirstClear: false);
         }
 
-        if (result.Grade == 0) { gm.AddAffection(4); gm.AddCourage(3); }
-        else if (result.Grade == 1) { gm.AddAffection(3); gm.AddCourage(2); }
-        else { gm.AddAffection(2); gm.AddCourage(1); }
-
-        // 战斗成长奖（数值策划线）：按历史最佳评级记账，重玩只补差额，不重复刷
-        int want = NumericData.BattleAward(result.Grade);
-        int already = gm.HasChoice("ch18_growth_awarded") ? gm.GetChoice("ch18_growth_awarded") : 0;
-        if (want > already)
+        if (practiceAgain)
         {
-            gm.AddGrowth(want - already);
-            gm.RecordChoice("ch18_growth_awarded", want);
+            Callable.From(() => StartCold(true, acquireLock: false)).CallDeferred();
+            return;
         }
 
+        DialogueManager.Instance?.SetCornerHudHidden(false);
         DialogueManager.Instance?.SetUiSuppressed(false);
-        string seq = result.Grade switch { 0 => "cold_s", 1 => "cold_a", _ => "cold_b" };
-        string route = result.Grade switch { 0 => "cold_route_s", 1 => "cold_route_a", _ => "cold_route_b" };
+        int grade = coldAwarded ? coldStoryGrade : result.Grade;
+        string seq = grade switch { 0 => "cold_s", 1 => "cold_a", _ => "cold_b" };
+        string route = grade switch { 0 => "cold_route_s", 1 => "cold_route_a", _ => "cold_route_b" };
         DialogueManager.Instance.PlaySequence(ChapterId, seq, () =>
         {
             DialogueManager.Instance.PlaySequence(ChapterId, route, () =>
@@ -212,7 +257,14 @@ public partial class Ch18 : ChapterBase
         var dm = DialogueManager.Instance;
         dm.PlaySequence(ChapterId, $"next_{index}", () =>
         {
-            dm.PlaySequence(ChapterId, "leave", FinishChapter);
+            // v1.28：出门前同框停顿——两个人先不说话
+            SharedFramePause.Open(
+                this,
+                "18",
+                "同框 · 玻璃房外",
+                "店门还没关严。街上的风先到。\n你们可以先说下一句，也可以先停几秒。",
+                "这一拍，她后来还记得。",
+                () => dm.PlaySequence(ChapterId, "leave", FinishChapter));
         });
     }
 

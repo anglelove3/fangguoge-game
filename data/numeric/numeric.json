@@ -1,11 +1,16 @@
 {
   "_comment": "数值总表（数值策划口径全在这里，改表不改代码）：成长曲线、伤害公式、敌人曲线、评分权重、经济参数。伤害 = max(1, 攻击+驻场成长+行动加成-防御) × 气氛系数 × 连击系数，暴击再 ×1.8。气氛系数按剩余气氛分三档。敌人 HP/攻击/防御由波次曲线生成，waves 里只写名字、路线和体型(kind)。",
   "growth": {
-    "chapterAwardDefault": 9,
+    "chapterAwardDefault": 8,
     "chapterAwards": {
       "0": 6,
-      "17": 14,
-      "18": 4
+      "12": 10,
+      "13": 10,
+      "17": 12,
+      "18": 5,
+      "19": 8,
+      "20": 8,
+      "21": 10
     },
     "battleAwardS": 12,
     "battleAwardA": 8,
@@ -17,24 +22,24 @@
         "perk": "先把每一章走完"
       },
       {
-        "min": 25,
+        "min": 28,
         "title": "开始听",
         "perk": "回廊里的画，有了题词"
       },
       {
-        "min": 60,
+        "min": 70,
         "title": "开始懂",
         "perk": "冷场战斗开局暖场 +1，再多抽一张牌"
       },
       {
-        "min": 110,
+        "min": 130,
         "title": "很懂了",
         "perk": "冷场战斗暴击率 +5%；分享卡换上纸纹边"
       },
       {
-        "min": 170,
+        "min": 210,
         "title": "开始懂了",
-        "perk": "分享卡换上金边；回顾页的曲线走到最后一格"
+        "perk": "冷场开局暖场再 +1；回廊大图镶金线；分享卡金边"
       }
     ]
   },
@@ -80,5 +85,13 @@
   "economy": {
     "warmthPerAtmosphere": 4,
     "pityFrontDraws": 3
+  },
+  "endings": {
+    "_comment": "起点 StatStart=50。晴天双线再抬；南风＝没掉出中位带；寄居蟹＝至少一边掉到阈值下；隐藏＝找齐隐藏物且好感仍低于起点。改表即改判定。",
+    "sunnyAffection": 70,
+    "sunnyCourage": 65,
+    "southAffection": 50,
+    "southCourage": 50,
+    "hiddenAffectionMax": 50
   }
 }

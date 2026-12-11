@@ -51,19 +51,42 @@ public partial class GameManager : Node
     public void MarkProgress(int chapter)
     {
         CurrentChapter = chapter;
-        static int Rank(int c) => c >= 99 ? int.MaxValue : c == 18 ? 135 : c * 10;
-        if (Rank(chapter) > Rank(FurthestChapter))
-            FurthestChapter = chapter;
+        FurthestChapter = FurtherChapter(FurthestChapter, chapter);
     }
 
     /// <summary>玩到过的最远章节（继续面板的解锁上限；只进不退，老存档按 currentChapter 补）</summary>
     public int FurthestChapter { get; private set; } = 0;
 
+    /// <summary>按实际故事顺序取更远的一章；数字更大不一定更靠后（21 仍在 17 之前）。</summary>
+    private static int FurtherChapter(int first, int second)
+    {
+        int firstRank = ChapterJump.StoryRank(first);
+        int secondRank = ChapterJump.StoryRank(second);
+        if (secondRank < 0)
+            return first;
+        return firstRank < 0 || secondRank > firstRank ? second : first;
+    }
+
     /// <summary>
-    /// 剧情进度。约会章的存档号是 18，手机、朋友圈仍停在第十三章已经见过的内容，
-    /// 避免把第十四章之后的聊天提前放出来。
+    /// 手机内容的解锁上限。它跟「走到过哪里」走，不跟当前重看的章节倒退；
+    /// 旅行篇走完再到第十七章时，数字 17 也不会把 19~21 章的内容藏回去。
+    /// 约会章仍停在第十三章的故事时间，避免提前露出第十四章之后的消息。
     /// </summary>
-    public int StoryChapter => CurrentChapter == 18 ? 13 : CurrentChapter;
+    public int StoryChapter
+    {
+        get
+        {
+            if (CurrentChapter == ChapterJump.DateChapter)
+                return 13;
+            if (FurthestChapter >= 99)
+                return 21;
+            if (FurthestChapter == 17 && HasAnyTravelProgress())
+                return 21;
+            if (FurthestChapter == ChapterJump.DateChapter)
+                return 13;
+            return FurthestChapter;
+        }
+    }
 
     /// <summary>
     /// 是否通关过（第三轮反馈 13）：二周目入口（跳过序章 / 章节选择）只对通关过的玩家开放。
@@ -161,8 +184,8 @@ public partial class GameManager : Node
     /// <summary>只读的选择记录（结束页"选择回顾"用）</summary>
     public System.Collections.Generic.IReadOnlyDictionary<string, int> ChoiceHistory => choiceHistory;
 
-    // 存档格式版本：3 = 在 v2 的基础上加了"人物关系"一层（加好友 / 备注 / 关系阶段 / 关键节点）
-    private const int SaveVersion = 5;
+    // v6：旧章节顺序里停在第十七章、且尚未踏上旅行的存档，续接到旅行篇第十九章
+    private const int SaveVersion = 6;
 
     /// <summary>
     /// 第二十二轮：分手章插入（新 ch05《晚安》），全库编号 +1 的那一版。
@@ -210,6 +233,7 @@ public partial class GameManager : Node
         }
 
         GD.Print($"[场景切换] 章节 {CurrentChapter} → {scenePath}");
+        DialogueManager.Instance?.Stop();
         GetTree().ChangeSceneToFile(scenePath);
     }
 
@@ -224,6 +248,7 @@ public partial class GameManager : Node
         }
 
         GD.Print($"[场景切换(带过渡)] 章节 {CurrentChapter} → {scenePath}");
+        DialogueManager.Instance?.Stop();
         TransitionManager.FadeToScene(scenePath);
     }
 
@@ -312,6 +337,7 @@ public partial class GameManager : Node
     /// <param name="optionIndex">选择了第几个选项（0, 1, 2...）</param>
     public void RecordChoice(string choiceId, int optionIndex)
     {
+        int remembersBefore = DemoAppPage.CountUnlockedRemembers();
         choiceHistory[choiceId] = optionIndex;
         triedChoices.Add($"{choiceId}#{optionIndex}"); // 跨周目的"试过"账（不清）
         // 一按就落档：第九章有六幕，玩家在第二幕选完就强退的话，
@@ -319,7 +345,50 @@ public partial class GameManager : Node
         // （顺手把同一刻的数值/关系一起带走了——存档是整份写的。）
         SaveGame();
         Achievements.Check(this);
+        MaybeToastNewRemember(remembersBefore);
         GD.Print($"[选择记录] {choiceId} = 选项{optionIndex}");
+    }
+
+    /// <summary>「她记得」新解锁当场纸卡（与成就同渠），避免只靠桌面红点被错过。</summary>
+    private void MaybeToastNewRemember(int before)
+    {
+        int after = DemoAppPage.CountUnlockedRemembers();
+        if (after <= before)
+            return;
+        var file = DataStore.LoadJson<RemembersToastFile>("res://data/text/she_remembers.json");
+        if (file?.Entries == null)
+            return;
+        string title = null;
+        string body = null;
+        int unlocked = 0;
+        foreach (var e in file.Entries)
+        {
+            int picked = string.IsNullOrEmpty(e.Choice) ? -1 : GetChoice(e.Choice);
+            bool open = picked >= 0 && (e.Value == -1 || (e.Value == -2 && picked != 99) || picked == e.Value);
+            if (!open)
+                continue;
+            unlocked++;
+            if (unlocked > before)
+            {
+                title = e.Title;
+                body = e.Text;
+            }
+        }
+        if (!string.IsNullOrEmpty(title))
+            RaiseMetaToast($"她记得 · {title}", string.IsNullOrEmpty(body) ? "她把这件事收下了。" : body);
+    }
+
+    private class RemembersToastFile
+    {
+        public System.Collections.Generic.List<RemembersToastEntry> Entries { get; set; } = new();
+    }
+
+    private class RemembersToastEntry
+    {
+        public string Title { get; set; } = "";
+        public string Text { get; set; } = "";
+        public string Choice { get; set; } = "";
+        public int Value { get; set; } = -1;
     }
 
     // ========== 已读对白（已读跳过） ==========
@@ -366,6 +435,28 @@ public partial class GameManager : Node
     /// <summary>取某个选择记录的选项序号；没选过返回 -1（备忘录三态、结局判定要读它）</summary>
     public int GetChoice(string choiceId) =>
         !string.IsNullOrEmpty(choiceId) && choiceHistory.TryGetValue(choiceId, out int idx) ? idx : -1;
+
+    /// <summary>
+    /// 是否已经留下任何旅行篇进度。既用于旧档续接，也用于第十七章后的手机内容门控。
+    /// </summary>
+    public bool HasAnyTravelProgress()
+    {
+        foreach (var key in choiceHistory.Keys)
+        {
+            if (key.StartsWith("travel_gesture_")
+                || key.StartsWith("travel_pace_")
+                || key.StartsWith("travel_journal_")
+                || key.StartsWith("shared_pause_")
+                || key.StartsWith("travel_scrapbook_")
+                || key.StartsWith("he_note_")
+                || key.StartsWith("ch19_seat")
+                || key.StartsWith("ch21_shell"))
+                return true;
+        }
+        return HasChoice("ch20_photo")
+            || inventory.Contains("train_tickets")
+            || inventory.Contains("shell_pair");
+    }
 
     /// <summary>
     /// 章节号平移（第二十二轮编号手术的存档迁移用）：
@@ -786,7 +877,9 @@ public partial class GameManager : Node
             seenLines = new System.Collections.Generic.List<string>(seenLines),
             achievements = new System.Collections.Generic.List<string>(achievements),
             triedChoices = new System.Collections.Generic.List<string>(triedChoices),
-            playSeconds = TotalPlaySeconds
+            playSeconds = TotalPlaySeconds,
+            momentPublished = new System.Collections.Generic.List<string>(MomentsPage.PublishedGroupIds()),
+            momentPosts = MomentsPage.ExportUserPosts(),
         };
 
         // 设置 JSON 格式化为可读格式（方便调试）
@@ -923,6 +1016,7 @@ public partial class GameManager : Node
                 GD.PrintErr("[读档] 存档内容是空的，按无存档处理");
                 return false;
             }
+            bool recoveredTravelItems = false;
 
             // 把读到的数据恢复到当前状态
             Affection = saveData.affection;
@@ -930,7 +1024,7 @@ public partial class GameManager : Node
             Growth = saveData.growth; // 老存档没有 → 0（新系统从当前进度开始积）
             CurrentChapter = saveData.currentChapter;
             // 最远进度：老存档没有这个字段（读出 0）→ 按当前章补，解锁上限不能比当前还低
-            FurthestChapter = Math.Max(saveData.furthestChapter, saveData.currentChapter);
+            FurthestChapter = FurtherChapter(saveData.furthestChapter, saveData.currentChapter);
             // 【第三轮反馈 13】通关标记：老存档没有 cleared 字段，但章节号 99 本身就是"通关过"，
             // 按它补一份，免得老玩家二周目入口反而被藏起来。
             Cleared = saveData.cleared || saveData.currentChapter >= 99;
@@ -958,6 +1052,25 @@ public partial class GameManager : Node
             // 隐藏物品老档里记在 hiddenItemIds，背包一并收编，别让老玩家"拿到了但背包里没有"
             foreach (var id in hiddenItemIds)
                 inventory.Add(id);
+
+            // 旅行桌面补账：旧档可能已经走过对应剧情，却没把纪念物写进背包。
+            // 这里直接补进集合，全部恢复完以后只统一 SaveGame 一次，避免读档途中反复写盘。
+            void RecoverTravelItem(bool earned, string itemId)
+            {
+                if (earned && inventory.Add(itemId))
+                {
+                    recoveredTravelItems = true;
+                    GD.Print($"[读档] 旅行纪念物已归位：{itemId}");
+                }
+            }
+            bool choseCh19Seat = HasChoice("ch19_seat")
+                || HasChoice("ch19_seat_0") || HasChoice("ch19_seat_1") || HasChoice("ch19_seat_2");
+            RecoverTravelItem(choseCh19Seat, "train_tickets");
+            RecoverTravelItem(HasChoice("ch20_photo"), "ganjiang_photo");
+            int shellChoice = GetChoice("ch21_shell");
+            bool keptShells = shellChoice is 0 or 2
+                || HasChoice("ch21_shell_0") || HasChoice("ch21_shell_2");
+            RecoverTravelItem(keptShells, "shell_pair");
 
             // 背包"看过"标记（第十五轮；老存档没有这个字段 → 按空处理）
             bagSeen.Clear();
@@ -1015,6 +1128,7 @@ public partial class GameManager : Node
             foreach (var id in saveData.triedChoices ?? new())
                 if (!string.IsNullOrEmpty(id))
                     triedChoices.Add(id);
+            MomentsPage.ImportPublished(saveData.momentPublished, saveData.momentPosts);
             Achievements.SyncSilent(this);
 
             // 本轮游玩时长（老存档没有这个字段 → 0 起算）
@@ -1068,11 +1182,27 @@ public partial class GameManager : Node
             }
 
             // 章节号平移之后，最远进度跟着当前章重新兜底（老档没有独立的最远字段）
-            FurthestChapter = Math.Max(FurthestChapter, CurrentChapter);
+            FurthestChapter = FurtherChapter(FurthestChapter, CurrentChapter);
+
+            // v6：旧顺序是 16 → 17 → 19。停在 / 最远到过 17 且一枚旅行痕迹都没有，
+            // 说明这是旧档留下的衔接点；从第十九章接上，不把已通关的 99 拉回来。
+            if (saveData.version < SaveVersion
+                && !HasAnyTravelProgress()
+                && (CurrentChapter == 17 || FurthestChapter == 17))
+            {
+                if (CurrentChapter == 17)
+                    CurrentChapter = 19;
+                // 旧存档的 17 当时排在旅行篇前，不能沿用新 StoryOrder 里「最终章」的 rank。
+                FurthestChapter = FurthestChapter == 17
+                    ? 19
+                    : FurtherChapter(FurthestChapter, 19);
+                shifted = true;
+                GD.Print("[读档] 旧档续接：第十七章之后从旅行篇《去南昌》继续");
+            }
 
             // 存档落后于当前格式 → 顺手写回一次，把新字段（关系账）补上，
             // 下次读档就不用再走一遍迁移。
-            if (shifted || saveData.version < SaveVersion)
+            if (shifted || recoveredTravelItems || saveData.version < SaveVersion)
                 SaveGame();
 
             GD.Print("[读档] 存档加载成功！");
@@ -1105,7 +1235,8 @@ public partial class GameManager : Node
             BackupSave();
         }
 
-        // 二周目种子：开新局前若走过后来 / 通关过，记一笔 ng_plus（Reset 会清 choice，但 ending_seen 保留）
+        // 二周目种子：开新局前若走过后来 / 通关过，记一笔 ng_plus
+        // （Reset 会清普通 choice，只留 ending_seen 与两枚强制操作完成钥匙）
         bool wasNg = Cleared;
         for (int i = 1; i <= 4 && !wasNg; i++)
             if (HasChoice($"ending_seen_{i}"))
@@ -1161,19 +1292,20 @@ public partial class GameManager : Node
     /// </summary>
     public EndingType GetEndingType()
     {
-        // 隐藏结局：好感度低但找齐所有隐藏物品
-        if (HiddenItemsFound >= TotalHiddenItems && Affection < 50)
+        var e = NumericData.Data.Endings;
+        // 隐藏结局：好感仍低于起点，但找齐所有隐藏物品
+        if (HiddenItemsFound >= TotalHiddenItems && Affection < e.HiddenAffectionMax)
             return EndingType.NowIUnderstand;
 
-        // 完美结局：好感度和勇气值都很高
-        if (Affection >= 70 && Courage >= 70)
+        // 晴天：双线抬到阈值（勇气略宽，敢开口的人更容易走到）
+        if (Affection >= e.SunnyAffection && Courage >= e.SunnyCourage)
             return EndingType.SunnyDay;
 
-        // 温暖结局：中等水平
-        if (Affection >= 50 && Courage >= 50)
+        // 南风：中位带——没掉下去就算走到
+        if (Affection >= e.SouthAffection && Courage >= e.SouthCourage)
             return EndingType.SouthWind;
 
-        // 遗憾结局：勇气值不够
+        // 寄居蟹：至少一边掉出中位
         return EndingType.HermitCrab;
     }
 
@@ -1191,13 +1323,24 @@ public partial class GameManager : Node
         FurthestChapter = 0;
         HiddenItemsFound = 0;
         hiddenItemIds.Clear();
-        // 结局图鉴跨周目累计：清选择史之前先把"走到过的后来"摘出来，清完再放回去
-        var endingsSeen = new System.Collections.Generic.Dictionary<string, int>();
+        // 结局图鉴跨周目累计；两处已经完整做过的强制操作也留一枚轻钥匙，
+        // 二周目才有资格略过。冷场/台球解锁钥匙也带走，免得通关后再开二周目货架变灰。
+        // 其余剧情选择照常清空。
+        var carriedChoices = new System.Collections.Generic.Dictionary<string, int>();
         foreach (var kv in choiceHistory)
-            if (kv.Key.StartsWith("ending_seen_"))
-                endingsSeen[kv.Key] = kv.Value;
+            if (kv.Key.StartsWith("ending_seen_")
+                || kv.Key == "ch04_done_explore"
+                || kv.Key == "ch08_poured_once"
+                || kv.Key == "ch18_cold"
+                || kv.Key == "ch09_billiard"
+                || kv.Key == "share_saved"
+                || kv.Key.StartsWith("billiard_puzzle_")
+                || kv.Key.StartsWith("ch18_unlock_")
+                || kv.Key.StartsWith("ch18_combo_")
+                || kv.Key.StartsWith("jukebox_heard_"))
+                carriedChoices[kv.Key] = kv.Value;
         choiceHistory.Clear();
-        foreach (var kv in endingsSeen)
+        foreach (var kv in carriedChoices)
             choiceHistory[kv.Key] = kv.Value;
         liveEvents.Clear();
         seenPages.Clear();
@@ -1209,6 +1352,7 @@ public partial class GameManager : Node
         PhoneBattery = 100;     // 全新的一局：满电出门（第二十轮 F4）
         pinnedContacts.Clear(); // 全新的一局：谁都没被置顶
         usedItems.Clear();      // 全新的一局：礼花筒还没拉过
+        MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
     }
@@ -1275,6 +1419,20 @@ public class SaveData
 
     /// <summary>试过的选项键 "choiceId#序号"（跨周目保留；老存档没有 → 空）</summary>
     public System.Collections.Generic.List<string> triedChoices { get; set; }
+
+    /// <summary>发过的朋友圈文案组 id（持久化；老存档没有 → 空）</summary>
+    public System.Collections.Generic.List<string> momentPublished { get; set; }
+
+    /// <summary>玩家发过的朋友圈正文（持久化；老存档没有 → 空）</summary>
+    public System.Collections.Generic.List<MomentUserPostSave> momentPosts { get; set; }
+}
+
+/// <summary>玩家朋友圈存档条目（只留正文与时间，反应下次打开再慢慢补）</summary>
+public class MomentUserPostSave
+{
+    public string Id { get; set; } = "";
+    public string Text { get; set; } = "";
+    public string Time { get; set; } = "";
 }
 
 /// <summary>

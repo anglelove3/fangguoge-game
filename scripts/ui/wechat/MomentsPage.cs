@@ -49,11 +49,58 @@ public partial class MomentsPage : Control
 
     // ==================== 玩家发表（第二十轮 F7） ====================
 
-    /// <summary>本局内玩家发过的动态（重开手机还在；进程重启清空，和聊天 extraMessages 同一哲学）</summary>
+    /// <summary>玩家发过的动态（落盘；读档恢复）</summary>
     private static readonly List<MomentPost> userPosts = new();
 
-    /// <summary>发过的文案组 id：同一组只发一次，发过就从相机面板里消失</summary>
+    /// <summary>发过的文案组 id：同一组只发一次，发过就从相机面板里消失（落盘）</summary>
     private static readonly HashSet<string> publishedGroups = new();
+
+    public static System.Collections.Generic.List<string> PublishedGroupIds()
+    {
+        var list = new System.Collections.Generic.List<string>();
+        foreach (var id in publishedGroups)
+            list.Add(id);
+        return list;
+    }
+
+    public static System.Collections.Generic.List<MomentUserPostSave> ExportUserPosts()
+    {
+        var list = new System.Collections.Generic.List<MomentUserPostSave>();
+        foreach (var p in userPosts)
+            list.Add(new MomentUserPostSave { Id = p.Id, Text = p.Text, Time = p.Time });
+        return list;
+    }
+
+    public static void ImportPublished(System.Collections.Generic.List<string> groups,
+        System.Collections.Generic.List<MomentUserPostSave> posts)
+    {
+        publishedGroups.Clear();
+        userPosts.Clear();
+        if (groups != null)
+            foreach (var id in groups)
+                if (!string.IsNullOrEmpty(id))
+                    publishedGroups.Add(id);
+        if (posts != null)
+            foreach (var p in posts)
+            {
+                if (p == null || string.IsNullOrEmpty(p.Text))
+                    continue;
+                userPosts.Add(new MomentPost
+                {
+                    Id = string.IsNullOrEmpty(p.Id) ? $"user_{userPosts.Count}" : p.Id,
+                    Author = DataStore.Text("wx.tab_me"),
+                    Avatar = WeChatData.MyAvatarPath,
+                    Time = string.IsNullOrEmpty(p.Time) ? "早些时候" : p.Time,
+                    Text = p.Text,
+                });
+            }
+    }
+
+    public static void ClearPublished()
+    {
+        publishedGroups.Clear();
+        userPosts.Clear();
+    }
 
     private PanelContainer publishPanel; // 底部滑出的发表面板
 
@@ -71,6 +118,17 @@ public partial class MomentsPage : Control
         {
             gmOpen.MarkPageSeen("moments");
             gmOpen.RecordChoice("moments_seen_ch", gmOpen.StoryChapter);
+            // 首次进朋友圈提一句；作品集演示每次进都可再提
+            bool showcase = GameSettings.Instance?.ShowcaseHints == true;
+            bool firstTip = !gmOpen.HasChoice("moments_social_hint");
+            if (firstTip || showcase)
+            {
+                if (firstTip)
+                    gmOpen.RecordChoice("moments_social_hint", 1);
+                DialogueManager.Instance?.ShowMetaToast(
+                    "朋友圈",
+                    "点个赞、留一句——她也许会回。不在的时候，红点会替你攒着。");
+            }
         }
         MouseFilter = MouseFilterEnum.Stop;
 
@@ -305,6 +363,13 @@ public partial class MomentsPage : Control
         publishedGroups.Add(group.Id);
         ClosePublishPanel();
 
+        // 旅行选择改回复：同组文案，她的第二句随拌粉/下一趟/贝壳轻变
+        var likes = new List<string>(opt.Likes);
+        var comments = new List<MomentComment>();
+        foreach (var c in opt.Comments)
+            comments.Add(new MomentComment { Author = c.Author, Text = c.Text });
+        ApplyTravelReplyTint(group.Id, comments);
+
         var post = new MomentPost
         {
             Id = $"user_{group.Id}",
@@ -314,6 +379,7 @@ public partial class MomentsPage : Control
             Text = opt.Text,
         };
         userPosts.Add(post);
+        GameManager.Instance?.SaveGame();
 
         RebuildFeed();
         ScrollToTop();
@@ -325,19 +391,49 @@ public partial class MomentsPage : Control
         string pid = post.Id;
         tree.CreateTimer(2.8).Timeout += () =>
         {
-            foreach (var like in opt.Likes)
+            foreach (var like in likes)
                 if (!post.Likes.Contains(like))
                     post.Likes.Add(like);
-            if (opt.Comments.Count > 0)
-                post.Comments.Add(opt.Comments[0]);
+            if (comments.Count > 0)
+                post.Comments.Add(comments[0]);
             RefreshPostSocial(pid);
         };
-        if (opt.Comments.Count > 1)
+        if (comments.Count > 1)
             tree.CreateTimer(6.2).Timeout += () =>
             {
-                post.Comments.Add(opt.Comments[1]);
+                post.Comments.Add(comments[1]);
                 RefreshPostSocial(pid);
             };
+    }
+
+    /// <summary>后段可发动态：按旅行选择改一句她的回复（不泄新条件）</summary>
+    private static void ApplyTravelReplyTint(string groupId, List<MomentComment> comments)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || comments == null || comments.Count == 0)
+            return;
+        int jieIdx = comments.FindIndex(c => c.Author == "江晚萤");
+        if (jieIdx < 0)
+            jieIdx = 0;
+        if (groupId == "pub_ch19")
+        {
+            int powder = gm.GetChoice("ch19_powder");
+            if (powder == 0)
+                comments[jieIdx].Text = "微辣就好。你那天选得对。";
+            else if (powder == 2)
+                comments[jieIdx].Text = "特辣那碗，我还记得你灌水的样子。";
+        }
+        else if (groupId == "pub_ch21")
+        {
+            int next = gm.GetChoice("ch20_next");
+            int shell = gm.GetChoice("ch21_shell");
+            if (shell == 1)
+                comments[jieIdx].Text = "放回去的那对，潮水会替我们看着。";
+            else if (next == 0)
+                comments[jieIdx].Text = "长大的地方还欠一趟。海边先兑现了。";
+            else if (next == 2)
+                comments[jieIdx].Text = "照片贴墙上了，海也去过了。齐的。";
+        }
     }
 
     /// <summary>按动态 id 找到界面句柄，只刷它的社交灰条（点赞/评论浮出的动画感）</summary>
@@ -605,7 +701,11 @@ public partial class MomentsPage : Control
         ui.LikeBtn.Text = liking ? DataStore.Text("moments.unlike") : DataStore.Text("moments.like");
         RebuildSocial(ui);
         if (liking)
+        {
             SpawnHearts(ui.LikeBtn); // 只有点赞有特效，取消赞安安静静
+            string who = ShownWeChatName(ui.Post.Author);
+            ToastPublished($"{who} 那边亮了一下。");
+        }
     }
 
     /// <summary>
@@ -739,7 +839,7 @@ public partial class MomentsPage : Control
         if (GD.Randf() > post.ReplyChance)
             return;
 
-        double delay = GD.RandRange(15.0, 40.0);
+        double delay = GD.RandRange(8.0, 22.0);
         GetTree().CreateTimer(delay).Timeout += () =>
         {
             string line = PickCommentReply(post, comment);
@@ -750,7 +850,10 @@ public partial class MomentsPage : Control
             // 手机还开着且正停在朋友圈 → 立刻刷新出来；否则数据已落库，
             // 再给「发现」页挂个红点——下次打开手机就知道有人回你了
             if (GodotObject.IsInstanceValid(this) && Visible && postUis.Contains(ui))
+            {
                 RebuildSocial(ui);
+                ToastPublished($"{ShownWeChatName(post.Author)} 回你了。");
+            }
             else
                 SocialPingPending = true;
         };

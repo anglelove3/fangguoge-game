@@ -30,11 +30,13 @@ public partial class DialogueBox : Control
     private Label autoBadge;   // "自动播放中"小角标（第十一轮）
     private Control panel;
 
-    // 立绘（圆形头像）
+    // 立绘（圆形头像）：静帧 TextureRect + 可选 Live2D 槽（江晚萤/陆洵有模型时）
     private Control portraitRoot;
     private TextureRect portraitRect;
+    private Live2DPortraitHost portraitLive;
     private Tween portraitTween;
     private string currentPortraitId = "";
+    private CharacterLive2D.Who currentLiveWho = CharacterLive2D.Who.None;
 
     // 立绘贴图缓存：id → 贴图（避免每次说话都重新读盘）
     private static readonly Dictionary<string, Texture2D> portraitCache = new();
@@ -57,11 +59,12 @@ public partial class DialogueBox : Control
     /// <summary>第三轮：文字大小（设置页可调）——RichTextLabel 用 normal_font_size</summary>
     private void ApplyTextScale()
     {
-        float scale = GameSettings.Instance?.TextScale ?? 1.0f;
-        int baseSize = 27;
-        textLabel.AddThemeFontSizeOverride("normal_font_size", (int)(baseSize * scale));
-        textLabel.AddThemeFontSizeOverride("italics_font_size", (int)(baseSize * scale));
-        textLabel.AddThemeFontSizeOverride("bold_font_size", (int)(baseSize * scale));
+        int size = GameSettings.ScaledFont(29);
+        textLabel.AddThemeFontSizeOverride("normal_font_size", size);
+        textLabel.AddThemeFontSizeOverride("italics_font_size", size);
+        textLabel.AddThemeFontSizeOverride("bold_font_size", size);
+        nameLabel?.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(27));
+        continueHint?.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(18));
     }
 
     public override void _Ready()
@@ -73,6 +76,7 @@ public partial class DialogueBox : Control
         autoBadge = GetNode<Label>("AutoBadge");
         portraitRoot = GetNode<Control>("PortraitRoot");
         portraitRect = GetNode<TextureRect>("PortraitRoot/Portrait");
+        EnsurePortraitLiveHost();
 
         // 文案搬到 data/text/ui_text.json，想改字不用回这里（试玩反馈 C6）
         continueHint.Text = DataStore.Text("ui.continue_hint");
@@ -80,10 +84,24 @@ public partial class DialogueBox : Control
 
         // 文本自适应高度：对话框按内容长高矮，单句话不再留一大片空
         textLabel.FitContent = true;
+        textLabel.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        continueHint.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(18));
+        continueHint.HorizontalAlignment = HorizontalAlignment.Right;
         ApplyTextScale();
         ApplyDialogAlpha();
+        ApplyContinueHintInk();
 
         Hide(); // 默认隐藏，需要时再显示
+    }
+
+    private void ApplyContinueHintInk()
+    {
+        if (continueHint == null)
+            return;
+        if (paperOn)
+            continueHint.AddThemeColorOverride("font_color", new Color(0.42f, 0.28f, 0.14f, 0.95f));
+        else
+            continueHint.AddThemeColorOverride("font_color", new Color(1f, 0.90f, 0.70f, 0.95f));
     }
 
     private bool paperOn;
@@ -127,29 +145,29 @@ public partial class DialogueBox : Control
             paperPanel.RemoveThemeStyleboxOverride("panel");
             nameLabel.RemoveThemeColorOverride("font_color");
             textLabel.RemoveThemeColorOverride("default_color");
-            continueHint.RemoveThemeColorOverride("font_color");
+            ApplyContinueHintInk();
             ApplyDialogAlpha();
             return;
         }
 
         var paper = new StyleBoxFlat
         {
-            BgColor = new Color(0.96f, 0.93f, 0.86f, 0.94f),
-            BorderColor = new Color(0.42f, 0.32f, 0.22f, 0.55f),
-            ShadowColor = new Color(0.28f, 0.18f, 0.1f, 0.16f),
-            ShadowSize = 10,
+            BgColor = new Color(0.97f, 0.94f, 0.87f, 0.96f),
+            BorderColor = new Color(0.42f, 0.30f, 0.18f, 0.62f),
+            ShadowColor = new Color(0.22f, 0.12f, 0.06f, 0.22f),
+            ShadowSize = 12,
             ShadowOffset = new Vector2(0, 4),
-            ContentMarginLeft = 40,
-            ContentMarginTop = 24,
-            ContentMarginRight = 40,
-            ContentMarginBottom = 18,
+            ContentMarginLeft = 36,
+            ContentMarginTop = 18,
+            ContentMarginRight = 36,
+            ContentMarginBottom = 14,
         };
         paper.SetBorderWidthAll(1);
-        paper.SetCornerRadiusAll(6);
+        paper.SetCornerRadiusAll(10);
         paperPanel.AddThemeStyleboxOverride("panel", paper);
-        nameLabel.AddThemeColorOverride("font_color", new Color(0.45f, 0.32f, 0.18f));
-        textLabel.AddThemeColorOverride("default_color", new Color(0.24f, 0.18f, 0.13f));
-        continueHint.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.24f, 0.85f));
+        nameLabel.AddThemeColorOverride("font_color", new Color(0.40f, 0.28f, 0.14f));
+        textLabel.AddThemeColorOverride("default_color", new Color(0.20f, 0.14f, 0.10f));
+        ApplyContinueHintInk();
         ApplyDialogAlpha();
     }
 
@@ -158,8 +176,8 @@ public partial class DialogueBox : Control
     {
         if (panel == null || !IsInstanceValid(panel))
             return;
-        float h = Mathf.Clamp(panel.GetCombinedMinimumSize().Y, 150f, 460f);
-        panel.OffsetTop = -56f - h;
+        float h = Mathf.Clamp(panel.GetCombinedMinimumSize().Y, 128f, 420f);
+        panel.OffsetTop = -48f - h;
         // "自动播放中"角标贴着面板上沿走
         autoBadge.OffsetTop = panel.OffsetTop - 42f;
         autoBadge.OffsetBottom = panel.OffsetTop - 8f;
@@ -243,6 +261,39 @@ public partial class DialogueBox : Control
         }
     }
 
+    private Vector2 PortraitSlotSize()
+    {
+        // PortraitRoot 设计约 264²；未布局完成时 Size 可能为 0
+        if (portraitRoot != null)
+        {
+            var s = portraitRoot.Size;
+            if (s.X >= 32f && s.Y >= 32f)
+                return s;
+        }
+        return new Vector2(248, 248);
+    }
+
+    private void EnsurePortraitLiveHost()
+    {
+        if (portraitLive != null || portraitRoot == null || portraitRect == null)
+            return;
+        var size = PortraitSlotSize();
+        portraitLive = new Live2DPortraitHost
+        {
+            Name = "PortraitLive2D",
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+            ClipContents = true,
+        };
+        portraitLive.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        portraitLive.OffsetLeft = 8;
+        portraitLive.OffsetTop = 8;
+        portraitLive.OffsetRight = -8;
+        portraitLive.OffsetBottom = -8;
+        portraitRoot.AddChild(portraitLive);
+        portraitLive.CustomMinimumSize = size;
+    }
+
     /// <summary>
     /// 切换立绘（内部方法）
     /// </summary>
@@ -255,11 +306,50 @@ public partial class DialogueBox : Control
         if (string.IsNullOrEmpty(id))
         {
             currentPortraitId = "";
+            currentLiveWho = CharacterLive2D.Who.None;
             portraitRoot.Visible = false;
+            if (portraitLive != null)
+                portraitLive.Visible = false;
             return;
         }
 
-        // 从缓存或磁盘取贴图
+        currentPortraitId = id;
+        portraitRoot.Visible = true;
+        EnsurePortraitLiveHost();
+
+        var who = CharacterLive2D.WhoFromPortraitId(id);
+        string model = CharacterLive2D.ResolveModelPath(who);
+        if (who != CharacterLive2D.Who.None && !string.IsNullOrEmpty(model) && portraitLive != null)
+        {
+            bool sameWho = currentLiveWho == who && portraitLive.UsingLive2D;
+            var size = PortraitSlotSize();
+            portraitLive.FaceSign = who == CharacterLive2D.Who.Jie ? 1f : -1f;
+            portraitLive.EnsureModel(size, model, Live2DPortraitHost.Framing.CircleAvatar);
+            if (portraitLive.UsingLive2D)
+            {
+                portraitRect.Visible = false;
+                portraitLive.Visible = true;
+                currentLiveWho = who;
+                CharacterLive2D.ExpressionHints(id, who, out var pref, out var fb);
+                portraitLive.SetExpressionHint(pref, fb);
+                portraitLive.StartIdle();
+                if (GameSettings.Instance?.ReduceMotion != true)
+                {
+                    portraitLive.Pulse(sameWho
+                        ? PortraitSkeleton.PulseKind.SoftLean
+                        : PortraitSkeleton.PulseKind.Nod);
+                }
+                FadePortraitIn(fromHidden: !sameWho);
+                return;
+            }
+        }
+
+        // 静帧路径
+        currentLiveWho = CharacterLive2D.Who.None;
+        if (portraitLive != null)
+            portraitLive.Visible = false;
+        portraitRect.Visible = true;
+
         if (!portraitCache.TryGetValue(id, out var texture))
         {
             string path = $"res://assets/portraits/{id}.png";
@@ -274,15 +364,31 @@ public partial class DialogueBox : Control
             portraitCache[id] = texture;
         }
 
-        currentPortraitId = id;
         portraitRect.Texture = texture;
-        portraitRoot.Visible = true;
+        FadePortraitIn(fromHidden: true);
+        // 她/他静帧换脸时轻弹一下圆框（无 Live2D 时也有反馈）
+        if (who != CharacterLive2D.Who.None && GameSettings.Instance?.ReduceMotion != true)
+            PunchPortraitRoot();
+    }
 
-        // 淡入（换表情也有一个柔和的过渡）
+    private void FadePortraitIn(bool fromHidden = true)
+    {
         portraitTween?.Kill();
-        portraitRoot.Modulate = new Color(1, 1, 1, 0);
+        if (fromHidden)
+            portraitRoot.Modulate = new Color(1, 1, 1, 0);
         portraitTween = CreateTween();
-        portraitTween.TweenProperty(portraitRoot, "modulate:a", 1.0f, 0.18f);
+        portraitTween.TweenProperty(portraitRoot, "modulate:a", 1.0f, fromHidden ? 0.18f : 0.12f);
+    }
+
+    private void PunchPortraitRoot()
+    {
+        if (portraitRoot == null)
+            return;
+        portraitRoot.PivotOffset = portraitRoot.Size * 0.5f;
+        portraitRoot.Scale = Vector2.One * 1.04f;
+        var tw = CreateTween();
+        tw.TweenProperty(portraitRoot, "scale", Vector2.One, 0.28f)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
     /// <summary>
@@ -294,6 +400,13 @@ public partial class DialogueBox : Control
         {
             panelBasePos = panel.Position;
             panelBaseCaptured = true;
+        }
+
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            panel.Position = panelBasePos;
+            panel.Modulate = Colors.White;
+            return;
         }
 
         panel.Position = panelBasePos + new Vector2(0, 20);
@@ -331,7 +444,10 @@ public partial class DialogueBox : Control
         // 对话框收起时，立绘也跟着收起
         portraitTween?.Kill();
         portraitRoot.Visible = false;
+        if (portraitLive != null)
+            portraitLive.Visible = false;
         currentPortraitId = "";
+        currentLiveWho = CharacterLive2D.Who.None;
     }
 
     /// <summary>
@@ -399,9 +515,16 @@ public partial class DialogueBox : Control
         }
         else if (hintOn)
         {
-            // "点击继续"提示呼吸闪烁
-            float alpha = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() * 0.004f));
-            continueHint.Modulate = new Color(1, 1, 1, alpha);
+            // "点击继续"：减弱动效时保持常亮，不开呼吸闪
+            if (GameSettings.Instance?.ReduceMotion == true)
+            {
+                continueHint.Modulate = Colors.White;
+            }
+            else
+            {
+                float alpha = 0.62f + 0.38f * (0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() * 0.0045f));
+                continueHint.Modulate = new Color(1, 1, 1, alpha);
+            }
         }
     }
 }

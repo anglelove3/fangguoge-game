@@ -25,8 +25,10 @@ public partial class MainMenu : Control
 
     public override void _Ready()
     {
-        // 回到标题画面：把音乐换回主题曲（第三章/第五章各有专属 BGM，不切就会一直响着）
+        // 回到标题画面：主题曲接手，并把章节氛围音淡掉（避免夜市/风雨垫底）
         AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 1.4f);
+        AudioManager.Instance?.PlayAmbience("", 0f, 1.2f);
+        AudioManager.Instance?.SetPhoneDuck(false);
 
         // 获取按钮节点
         var startButton = GetNode<Button>("VBoxContainer/StartButton");
@@ -54,12 +56,23 @@ public partial class MainMenu : Control
         if (GameManager.Instance.HasSaveFile())
             GameManager.Instance.LoadGame();
 
-        // 继续按钮带上"玩到哪了"：章名 + 成长阶段，不用点进去猜
+        if (HasSecondRun())
+            startButton.Text = "开始二周目";
+
+        // 继续按钮带上"玩到哪了"：章名 + 成长阶段；二周目开局写明，避免误以为档丢了
         if (continueButton != null && continueButton.Visible)
         {
             var gm = GameManager.Instance;
-            int at = gm.CurrentChapter >= 99 ? ChapterJump.LastChapter : gm.CurrentChapter;
-            continueButton.Text = $"继续游戏 · {ChapterJump.DisplayName(at)} · {gm.GrowthStageTitle}";
+            bool atEnding = gm.CurrentChapter >= 99;
+            int at = atEnding ? ChapterJump.LastChapter : gm.CurrentChapter;
+            string prefix = HasSecondRun() && (gm.HasChoice("ng_plus") || at <= 2)
+                ? "继续二周目"
+                : "继续游戏";
+            continueButton.Text = atEnding
+                ? $"{prefix} · 后来"
+                : $"{prefix} · {ChapterJump.DisplayName(at)}";
+            continueButton.TooltipText = $"{gm.GrowthStageTitle} · 成长 {gm.Growth}";
+            AddContinueHint(gm);
         }
 
         // 通关痕迹：走到过后来的人，菜单左下角留一行小字（不点开也知道这一路算数）
@@ -130,6 +143,7 @@ public partial class MainMenu : Control
                     CustomMinimumSize = new Vector2(0, 54),
                 };
                 btn.AddThemeFontSizeOverride("font_size", 26);
+                ApplyMenuButtonChrome(btn, startButton);
                 vbox.AddChild(btn);
                 vbox.MoveChild(btn, settingsButton.GetIndex());
                 btn.Pressed += () => open();
@@ -139,6 +153,7 @@ public partial class MainMenu : Control
             AddDrawer("玩法 · 再坐一会儿", OpenPlayDrawer);
             AddDrawer("回忆 · 走过的地方", OpenMemoryDrawer);
             AddDrawer("档案 · 存档与进度", OpenArchiveDrawer);
+            AddDrawer("作品集 · 120 秒演示轨", OpenDemoReel);
         }
 
         // 绑定按钮事件
@@ -163,25 +178,33 @@ public partial class MainMenu : Control
     /// </summary>
     private void SetupAtmosphere(Button startButton, Button settingsButton, Button quitButton)
     {
-        // 1) 背景缓慢呼吸：6 秒放大 3%，再 6 秒缩回，循环
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        // 1) 背景缓慢呼吸：减弱动效时静帧
         var bg = GetNode<TextureRect>("Background");
         bg.PivotOffset = new Vector2(960, 540); // 从屏幕中心缩放
-        var bgTween = CreateTween().SetLoops();
-        bgTween.TweenProperty(bg, "scale", new Vector2(1.03f, 1.03f), 6.0)
-               .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        bgTween.TweenProperty(bg, "scale", Vector2.One, 6.0)
-               .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        if (!calm)
+        {
+            var bgTween = CreateTween().SetLoops();
+            bgTween.TweenProperty(bg, "scale", new Vector2(1.03f, 1.03f), 6.0)
+                   .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            bgTween.TweenProperty(bg, "scale", Vector2.One, 6.0)
+                   .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        }
 
-        // 2) 标题光晕明暗脉动：3.5 秒一个来回
+        // 2) 标题光晕明暗脉动
         var halo = GetNode<TextureRect>("TitleHalo");
-        var haloTween = CreateTween().SetLoops();
-        haloTween.TweenProperty(halo, "modulate:a", 0.55f, 1.75)
-                 .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        haloTween.TweenProperty(halo, "modulate:a", 0.95f, 1.75)
-                 .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        if (!calm)
+        {
+            var haloTween = CreateTween().SetLoops();
+            haloTween.TweenProperty(halo, "modulate:a", 0.55f, 1.75)
+                     .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            haloTween.TweenProperty(halo, "modulate:a", 0.95f, 1.75)
+                     .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        }
 
-        // 3) 纸面浮尘：回忆册背景已经很满，粒子只留一层很淡的，避免盖住照片和左侧文字
-        GetNode<Node2D>("FxBehind").AddChild(MakeDustLayer(28, 0.04f, 0.12f, 0.16f, -1.5f));
+        // 3) 纸面浮尘（减弱动效跳过）
+        if (!calm)
+            GetNode<Node2D>("FxBehind").AddChild(MakeDustLayer(28, 0.04f, 0.12f, 0.16f, -1.5f));
 
         // 旧主菜单的咖啡杯蒸汽对着左下角的杯子。回忆册左侧是空白纸面，蒸汽会挡标题，不再生成。
 
@@ -324,26 +347,37 @@ public partial class MainMenu : Control
         var gm = GameManager.Instance;
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>();
 
-        if (gm.HasChoice("ch18_cold"))
+        // 通关后 / 钥匙跨周目带走：二周目开局货架也亮着。跳章越过约会或第九章，也按最远章打开。
+        bool coldOpen = gm.HasChoice("ch18_cold") || gm.Cleared
+            || ChapterJump.StoryRank(gm.FurthestChapter) >= ChapterJump.StoryRank(ChapterJump.DateChapter);
+        bool cueOpen = gm.HasChoice("ch09_billiard") || gm.Cleared
+            || ChapterJump.StoryRank(gm.FurthestChapter) >= ChapterJump.StoryRank(9);
+
+        if (coldOpen)
         {
             int coldBest = gm.GetChoice("cold_free_best");
             int coldBestEasy = gm.GetChoice("cold_free_best_easy");
+            int coldEfficiency = gm.GetChoice("cold_free_efficiency_best");
+            int coldEfficiencyEasy = gm.GetChoice("cold_free_efficiency_best_easy");
             string GradeLetter(int g) => g == 0 ? "S" : g == 1 ? "A" : "B";
             string coldText = coldBest >= 0
-                ? $"冷场保卫战 · 自由挑战（最佳 {GradeLetter(coldBest)}）"
+                ? $"冷场 · 自由挑战（插话令可用 · 最佳 {GradeLetter(coldBest)}{(coldEfficiency >= 0 ? $" · 效率 {coldEfficiency}" : "")}）"
                 : coldBestEasy >= 0
-                    ? $"冷场保卫战 · 自由挑战（轻松最佳 {GradeLetter(coldBestEasy)}）"
-                    : "冷场保卫战 · 自由挑战（还没上过桌）";
+                    ? $"冷场 · 自由挑战（插话令可用 · 轻松最佳 {GradeLetter(coldBestEasy)}{(coldEfficiencyEasy >= 0 ? $" · 效率 {coldEfficiencyEasy}" : "")}）"
+                    : "冷场 · 自由挑战（布阵后可插话 · 还没上过桌）";
             entries.Add(new MenuDrawer.Entry { Text = coldText, Action = OnColdFreePressed });
 
             var today = Time.GetDateDictFromSystem();
             int ty = today["year"].AsInt32(), tm = today["month"].AsInt32(), td = today["day"].AsInt32();
             bool dailyDone = gm.HasChoice($"daily_done_{ty:D4}{tm:D2}{td:D2}");
+            bool dailyContract = gm.HasChoice($"daily_contract_{ty:D4}{tm:D2}{td:D2}");
             entries.Add(new MenuDrawer.Entry
             {
-                Text = dailyDone
-                    ? $"今日饭局 · {tm}月{td}日（今天守住了 ✓）"
-                    : $"今日饭局 · {tm}月{td}日（还没打）",
+                Text = dailyContract
+                    ? $"今日饭局 · {tm}/{td}（规则+旁契 ✓）"
+                    : dailyDone
+                        ? $"今日饭局 · {tm}/{td}（已赴约 · 旁契未成）"
+                        : $"今日饭局 · {tm}/{td}（规则牌+旁契，还没赴约）",
                 Action = OnDailyPressed,
             });
 
@@ -362,17 +396,47 @@ public partial class MainMenu : Control
         }
         else
         {
-            entries.Add(new MenuDrawer.Entry { Text = "冷场保卫战 · 走到约会章才会解锁", Enabled = false });
+            entries.Add(new MenuDrawer.Entry { Text = "冷场保卫战 · 本周目走到约会章才会解锁", Enabled = false });
         }
 
-        if (gm.HasChoice("ch09_billiard"))
+        if (cueOpen)
         {
             int cueWins = Math.Max(0, gm.GetChoice("billiard_free_wins"));
             int seriesWins = Math.Max(0, gm.GetChoice("billiard_series_wins"));
+            int goalWins = Math.Max(0, gm.GetChoice("billiard_goal_wins"));
+            int puzzleClears = 0;
+            foreach (var puzzle in BilliardData.Data.Puzzles)
+                if (gm.HasChoice($"billiard_puzzle_{puzzle.Id}"))
+                    puzzleClears++;
+            BilliardAiTier aiTier = CurrentBilliardAiTier();
+            entries.Add(new MenuDrawer.Entry
+            {
+                Text = $"台球 · 对局 AI 手感：{AiTierName(aiTier)}（自由 / 目标 / 系列赛，点换）",
+                Action = () =>
+                {
+                    var next = (BilliardAiTier)(((int)aiTier + 1) % 3);
+                    gm.RecordChoice("billiard_ai_tier", (int)next);
+                    Callable.From(OpenPlayDrawer).CallDeferred();
+                },
+            });
             entries.Add(new MenuDrawer.Entry
             {
                 Text = cueWins > 0 ? $"台球 · 随便打一局（已赢 {cueWins} 局）" : "台球 · 随便打一局",
                 Action = OnCueFreePressed,
+            });
+            entries.Add(new MenuDrawer.Entry
+            {
+                Text = puzzleClears > 0
+                    ? $"台球 · 残局簿（已解 {puzzleClears} / {BilliardData.Data.Puzzles.Count}）"
+                    : "台球 · 残局簿（六页待解）",
+                Action = OnCuePuzzleBookPressed,
+            });
+            entries.Add(new MenuDrawer.Entry
+            {
+                Text = goalWins > 0
+                    ? $"台球 · 目标局（先赢这一局 · 已达成 {goalWins}）"
+                    : "台球 · 目标局（先赢这一局）",
+                Action = OnCueGoalPressed,
             });
             entries.Add(new MenuDrawer.Entry
             {
@@ -384,23 +448,24 @@ public partial class MainMenu : Control
         }
         else
         {
-            entries.Add(new MenuDrawer.Entry { Text = "台球 · 走到第九章才会解锁", Enabled = false });
+            entries.Add(new MenuDrawer.Entry { Text = "台球 · 本周目走到第九章才会解锁", Enabled = false });
         }
 
         entries.Add(new MenuDrawer.Entry { Text = "时光机 · 再玩一会儿", Action = () => TimeMachine.Show(this) });
 
-        MenuDrawer.Show(this, "玩法", "冷场、台球、小游戏——手痒了就进来坐一会儿。", entries);
+        MenuDrawer.Show(this, "玩法",
+            "冷场可插话、今日有双契约；台球有残局簿。手痒了就进来坐一会儿。", entries);
     }
 
     private void OpenMemoryDrawer()
     {
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
         {
-            new() { Text = "这一路 · 走过的都算数", Action = () => JourneyPanel.Show(this) },
-            new() { Text = "回廊 · 走过的地方", Action = () => GalleryPanel.Show(this) },
+            new() { Text = "这一路 · 进度 / 节奏 / 下一步", Action = () => JourneyPanel.Show(this) },
+            new() { Text = "回廊 · 走过的画面", Action = () => GalleryPanel.Show(this) },
             new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },
         };
-        MenuDrawer.Show(this, "回忆", "成就、画、歌——这一路留下的，都在这儿。", entries);
+        MenuDrawer.Show(this, "回忆", "总览、画廊、歌单——这一路留下的，都在这儿。", entries);
     }
 
     private void OpenArchiveDrawer()
@@ -408,20 +473,99 @@ public partial class MainMenu : Control
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
         {
             new() { Text = "存档槽 · 手动读档 / 存档", Action = () => SaveSlots.ShowPanel(this) },
+            new() { Text = "选择章节 · 跳到走过的章（含旅行篇）", Action = () =>
+            {
+                var g = GameManager.Instance;
+                int max = g.Cleared || g.FurthestChapter >= 99 ? 99 : g.FurthestChapter;
+                ChapterJump.ShowPanel(this, max);
+            } },
         };
-        MenuDrawer.Show(this, "档案", "进度放在自己手里。", entries);
+        MenuDrawer.Show(this, "档案", "继续直进当前章；想重玩某一段，从这里选章。", entries);
+    }
+
+    /// <summary>作品集口播脊骨：开演示开关后，按 120 秒分镜跳关键幕。</summary>
+    private void OpenDemoReel()
+    {
+        var gs = GameSettings.Instance;
+        if (gs != null && !gs.ShowcaseHints)
+        {
+            gs.ShowcaseHints = true;
+            gs.Save();
+        }
+
+        void Jump(int chapter)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null)
+                return;
+            if (gm.HasSaveFile())
+                gm.LoadGame();
+            gm.ChangeSceneWithTransition(ChapterJump.ScenePath(chapter), chapter);
+        }
+
+        var liveReady = CharacterLive2D.HasOfficialModel(CharacterLive2D.Who.Jie)
+            || CharacterLive2D.HasOfficialModel(CharacterLive2D.Who.Luxun);
+        string coldLabel = liveReady
+            ? "⑥ 冷场保卫战 · 约会章（Live2D 已挂）"
+            : "⑥ 冷场保卫战 · 约会章（旁观者 L2；Live2D 槽已接）";
+
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+        {
+            new() { Text = "① QQ 空间发现 · 第五章", Action = () => Jump(5) },
+            new() { Text = "② 台球组件 · 第九章", Action = () => Jump(9) },
+            new() { Text = "③ 公路充电节点 · 第十二章", Action = () => Jump(12) },
+            new() { Text = "④ 开黑三拍 · 第十五章", Action = () => Jump(15) },
+            new() { Text = "⑤ 蒙太奇 · 第十六章", Action = () => Jump(16) },
+            new() { Text = coldLabel, Action = () => Jump(18) },
+            new() { Text = "⑦ 旅行南昌 · 第十九章", Action = () => Jump(19) },
+            new() { Text = "⑧ 潮水 / 合订 · 第二十一章", Action = () => Jump(21) },
+            new()
+            {
+                Text = TravelScrapbook.HasAnyPage(GameManager.Instance)
+                    ? "合订手账 · 直接翻"
+                    : "合订手账 · 走完旅行后解锁",
+                Action = () => TravelScrapbook.Open(this, markRead: false),
+                Enabled = TravelScrapbook.HasAnyPage(GameManager.Instance),
+            },
+            new()
+            {
+                Text = "设置里可关「作品集演示」旁白",
+                Action = () => GameManager.Instance.ChangeSceneWithTransition("res://scenes/ui/settings/settings.tscn"),
+            },
+        };
+        MenuDrawer.Show(this, "作品集 · 120 秒",
+            "已打开结构/组件旁白。按序点进各幕口播；跳章不改你的正式存档进度逻辑以外的内容——建议录前另开档。",
+            entries);
     }
 
     private void OnStartGamePressed()
     {
         if (GameManager.Instance.HasSaveFile())
         {
-            ConfirmHost.Ask("confirm.newgame_title", "confirm.newgame_body",
-                StartNewGame, okKey: "confirm.newgame_yes", cancelKey: "confirm.newgame_no");
+            bool secondRun = HasSecondRun();
+            ConfirmHost.Ask(
+                secondRun ? "confirm.ngplus_title" : "confirm.newgame_title",
+                secondRun ? "confirm.ngplus_body" : "confirm.newgame_body",
+                StartNewGame,
+                okKey: secondRun ? "confirm.ngplus_yes" : "confirm.newgame_yes",
+                cancelKey: "confirm.newgame_no");
             return;
         }
 
         StartNewGame();
+    }
+
+    private static bool HasSecondRun()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return false;
+        if (gm.Cleared)
+            return true;
+        for (int i = 1; i <= 4; i++)
+            if (gm.HasChoice($"ending_seen_{i}"))
+                return true;
+        return false;
     }
 
     /// <summary>真正开始新的一局（确认框点"重新开始"之后走这里）</summary>
@@ -436,25 +580,45 @@ public partial class MainMenu : Control
     }
 
     /// <summary>
-    /// 点击"继续游戏"→ 读取存档，进入对应章节
-    ///
-    /// 【第十一轮改动（试玩反馈 C2）】
-    /// 存档里的章节号可能是 99（已经通关到结束页），直接跳过去只会看到"感谢试玩"，
-    /// 相当于这一局再也续不上。现在把 99 翻译成"重玩最后一章"，至少还有东西可玩。
-    /// （r13：第四→第五→第七章接成链路；r14：第八章上线；r18：第十章《置顶》上线；r19：第十一章《向南》上线；r20：第十二章《十里长亭》上线，重玩落点后移到第十二章）
+    /// 点击"继续游戏"→ 读取存档，直接回到上次停下的章节。
+    /// 已经走到结算页的存档，则回到结算页；章节重玩仍从玩法里的时光机进入。
     /// </summary>
     private void OnContinueGamePressed()
     {
-        GD.Print("→ 继续游戏（先弹章节选择）");
-        bool loaded = GameManager.Instance.LoadGame();
+        GD.Print("→ 继续游戏");
+        var gm = GameManager.Instance;
+        bool loaded = gm.LoadGame();
         if (!loaded)
+        {
+            DialogueManager.Instance?.ShowMetaToast("没读到存档", "存档可能坏了。可以开始新的一局，或从档案里换一个槽。");
             return;
+        }
 
-        // 第三轮反馈 9：点继续游戏 → 在已经玩过的章节里自己选（不用只从存档那一章续）
-        // 解锁上限看"最远玩到过哪章"，不是当前停在哪章——重玩早期章节不该把入口冲掉
-        int furthest = GameManager.Instance.FurthestChapter;
-        int maxChapter = furthest >= 99 ? 99 : furthest;
-        ChapterJump.ShowPanel(this, maxChapter);
+        if (gm.CurrentChapter == 99)
+        {
+            // 通关档：合订 / 时光机抢前排，结局页与演示轨垫后
+            bool hasScrap = TravelScrapbook.HasAnyPage(gm);
+            var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+            {
+                new()
+                {
+                    Text = hasScrap ? "★ 旅行合订 · 再翻一页" : "旅行合订（尚无页）",
+                    Action = () => TravelScrapbook.Open(this, markRead: false),
+                    Enabled = hasScrap,
+                },
+                new() { Text = "★ 时光机 · 挑一段再玩", Action = () => TimeMachine.Show(this) },
+                new()
+                {
+                    Text = "重看结局页",
+                    Action = () => gm.ChangeSceneWithTransition("res://scenes/ui/demo_end/demo_end.tscn", 99),
+                },
+                new() { Text = "作品集 · 120 秒演示轨", Action = OpenDemoReel },
+            };
+            MenuDrawer.Show(this, "这一路已经走到后来",
+                "合订与时光机在上面。也可以重看结局，或按演示轨再走关键段。", entries);
+            return;
+        }
+        gm.ChangeSceneWithTransition(ChapterJump.ScenePath(gm.CurrentChapter), gm.CurrentChapter);
     }
 
     /// <summary>台球系列赛（三局两胜）：局间报比分，拿下系列赛点亮回廊隐藏格</summary>
@@ -466,7 +630,12 @@ public partial class MainMenu : Control
     {
         if (seriesRunning)
             return;
-        var game = new BilliardGame { FreePlay = true, Name = "BilliardFree" };
+        var game = new BilliardGame
+        {
+            Mode = BilliardMode.Free,
+            AiTier = CurrentBilliardAiTier(),
+            Name = "BilliardFree",
+        };
         AddChild(game);
         game.Closed += () =>
         {
@@ -474,6 +643,11 @@ public partial class MainMenu : Control
             game.QueueFree();
             if (r < 0)
                 return;
+            if (r == 0)
+            {
+                var gm = GameManager.Instance;
+                gm?.RecordChoice("billiard_free_wins", Math.Max(0, gm.GetChoice("billiard_free_wins")) + 1);
+            }
             string line = r switch
             {
                 0 => "这一杆你拿下了。想再打，随时再约。",
@@ -481,6 +655,40 @@ public partial class MainMenu : Control
                 _ => "平局。再约一桌？",
             };
             DialogueManager.Instance?.ShowMetaToast("台球 · 随便打一局", line);
+        };
+        game.Open();
+    }
+
+    /// <summary>目标局：单局明确目标「先赢这一局」，达成才记账</summary>
+    private void OnCueGoalPressed()
+    {
+        if (seriesRunning)
+            return;
+        DialogueManager.Instance?.ShowMetaToast("目标局", "这一局只许赢。平了、输了都不算达成。");
+        var game = new BilliardGame
+        {
+            Mode = BilliardMode.Goal,
+            AiTier = CurrentBilliardAiTier(),
+            Name = "BilliardGoal",
+        };
+        AddChild(game);
+        game.Closed += () =>
+        {
+            int r = game.LastResult;
+            game.QueueFree();
+            if (r < 0)
+                return;
+            if (r == 0)
+            {
+                var gm = GameManager.Instance;
+                gm?.RecordChoice("billiard_goal_wins", Math.Max(0, gm.GetChoice("billiard_goal_wins")) + 1);
+                DialogueManager.Instance?.ShowMetaToast("目标达成", "这一局你先把桌面清明白了。");
+            }
+            else
+            {
+                DialogueManager.Instance?.ShowMetaToast("目标局",
+                    r == 1 ? "她先收了。再约一次。" : "平局不算。再来。");
+            }
         };
         game.Open();
     }
@@ -503,7 +711,12 @@ public partial class MainMenu : Control
             seriesRunning = false;
             return;
         }
-        var game = new BilliardGame { FreePlay = true, Name = "BilliardSeries" };
+        var game = new BilliardGame
+        {
+            Mode = BilliardMode.Series,
+            AiTier = CurrentBilliardAiTier(),
+            Name = "BilliardSeries",
+        };
         AddChild(game);
         game.Closed += async () =>
         {
@@ -545,105 +758,225 @@ public partial class MainMenu : Control
         game.Open();
     }
 
-    private static ulong TodaySeed()
+    private BilliardAiTier CurrentBilliardAiTier()
     {
-        var t = Time.GetDateDictFromSystem();
-        return (ulong)(t["year"].AsInt32() * 10000 + t["month"].AsInt32() * 100 + t["day"].AsInt32());
+        int saved = GameManager.Instance?.GetChoice("billiard_ai_tier") ?? -1;
+        return saved is >= 0 and <= 2 ? (BilliardAiTier)saved : BilliardAiTier.Skilled;
     }
 
-    private static string TodayKey()
+    private static string AiTierName(BilliardAiTier tier) => tier switch
     {
-        var t = Time.GetDateDictFromSystem();
-        return $"{t["year"].AsInt32():D4}{t["month"].AsInt32():D2}{t["day"].AsInt32():D2}";
-    }
+        BilliardAiTier.Casual => "随手",
+        BilliardAiTier.Expert => "认真",
+        _ => "稳手",
+    };
 
-    private void OnDailyPressed()
+    private void OnCuePuzzleBookPressed() =>
+        Callable.From(OpenCuePuzzleBook).CallDeferred();
+
+    /// <summary>「这一路」等外部入口直开残局簿（不经过玩法抽屉）。</summary>
+    public void OpenCuePuzzleBookFromOutside() =>
+        Callable.From(OpenCuePuzzleBook).CallDeferred();
+
+    private void OpenCuePuzzleBook()
     {
-        var cold = new ColdTable { DailyMode = true, DailySeed = TodaySeed() };
-        cold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        AddChild(cold);
-        cold.Finished += result =>
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>();
+
+        foreach (var puzzle in BilliardData.Data.Puzzles)
         {
-            bool rematch = cold.WantRematch;
-            if (GodotObject.IsInstanceValid(cold))
-                cold.QueueFree();
-            OnDailyFinished(result);
-            if (rematch)
-                CallDeferred(nameof(OnDailyPressed));
+            var picked = puzzle;
+            bool cleared = GameManager.Instance?.HasChoice($"billiard_puzzle_{picked.Id}") == true;
+            entries.Add(new MenuDrawer.Entry
+            {
+                Text = $"{(cleared ? "✓ " : "　")}{picked.Difficulty} · {picked.Title} · {picked.GoalPreview}（限 {picked.ShotLimit} 杆）",
+                Action = () => LaunchPuzzle(picked),
+            });
+        }
+
+        MenuDrawer.Show(this, "台球残局簿",
+            "按入门 → 熟悉 → 进阶排列。残局是固定单人解题，不受「对局 AI 手感」影响。", entries);
+    }
+
+    private void LaunchPuzzle(BilliardData.Puzzle puzzle)
+    {
+        if (puzzle == null || seriesRunning)
+            return;
+        var game = new BilliardGame
+        {
+            Mode = BilliardMode.Puzzle,
+            PuzzleId = puzzle.Id,
+            AiTier = CurrentBilliardAiTier(),
+            Name = "BilliardPuzzle",
         };
+        AddChild(game);
+        game.Closed += () =>
+        {
+            int r = game.LastResult;
+            bool retry = game.RetryRequested;
+            game.QueueFree();
+            if (retry)
+            {
+                Callable.From(() => LaunchPuzzle(puzzle)).CallDeferred();
+                return;
+            }
+            if (r == 0)
+            {
+                GameManager.Instance?.RecordChoice($"billiard_puzzle_{puzzle.Id}", 1);
+                DialogueManager.Instance?.ShowMetaToast("残局解开了", $"《{puzzle.Title}》这一页，已经轻轻夹回簿里。");
+            }
+            else if (r == 1)
+            {
+                DialogueManager.Instance?.ShowMetaToast("这页还没解开",
+                    $"《{puzzle.Title}》没有在规则内完成。回到残局簿就能再试。");
+            }
+            // 不论成败都回到残局簿，少绕「玩法 → 残局簿」一层
+            Callable.From(OpenCuePuzzleBook).CallDeferred();
+        };
+        game.Open();
     }
 
-    private void OnDailyFinished(ColdTable.Result result)
+    private void AddContinueHint(GameManager gm)
     {
-        var gm = GameManager.Instance;
-        foreach (var cardId in result.CardsUsed)
-            gm.RecordChoice($"ch18_card_{cardId}", 1);
+        if (gm == null || continueButton == null)
+            return;
+        var box = continueButton.GetParent() as VBoxContainer;
+        if (box == null || box.GetNodeOrNull("ContinueHint") != null)
+            return;
 
-        string gradeName = result.Grade switch { 0 => "S", 1 => "A", _ => "B" };
-        if (result.Waves >= 5)
+        bool coldOpen = gm.HasChoice("ch18_cold") || gm.Cleared
+            || ChapterJump.StoryRank(gm.FurthestChapter) >= ChapterJump.StoryRank(ChapterJump.DateChapter);
+        bool cueOpen = gm.HasChoice("ch09_billiard") || gm.Cleared
+            || ChapterJump.StoryRank(gm.FurthestChapter) >= ChapterJump.StoryRank(9);
+        var today = Time.GetDateDictFromSystem();
+        string day = $"{today["year"].AsInt32():D4}{today["month"].AsInt32():D2}{today["day"].AsInt32():D2}";
+        int puzzleLeft = 0;
+        if (cueOpen)
         {
-            // 今日饭局守住才记账：同一天再打，只留更好的评级
-            string key = $"daily_done_{TodayKey()}";
-            int prev = gm.GetChoice(key);
-            if (prev < 0 || result.Grade < prev)
-                gm.RecordChoice(key, result.Grade);
-            DialogueManager.Instance?.ShowMetaToast("今日饭局", $"守住了 · 评级 {gradeName}。明天换一桌。");
+            foreach (var puzzle in BilliardData.Data.Puzzles)
+                if (!gm.HasChoice($"billiard_puzzle_{puzzle.Id}"))
+                    puzzleLeft++;
+        }
+        var next = NumericData.NextStage(gm.Growth);
+
+        string text;
+        System.Action open;
+        bool scrap = TravelScrapbook.HasAnyPage(gm);
+        bool showcase = GameSettings.Instance?.ShowcaseHints == true;
+        int ch = gm.CurrentChapter;
+        bool cleared = gm.Cleared || ch >= 99;
+
+        // 通关档：合订 / 时光机副文案抢眼
+        if (cleared)
+        {
+            text = scrap
+                ? "合订可翻 · 时光机也能再挑一段"
+                : "时光机 · 挑一段再玩一会儿";
+            open = scrap
+                ? () => TravelScrapbook.Open(this, markRead: false)
+                : () => TimeMachine.Show(this);
+        }
+        // 约会档
+        else if (ch >= 17 && ch <= 18)
+        {
+            text = ch == 18
+                ? "玻璃房子还亮着 · 点继续接着坐"
+                : "约会还没走完 · 点继续接着去";
+            open = OnContinueGamePressed;
+        }
+        // 旅行档
+        else if (ch >= 19 && ch <= 21)
+        {
+            text = ch switch
+            {
+                19 => "南昌夜里还没散 · 点继续接着走",
+                20 => "赣江还在等合影 · 点继续",
+                _ => "潮水线还没走到头 · 点继续",
+            };
+            open = OnContinueGamePressed;
+        }
+        // 公路 / 十里长亭
+        else if (ch >= 12 && ch <= 13)
+        {
+            text = ch == 12
+                ? "国道还在往南 · 点继续接着骑"
+                : "十里长亭还没说完 · 点继续";
+            open = OnContinueGamePressed;
+        }
+        // 续玩优先售卖已解锁系统：合订 / 作品集演示，再落到今日饭局与成长
+        else if (scrap || showcase)
+        {
+            text = scrap && showcase
+                ? "合订可翻 · 作品集演示已开 · 玩法里还能再坐"
+                : scrap
+                    ? "旅行合订可翻 · 玩法里还能再坐一会儿"
+                    : "作品集演示已开 · 跳章看结构眉题";
+            open = scrap
+                ? () => TravelScrapbook.Open(this, markRead: false)
+                : () => GameManager.Instance.ChangeSceneWithTransition("res://scenes/ui/settings/settings.tscn");
+        }
+        else if (coldOpen && !gm.HasChoice($"daily_done_{day}"))
+        {
+            text = "今天还没赴的饭局";
+            open = OnDailyPressed;
+        }
+        else if (puzzleLeft > 0)
+        {
+            text = $"残局簿还剩 {puzzleLeft} 页";
+            open = OpenCuePuzzleBook;
+        }
+        else if (next != null)
+        {
+            text = $"距《{next.Title}》还差 {next.Min - gm.Growth} 点";
+            open = () => DialogueManager.Instance?.ShowMetaToast("成长", text);
         }
         else
         {
-            DialogueManager.Instance?.ShowMetaToast("今日饭局", $"守到第 {result.Waves} 波。今天这桌有点难，明天再来。");
+            return;
         }
+
+        var hint = new Button
+        {
+            Name = "ContinueHint",
+            Text = text,
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+            CustomMinimumSize = new Vector2(0, 40),
+        };
+        hint.AddThemeFontSizeOverride("font_size", 20);
+        ApplyMenuButtonChrome(hint, continueButton);
+        // 副文案略淡一档，但仍保持悬停可读（不用 Flat，避免主题默认深色 hover）
+        hint.AddThemeColorOverride("font_color", new Color(0.32f, 0.22f, 0.14f, 0.92f));
+        hint.AddThemeColorOverride("font_hover_color", new Color(0.22f, 0.12f, 0.06f, 1f));
+        hint.AddThemeColorOverride("font_pressed_color", new Color(0.99f, 0.96f, 0.9f, 1f));
+        hint.Pressed += () => open();
+        box.AddChild(hint);
+        box.MoveChild(hint, continueButton.GetIndex() + 1);
     }
+
+    /// <summary>把「开始游戏」那套纸笺按钮样式抄给动态按钮，悬停不再掉进引擎默认深灰。</summary>
+    private static void ApplyMenuButtonChrome(Button target, Button template)
+    {
+        if (target == null || template == null)
+            return;
+        foreach (string key in new[] { "normal", "hover", "pressed", "focus" })
+        {
+            var style = template.GetThemeStylebox(key);
+            if (style != null)
+                target.AddThemeStyleboxOverride(key, style);
+        }
+        var font = template.GetThemeFont("font");
+        if (font != null)
+            target.AddThemeFontOverride("font", font);
+        target.AddThemeColorOverride("font_color", template.GetThemeColor("font_color"));
+        target.AddThemeColorOverride("font_hover_color", template.GetThemeColor("font_hover_color"));
+        target.AddThemeColorOverride("font_pressed_color", template.GetThemeColor("font_pressed_color"));
+        target.AddThemeColorOverride("font_focus_color", template.GetThemeColor("font_focus_color"));
+    }
+
+    private void OnDailyPressed() => ColdPlay.LaunchDaily(this);
 
     /// <summary>自由挑战：五波之后冷场返场，直到气氛见底；最佳评级与卡册、成长补差额都记账</summary>
-    private void OnColdFreePressed()
-    {
-        var cold = new ColdTable { Endless = true };
-        cold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        AddChild(cold);
-        cold.Finished += result =>
-        {
-            bool rematch = cold.WantRematch;
-            if (GodotObject.IsInstanceValid(cold))
-                cold.QueueFree();
-            OnColdFreeFinished(result);
-            if (rematch)
-                CallDeferred(nameof(OnColdFreePressed));
-        };
-    }
-
-    private void OnColdFreeFinished(ColdTable.Result result)
-    {
-        var gm = GameManager.Instance;
-
-        // 轻松和标准两本账：轻松打出的评级不占标准的位置，S 级成就也只认标准
-        string bestKey = result.Easy ? "cold_free_best_easy" : "cold_free_best";
-        int prevBest = gm.GetChoice(bestKey);
-        if (prevBest < 0 || result.Grade < prevBest)
-            gm.RecordChoice(bestKey, result.Grade);
-        foreach (var cardId in result.CardsUsed)
-            gm.RecordChoice($"ch18_card_{cardId}", 1);
-
-        // 无尽最深波数（成就「守到第八波」看它）
-        if (result.Waves > Math.Max(0, gm.GetChoice("cold_endless_best_wave")))
-            gm.RecordChoice("cold_endless_best_wave", result.Waves);
-
-        // 成长只按最佳评级补差额，且轻松模式不发：反复挑战能练手、能补卡册，但不能刷成长
-        if (!result.Easy)
-        {
-            int want = NumericData.BattleAward(result.Grade);
-            int already = Math.Max(0, gm.GetChoice("cold_free_growth_awarded"));
-            if (want > already)
-            {
-                gm.AddGrowth(want - already);
-                gm.RecordChoice("cold_free_growth_awarded", want);
-            }
-        }
-
-        string gradeName = result.Grade switch { 0 => "S", 1 => "A", _ => "B" };
-        DialogueManager.Instance?.ShowMetaToast("自由挑战战报",
-            $"评级 {gradeName} · 守住了 {result.Waves} 波{(result.Easy ? "（轻松）" : "")}");
-    }
+    private void OnColdFreePressed() => ColdPlay.LaunchFree(this);
 
     /// <summary>
     /// 点击"设置"→ 打开设置界面

@@ -21,11 +21,11 @@ using System.Collections.Generic;
 /// </summary>
 public static class PhoneWallpaper
 {
-    public const string Day = "res://assets/art/backgrounds/wallpaper_day_v1.png";
-    public const string Night = "res://assets/art/backgrounds/campus_dusk_v1.png";
+    public const string Day = "res://assets/art/backgrounds/wallpaper_day_v2.png";
+    public const string Night = "res://assets/art/backgrounds/ch07_campus_v4.jpg"; // 黄昏校园 denser
     // 第三轮：按故事进度换壁纸——分手后是雨窗，认识江洁之后是向日葵
-    public const string Cold = "res://assets/art/backgrounds/wallpaper_cold_v1.png";
-    public const string Warm = "res://assets/art/backgrounds/wallpaper_warm_v1.png";
+    public const string Cold = "res://assets/art/backgrounds/wallpaper_cold_v2.png";
+    public const string Warm = "res://assets/art/backgrounds/wallpaper_warm_v2.png";
 
     public static string Current
     {
@@ -265,10 +265,13 @@ public partial class LockScreen : Control
         AddChild(hintLabel);
 
         // 呼吸：提示轻轻一亮一暗
-        var pulse = CreateTween();
-        pulse.SetLoops(-1);
-        pulse.TweenProperty(hintLabel, "modulate:a", 0.55f, 1.1).SetTrans(Tween.TransitionType.Sine);
-        pulse.TweenProperty(hintLabel, "modulate:a", 1.0f, 1.1).SetTrans(Tween.TransitionType.Sine);
+        if (GameSettings.Instance?.ReduceMotion != true)
+        {
+            var pulse = CreateTween();
+            pulse.SetLoops(-1);
+            pulse.TweenProperty(hintLabel, "modulate:a", 0.55f, 1.1).SetTrans(Tween.TransitionType.Sine);
+            pulse.TweenProperty(hintLabel, "modulate:a", 1.0f, 1.1).SetTrans(Tween.TransitionType.Sine);
+        }
     }
 
     public override void _Process(double delta)
@@ -544,6 +547,17 @@ public partial class PhoneDesktop : Control
             bool neverOpened = gm != null && !gm.HasSeenPage("remembers_app");
             int badge = neverOpened && unlocked > 0 ? unlocked : Math.Max(0, unlocked - seen);
             remembers.SetBadge(badge);
+        }
+
+        // 「他记得」对称红点
+        if (icons.TryGetValue("he_remembers", out var heRemembers))
+        {
+            var gm = GameManager.Instance;
+            int unlocked = DemoAppPage.CountUnlockedHeRemembers();
+            int seen = gm != null ? Math.Max(0, gm.GetChoice("he_remembers_seen_count")) : 0;
+            bool neverOpened = gm != null && !gm.HasSeenPage("he_remembers_app");
+            int badge = neverOpened && unlocked > 0 ? unlocked : Math.Max(0, unlocked - seen);
+            heRemembers.SetBadge(badge);
         }
     }
 }

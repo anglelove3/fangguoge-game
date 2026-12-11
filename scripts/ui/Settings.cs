@@ -164,9 +164,37 @@ public partial class Settings : Control
         };
         box.AddChild(reduceMotion);
 
+        var showcaseHints = new CheckButton
+        {
+            Text = DataStore.Text("settings.showcase_hints"),
+            ButtonPressed = gs.ShowcaseHints,
+        };
+        showcaseHints.AddThemeFontSizeOverride("font_size", 26);
+        showcaseHints.AddThemeColorOverride("font_color", InkNormal);
+        showcaseHints.Toggled += pressed =>
+        {
+            gs.ShowcaseHints = pressed;
+            gs.Save();
+        };
+        box.AddChild(showcaseHints);
+
+        var charLive2d = new CheckButton
+        {
+            Text = DataStore.Text("settings.character_live2d"),
+            ButtonPressed = gs.EnableCharacterLive2D,
+        };
+        charLive2d.AddThemeFontSizeOverride("font_size", 26);
+        charLive2d.AddThemeColorOverride("font_color", InkNormal);
+        charLive2d.Toggled += pressed =>
+        {
+            gs.EnableCharacterLive2D = pressed;
+            gs.Save();
+        };
+        box.AddChild(charLive2d);
+
         var softFeedback = new CheckButton
         {
-            Text = "软反馈 · 选择后用心跳/灯色暗示分量（不飘数字）",
+            Text = DataStore.Text("settings.soft_feedback"),
             ButtonPressed = gs.SoftFeedback,
         };
         softFeedback.AddThemeFontSizeOverride("font_size", 26);
@@ -327,6 +355,9 @@ public partial class Settings : Control
             gs.Fullscreen = false;
             gs.AutoDefault = false;
             gs.ReduceMotion = false;
+            gs.ShowcaseHints = false;
+            gs.AllowSampleLive2D = false;
+            gs.EnableCharacterLive2D = true;
             gs.SoftFeedback = true;
             gs.Save();
             gs.ApplyWindowMode();

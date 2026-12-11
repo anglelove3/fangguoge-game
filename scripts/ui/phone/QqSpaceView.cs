@@ -62,6 +62,14 @@ public partial class QqSpaceView : PhoneAppPage
         var (_, box, _) = MakeHeader(new Color(0.07f, 0.72f, 0.96f));
         AddBackAndTitle(box, "QQ空间", new Color(1f, 1f, 1f));
         BuildFeed();
+        // 进空间时一句轻提示：普通动态也有回声感，照片在最下面
+        if (GameManager.Instance != null && !GameManager.Instance.HasChoice("qq_space_tip"))
+        {
+            GameManager.Instance.RecordChoice("qq_space_tip", 1);
+            DialogueManager.Instance?.ShowMetaToast(
+                "QQ 空间",
+                "往下翻翻。有些动态看起来很正常——有一张，不太正常。");
+        }
     }
 
     private void BuildFeed()
@@ -207,15 +215,24 @@ public partial class QqSpaceView : PhoneAppPage
             pic.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             photoOverlay.AddChild(pic);
 
-            // 发现演出：BGM 停 → 画面缓慢放大 1.0→1.35（用 tween）→ 黑屏 + 一行字
+            // 发现演出：BGM 停 → 推镜（减弱动效则短切黑场）→ 一行字
             AudioManager.Instance?.PlayBgm("", 0f, 2.2f);
+            bool calm = GameSettings.Instance?.ReduceMotion == true;
             var tw = CreateTween();
-            tw.TweenProperty(pic, "scale", new Vector2(1.35f, 1.35f), 4.2)
-              .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-            tw.Parallel().TweenProperty(bg, "color", new Color(0f, 0f, 0f, 0.35f), 4.2);
-            tw.TweenInterval(0.6);
-            tw.TweenProperty(bg, "color", new Color(0f, 0f, 0f, 1f), 1.6);
-            tw.TweenCallback(Callable.From(ShowRevealLine));
+            if (calm)
+            {
+                tw.TweenProperty(bg, "color", new Color(0f, 0f, 0f, 1f), 0.55);
+                tw.TweenCallback(Callable.From(ShowRevealLine));
+            }
+            else
+            {
+                tw.TweenProperty(pic, "scale", new Vector2(1.35f, 1.35f), 4.2)
+                  .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+                tw.Parallel().TweenProperty(bg, "color", new Color(0f, 0f, 0f, 0.35f), 4.2);
+                tw.TweenInterval(0.6);
+                tw.TweenProperty(bg, "color", new Color(0f, 0f, 0f, 1f), 1.6);
+                tw.TweenCallback(Callable.From(ShowRevealLine));
+            }
         }
         photoOverlay.GuiInput += e =>
         {

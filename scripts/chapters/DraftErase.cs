@@ -24,6 +24,7 @@ public partial class DraftErase : Control
 
     private float total;
     private Font font;
+    private bool overlayLocked;
 
     public DraftErase(string text, System.Action done)
     {
@@ -33,22 +34,42 @@ public partial class DraftErase : Control
 
     public override void _Ready()
     {
-        MouseFilter = MouseFilterEnum.Ignore;
+        MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
         total = BoxIn + Hold + ErasePerChar * fullText.Length + EmptyHold + FadeOut;
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 打了又删",
+            "字会自己被擦掉。不用点——看完这一屏，聊天继续。");
     }
 
     public override void _Process(double delta)
     {
-        t += (float)delta;
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        t += (float)delta * (calm ? 1.55f : 1f);
         if (t >= total)
         {
+            ReleaseOverlay();
             var cb = onDone;
             QueueFree();
             cb?.Invoke();
             return;
         }
         QueueRedraw();
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     public override void _Draw()

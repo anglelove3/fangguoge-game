@@ -24,8 +24,8 @@ public static class ArtAnchor
     /// 【第三轮试玩反馈 · 根因 A】取出这个场景背景美术的"真实像素尺寸"。
     ///
     /// 以前这里写死 1792×1024，但项目里其实有 11 张背景是 **1536×1024**
-    /// （宿舍 dorm_night_v3、夜摊 night_stall_v1、河边 river_dusk_v1、海边 beach_day_v1、
-    ///   plaza_night 1~3、balcony/dorm_bed/dorm_building/dorm_late_night…）。
+    /// （宿舍 denser 现行版、河边 river_dusk_v2、旅行/约会 1920 场景等；
+    ///   旧版文件名可能仍留在仓内作回退）。
     /// 1536 的图按 cover 铺满视口时缩放／裁切都和 1792 那张不一样，
     /// 于是写死的热点、贴片在这几张图上整体"飘"到旁边的东西上——
     /// 表现就是"点烟弹出手机""互动区和返回菜单重叠""手机和窗台对不齐"。
@@ -33,10 +33,32 @@ public static class ArtAnchor
     /// 现在统一从场景里的 Background.Texture 读真实尺寸：1792 的图数值完全不变，
     /// 1536 的图自动换算，窗口任意比例都对得上。
     /// </summary>
+    private static Texture2D visibleArt;
+
+    private static readonly System.Collections.Generic.List<System.Action> appliers = new();
+
+    /// <summary>热点按当前看得见的那一层量尺寸。换景之后调用，避免还按开场底图算。</summary>
+    public static void BindVisible(TextureRect layer)
+    {
+        visibleArt = layer?.Texture;
+        foreach (var apply in appliers)
+            apply();
+    }
+
     private static void ResolveArtSize(Node node, out float aw, out float ah)
     {
         aw = ArtW;
         ah = ArtH;
+        if (visibleArt != null)
+        {
+            int vw = visibleArt.GetWidth(), vh = visibleArt.GetHeight();
+            if (vw > 0 && vh > 0)
+            {
+                aw = vw;
+                ah = vh;
+                return;
+            }
+        }
         for (var n = node; n != null; n = n.GetParent())
         {
             // 先看"这个节点下面有没有 Background"（热点/贴片通常挂在场景根或 Hotspots 下）
@@ -129,6 +151,7 @@ public static class ArtAnchor
         var vp = node.GetViewport();
         if (vp != null)
             vp.SizeChanged += Apply;
+        appliers.Add(Apply);
         Apply();
     }
 

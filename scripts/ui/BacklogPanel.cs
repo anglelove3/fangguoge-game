@@ -25,23 +25,14 @@ public partial class BacklogPanel : Control
 
         var dim = new ColorRect
         {
-            Color = new Color(0.04f, 0.04f, 0.06f, 0.72f),
+            Color = PaperUi.Dim with { A = 0.72f },
             MouseFilter = MouseFilterEnum.Ignore,
         };
         dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(dim);
 
         var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.11f, 0.14f, 0.97f),
-            BorderColor = new Color(0.90f, 0.80f, 0.55f, 0.5f),
-            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = 28, ContentMarginRight = 28,
-            ContentMarginTop = 22, ContentMarginBottom = 22,
-        };
-        style.SetCornerRadiusAll(14);
-        panel.AddThemeStyleboxOverride("panel", style);
+        panel.AddThemeStyleboxOverride("panel", PaperUi.Drawer());
         panel.AnchorLeft = 0.5f; panel.AnchorRight = 0.5f;
         panel.AnchorTop = 0.5f; panel.AnchorBottom = 0.5f;
         panel.OffsetLeft = -520; panel.OffsetRight = 520;
@@ -59,7 +50,7 @@ public partial class BacklogPanel : Control
             MouseFilter = MouseFilterEnum.Ignore,
         };
         title.AddThemeFontSizeOverride("font_size", 26);
-        title.AddThemeColorOverride("font_color", new Color(0.95f, 0.88f, 0.68f));
+        title.AddThemeColorOverride("font_color", PaperUi.Ink);
         col.AddChild(title);
 
         var hint = new Label
@@ -69,7 +60,7 @@ public partial class BacklogPanel : Control
             MouseFilter = MouseFilterEnum.Ignore,
         };
         hint.AddThemeFontSizeOverride("font_size", 17);
-        hint.AddThemeColorOverride("font_color", new Color(0.6f, 0.62f, 0.68f, 0.8f));
+        hint.AddThemeColorOverride("font_color", PaperUi.Muted);
         col.AddChild(hint);
 
         // 章节筛选条（横向可滚：章数多了也不挤）

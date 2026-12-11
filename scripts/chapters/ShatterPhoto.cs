@@ -32,6 +32,7 @@ public partial class ShatterPhoto : Control
     private Panel frame;
     private Label line;
     private bool shardSpawned;
+    private bool overlayLocked;
 
     public ShatterPhoto(System.Action done)
     {
@@ -40,8 +41,13 @@ public partial class ShatterPhoto : Control
 
     public override void _Ready()
     {
-        MouseFilter = MouseFilterEnum.Ignore;
+        MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 碎照",
+            "合照会裂开。点一下推进碎裂——演出结束自动收起。");
 
         var size = GetViewportRect().Size;
 
@@ -113,8 +119,10 @@ public partial class ShatterPhoto : Control
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
-        t += (float)delta;
-        float dt = (float)delta;
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        float scale = calm ? 1.7f : 1f;
+        t += (float)delta * scale;
+        float dt = (float)delta * scale;
 
         // 阶段一：压暗 + 静看
         if (t < Quiet)
@@ -167,12 +175,26 @@ public partial class ShatterPhoto : Control
 
         if (t >= Total)
         {
+            ReleaseOverlay();
             var cb = onDone;
             QueueFree();
             cb?.Invoke();
             return;
         }
         QueueRedraw();
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     private void SpawnShards()

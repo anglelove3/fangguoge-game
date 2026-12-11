@@ -153,6 +153,60 @@ public partial class FlavorSpots : Control
         dm.PlayLines(spot.Lines);
     }
 
+    /// <summary>
+    /// 真接线闲笔白名单（代码里 FlavorSpots.Create 用过的 stem）。
+    /// 选章完成度 /「这一路」下一步共用；归档孤儿不进分母。
+    /// </summary>
+    public static readonly string[] WiredStems =
+    {
+        "prologue",
+        "ch01", "ch02", "ch03", "ch04", "ch05", "ch06",
+        "ch07_lab", "ch07_lanting",
+        "ch08",
+        "ch09_dorm", "ch09_rmt", "ch09_wjy",
+        "ch10_dorm", "ch10_lab", "ch10_wedding",
+        "ch11_dorm", "ch11_lab", "ch11_river",
+        "ch12_dorm", "ch12_shop",
+        "ch13_street", "ch13_bank",
+        "ch14_gate", "ch14_campus", "ch14_xiaoguan", "ch14_lab",
+        "ch15_hall", "ch15_booth",
+        "ch16_lab",
+        "ch17_home",
+        "ch18", "ch19", "ch20", "ch21",
+    };
+
+    private class FlavorCountFile
+    {
+        public List<FlavorSpotEntry> Spots { get; set; } = new();
+    }
+
+    /// <summary>某一章的闲笔完成度（seen/total）。只统计白名单里、且文件名前缀对得上的表。</summary>
+    public static void CountForChapter(int chapter, GameManager gm, out int seen, out int total)
+    {
+        seen = 0;
+        total = 0;
+        if (gm == null)
+            return;
+        string prefix = chapter == 0 ? "prologue" : $"ch{chapter:00}";
+        foreach (var stem in WiredStems)
+        {
+            if (stem != prefix && !stem.StartsWith(prefix + "_"))
+                continue;
+            string path = $"res://data/flavor/{stem}.json";
+            if (!FileAccess.FileExists(path))
+                continue;
+            var file = DataStore.LoadJson<FlavorCountFile>(path);
+            if (file?.Spots == null)
+                continue;
+            foreach (var spot in file.Spots)
+            {
+                total++;
+                if (gm.HasSeenPage($"flavor_{stem}_{spot.Id}"))
+                    seen++;
+            }
+        }
+    }
+
     /// <summary>发呆 20 秒 → 让还没点过的小地方轻轻呼吸（其他热点有自己的 12 秒节拍，各闪各的）</summary>
     public override void _Process(double delta)
     {

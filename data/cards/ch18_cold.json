@@ -37,6 +37,12 @@
     { "id": "pass_cup", "name": "递热饮", "text": "你的牌全部回复 2 点生命。", "effect": "healCards2" },
     { "id": "say_it", "name": "把话说完", "text": "下一波敌人生命 -3。", "effect": "weaken" }
   ],
+  "interrupts": [
+    { "id": "warm_line", "name": "撑一下气氛", "text": "顺着眼前的小事说一句 · 气氛 +2", "effect": "atmo2" },
+    { "id": "cover_back", "name": "护住后排", "text": "把话头轻轻接过来 · 这一拍后排减伤", "effect": "backShieldTick" },
+    { "id": "name_it", "name": "点破尴尬", "text": "笑着承认刚才有点安静 · 下一次反击 -2", "effect": "reduceNextHit2" },
+    { "id": "small_smile", "name": "递个眼神", "text": "不急着讲完 · 桌上的牌回复 1 点", "effect": "healCards1" }
+  ],
   "waves": [
     {
       "title": "干巴巴的开场",

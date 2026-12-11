@@ -1,10 +1,10 @@
 [gd_scene load_steps=10 format=3 uid="uid://ch14scene001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch14.cs" id="1_ch14"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_gate_march_v1.jpg" id="2_gate"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_campus_march_v1.jpg" id="3_campus"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_xiaoguan_march_v1.jpg" id="4_xiaoguan"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_lab_march_v1.jpg" id="5_lab"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_gate_march_v2.jpg" id="2_gate"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_campus_march_v2.jpg" id="3_campus"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_xiaoguan_march_v2.jpg" id="4_xiaoguan"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch14_lab_march_v2.jpg" id="5_lab"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)

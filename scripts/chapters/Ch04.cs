@@ -63,19 +63,53 @@ public partial class Ch04 : ChapterBase
 
 
         // 标题淡出
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         // 第三轮 F6 修复：intro 播完必须放开热点——旧版回调传 null，
         // hotspotsRoot 永远不可见，玩家点哪儿都没反应（整个章卡死在开场）
-        DialogueManager.Instance.PlaySequence(ChapterId, "intro", () =>
+        var dm = DialogueManager.Instance;
+        var gm = GameManager.Instance;
+        bool ng = IsNgRun(gm);
+
+        void OpenExplore()
         {
+            // 二周目若已经认真走过这三处，就不再把同一条路硬走一遍。
+            // 只替玩家省去找路，见她之后的每一步仍要亲手走。
+            if (ng && gm != null && gm.HasChoice("ch04_done_explore") && !gm.HasChoice("ch04_ng_skip"))
+            {
+                gm.RecordChoice("ch04_ng_skip", 1);
+                dm.PlaySequence(ChapterId, "explore_skip", SkipExploration);
+                return;
+            }
+
             hotspotsRoot.Visible = true;
             hintLabel.Visible = true;
             ShowPlaceGuides();
-        });
+            // 重锤章不弹 MetaToast 闲笔；探索若半天不点，hint 再轻提一句
+            GetTree().CreateTimer(7.5).Timeout += () =>
+            {
+                if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                    return;
+                if (foundItems.Count > 0 || !hintLabel.Visible)
+                    return;
+                hintLabel.Text = "喷泉、长椅、灯柱——先走一圈，再去见她。";
+            };
+        }
+
+        void PlayIntro()
+        {
+            dm.PlaySequence(ChapterId, "intro", OpenExplore);
+        }
+
+        if (ng && gm != null && !gm.HasChoice("ch04_ng"))
+        {
+            gm.RecordChoice("ch04_ng", 1);
+            dm.PlaySequence(ChapterId, "intro_ng", PlayIntro);
+        }
+        else
+        {
+            PlayIntro();
+        }
         GD.Print("[星月] _Ready 完成，热点已放开");
         }
         catch (System.Exception e)
@@ -97,11 +131,27 @@ public partial class Ch04 : ChapterBase
         {
             if (foundItems.Count >= 3 && !meetDone)
             {
+                if (GameManager.Instance?.HasChoice("ch04_done_explore") != true)
+                    GameManager.Instance?.RecordChoice("ch04_done_explore", 1);
                 UnlockHer();
                 dm.PlaySequence(ChapterId, "all_found", null);
                 hintLabel.Text = "（她在喷泉边。点她走过去。）";
             }
         });
+    }
+
+    private static bool IsNgRun(GameManager gm) =>
+        gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+
+    /// <summary>走过一遍的路不再设卡；认出喷泉边的人，故事仍从见她开始。</summary>
+    private void SkipExploration()
+    {
+        foundItems.Add("fountain");
+        foundItems.Add("gate");
+        foundItems.Add("lamp");
+        OnHerPressed();
     }
 
     /// <summary>开场之后，喷泉、门楼、灯柱轮流轻轻发光。</summary>
@@ -117,6 +167,12 @@ public partial class Ch04 : ChapterBase
         var glowRoot = HotspotGlow.Attach(btn);
         glows[id] = glowRoot;
         var glow = glowRoot.GetNode<TextureRect>("SoftGlow");
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            glow.Modulate = new Color(1, 1, 1, 0.35f);
+            guides[id] = null;
+            return;
+        }
         var tween = glow.CreateTween();
         tween.SetLoops();
         tween.TweenInterval(delay);
@@ -184,9 +240,10 @@ public partial class Ch04 : ChapterBase
                     return;
                 finished = true;
 
-                // 放手长镜头：背景缓缓拉远，月亮变大——他越来越小，广场越来越大
+                // 放手长镜头：背景缓缓拉远；减弱动效跳过长推镜
+                bool calm = GameSettings.Instance?.ReduceMotion == true;
                 var bg = GetNodeOrNull<TextureRect>("Background");
-                if (bg != null)
+                if (bg != null && !calm)
                 {
                     bg.PivotOffset = GetViewportRect().Size / 2f;
                     var drift = CreateTween();
@@ -194,10 +251,10 @@ public partial class Ch04 : ChapterBase
                     drift.TweenProperty(bg, "scale", new Vector2(0.94f, 0.94f), 18.0)
                         .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
                 }
-                // BGM 停 3 秒（只剩喷泉的环境音），再接下一章
-                AudioManager.Instance?.PlayBgm("", 0f, 3.0f);
+                // BGM 停（只剩喷泉的环境音），再接下一章
+                AudioManager.Instance?.PlayBgm("", 0f, calm ? 1.2f : 3.0f);
 
-                GetTree().CreateTimer(5.0).Timeout += () =>
+                GetTree().CreateTimer(calm ? 1.6 : 5.0).Timeout += () =>
                 {
                     GoToNextChapter("res://scenes/chapters/ch05/ch05.tscn", 5);
                 };

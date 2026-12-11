@@ -54,32 +54,69 @@ public partial class DialogueManager : CanvasLayer
 	// 对话管理器不再抢点击/键盘，对话框也暂时藏起来，
 	// 否则玩家点手机屏幕的按钮时，点击会被这里当成"推进对话"吃掉
 	// （第六轮红框反馈"手机交互偏差、外面还能点"的根因）。
-	private bool uiSuppressed;
+	private int uiSuppressCount;
+	private int cornerHudHideCount;
 	private string lastSpeaker = "";
 	private string lastText = "";
 	private string lastPortrait;
 
 	/// <summary>是否有全屏模态界面（手机等）开着——章节里的散装热点用它挡误触</summary>
-	public bool IsUiSuppressed => uiSuppressed;
+	public bool IsUiSuppressed => uiSuppressCount > 0;
 
 	/// <summary>
-	/// 打开/关闭全屏模态界面时调用：
-	/// 抑制期间本管理器不吃任何输入、对话框隐藏；恢复时把当前那句对白原样显示回来
+	/// 打开/关闭全屏模态界面时调用（引用计数）：
+	/// 背包再叠确认框时，取消确认不会提前放掉输入锁。
+	/// 抑制期间本管理器不吃任何输入、对话框隐藏；计数归零时把当前对白原样显示回来。
 	/// </summary>
 	public void SetUiSuppressed(bool value)
 	{
-		if (uiSuppressed == value)
-			return;
-		uiSuppressed = value;
-
+		bool was = uiSuppressCount > 0;
 		if (value)
+			uiSuppressCount++;
+		else if (uiSuppressCount > 0)
+			uiSuppressCount--;
+		bool now = uiSuppressCount > 0;
+		if (was == now)
+			return;
+
+		if (now)
 		{
 			dialogueBox?.HideBox();
 		}
-		else if (state == State.Typing || state == State.WaitingAdvance)
+		else if (state == State.Typing || state == State.WaitingAdvance || state == State.WaitingChoice)
 		{
 			dialogueBox?.ShowLine(lastSpeaker, lastText, instant: true, portraitId: lastPortrait);
 			dialogueBox?.SetContinueHintVisible(state == State.WaitingAdvance);
+		}
+	}
+
+	/// <summary>
+	/// 纸笺全屏局：隐藏 CanvasLayer(85) 上的背包/返回，避免点穿。
+	/// 台球等要保留角落钮的玩法不要调用。引用计数，可叠层。
+	/// </summary>
+	public void SetCornerHudHidden(bool hide)
+	{
+		bool was = cornerHudHideCount > 0;
+		if (hide)
+			cornerHudHideCount++;
+		else if (cornerHudHideCount > 0)
+			cornerHudHideCount--;
+		bool now = cornerHudHideCount > 0;
+		if (was == now)
+			return;
+		ApplyCornerHudVisibility(!now);
+	}
+
+	private void ApplyCornerHudVisibility(bool visible)
+	{
+		var tree = GetTree();
+		if (tree == null)
+			return;
+		foreach (var n in new[] { "BagButton", "BackButton" })
+		{
+			var node = tree.Root.FindChild(n, recursive: true, owned: false);
+			if (node is CanvasItem ci)
+				ci.Visible = visible;
 		}
 	}
 
@@ -96,25 +133,41 @@ public partial class DialogueManager : CanvasLayer
 	/// </summary>
 	public string GetChoiceOptionText(string chapterId, string groupId, int index)
 	{
+		var opt = GetChoiceOption(chapterId, groupId, index);
+		return opt?.Text ?? "";
+	}
+
+	/// <summary>回顾因果用：取选项好感/勇气增量（不向玩家飘数字）。</summary>
+	public (int Aff, int Cou) GetChoiceOptionDeltas(string chapterId, string groupId, int index)
+	{
+		var opt = GetChoiceOption(chapterId, groupId, index);
+		return opt == null ? (0, 0) : (opt.Affection, opt.Courage);
+	}
+
+	private ChoiceOptionData GetChoiceOption(string chapterId, string groupId, int index)
+	{
 		var data = LoadChapterData(chapterId);
-		if (data == null)
-			return "";
+		if (data == null || groupId == null)
+			return null;
 
 		// 心声微选择：choice id 形如 ch02_heart_window → 组名是 heart_window
-		if (groupId != null && groupId.StartsWith("heart_"))
+		if (groupId.StartsWith("heart_"))
 		{
 			string heartId = groupId.Substring("heart_".Length);
 			if (data.Hearts.TryGetValue(heartId, out var heart)
 				&& heart.Options != null && index >= 0 && index < heart.Options.Count)
-				return heart.Options[index].Text;
-			return "";
+			{
+				// 心声选项无数值，包一层空增量
+				return new ChoiceOptionData { Text = heart.Options[index].Text };
+			}
+			return null;
 		}
 
 		if (!data.Choices.TryGetValue(groupId, out var group))
-			return "";
+			return null;
 		if (group.Options == null || index < 0 || index >= group.Options.Count)
-			return "";
-		return group.Options[index].Text;
+			return null;
+		return group.Options[index];
 	}
 
 	// 当前播放的语句队列
@@ -133,7 +186,7 @@ public partial class DialogueManager : CanvasLayer
 	/// <summary>自检/无障碍用：推进一句（等价于点一下屏幕）</summary>
 	public void AdvanceFromDebug()
 	{
-		if (uiSuppressed)
+		if (IsUiSuppressed)
 			return;
 		if (state == State.Typing)
 			dialogueBox?.CompleteTyping();
@@ -233,6 +286,9 @@ public partial class DialogueManager : CanvasLayer
 	/// <summary>元系统提示（成就 / 抉择重写）：外部系统转发到这里显示</summary>
 	public void ShowMetaToast(string title, string body) => metaToast?.Show(title, body);
 
+	/// <summary>章切淡入 / 约会余韵对白：暂压成就与「这一章走完了」等纸卡。</summary>
+	public void HoldMetaToasts(float seconds) => metaToast?.HoldFor(seconds);
+
 	/// <summary>某次选择记账后：记进回想，并检查是不是玩家从回顾页回来重演的那一处</summary>
 	private void NotifyChoiceRecorded(string choiceId, string optionText = "")
 	{
@@ -267,7 +323,7 @@ public partial class DialogueManager : CanvasLayer
 	/// </summary>
 	public override void _Process(double delta)
 	{
-		if (uiSuppressed)
+		if (IsUiSuppressed)
 			return;
 
 		if (backlogOpen)
@@ -405,6 +461,18 @@ public partial class DialogueManager : CanvasLayer
 		lineQueue = new Queue<DialogueLine>(lines);
 		onSequenceFinished = onFinished;
 
+		if (chapterId is "ch10" or "ch11" or "ch12")
+		{
+			var gmLong = GameManager.Instance;
+			if (gmLong != null && !gmLong.HasChoice("long_chapter_hint"))
+			{
+				gmLong.RecordChoice("long_chapter_hint", 1);
+				// 压到开场对白立住之后，别和章标题抢
+				HoldMetaToasts(3.2f);
+				ShowMetaToast("这一段会久一点", "手机和赶路连着来。读过的句子，按 S 可以跳过。");
+			}
+		}
+
 		// 抉择重演：从回顾页点进这一章时，自动打开已读跳过——一路翻到那处抉择再停下
 		if (!string.IsNullOrEmpty(GameManager.ReplayTargetChoice)
 			&& GameManager.ReplayTargetChapterId == chapterId && !SkipRead)
@@ -444,7 +512,7 @@ public partial class DialogueManager : CanvasLayer
 	/// <param name="timeoutSec">>0 = 到时没选也算一种回答（第三轮：真正的选择也可以在选项之外）</param>
 	/// <param name="onTimeout">超时回调（面板会先关掉）</param>
 	public void ShowChoice(string chapterId, string choiceGroupId, Action<int> onSelected = null,
-						   float timeoutSec = 0f, Action onTimeout = null)
+						   float timeoutSec = 0f, Action onTimeout = null, string timeoutHint = null)
 	{
 		var data = LoadChapterData(chapterId);
 		if (data == null || !data.Choices.TryGetValue(choiceGroupId, out var group))
@@ -487,18 +555,19 @@ public partial class DialogueManager : CanvasLayer
 			readCard.ShowCards(group.Quote, group.Options, index =>
 			{
 				var option = group.Options[index];
+				string fullId = $"{chapterId}_{choiceGroupId}";
+				// 只挡本周目重答。跨周目的 triedChoices 留给「还没走过」，不能拿来吞掉二周目数值。
+				bool firstAnswer = GameManager.Instance?.HasChoice(fullId) != true;
+				if (firstAnswer)
+				{
+					if (option.Affection != 0) GameManager.Instance.AddAffection(option.Affection);
+					if (option.Courage != 0) GameManager.Instance.AddCourage(option.Courage);
+					statToast?.ShowDeltas(option.Affection, option.Courage);
+					SoftFeedbackFx.Play(this, option.Affection, option.Courage);
+				}
 
-				// 应用属性变化
-				if (option.Affection != 0) GameManager.Instance.AddAffection(option.Affection);
-				if (option.Courage != 0) GameManager.Instance.AddCourage(option.Courage);
-
-				// 数值飘字（调试面板开着才有；玩家侧默认不飘）
-				statToast?.ShowDeltas(option.Affection, option.Courage);
-				SoftFeedbackFx.Play(this, option.Affection, option.Courage);
-
-				// 记录选择（结局判定 + 选择回顾会用到）
-				GameManager.Instance.RecordChoice($"{chapterId}_{choiceGroupId}", index);
-				NotifyChoiceRecorded($"{chapterId}_{choiceGroupId}", option.Text);
+				GameManager.Instance.RecordChoice(fullId, index);
+				NotifyChoiceRecorded(fullId, option.Text);
 
 				state = State.Idle;
 				onSelected?.Invoke(index);
@@ -522,22 +591,22 @@ public partial class DialogueManager : CanvasLayer
 		choicePanel.ShowChoices(group.Options, index =>
 		{
 			var option = group.Options[index];
+			string fullId = $"{chapterId}_{choiceGroupId}";
+			bool firstAnswer = GameManager.Instance?.HasChoice(fullId) != true;
+			if (firstAnswer)
+			{
+				if (option.Affection != 0) GameManager.Instance.AddAffection(option.Affection);
+				if (option.Courage != 0) GameManager.Instance.AddCourage(option.Courage);
+				statToast?.ShowDeltas(option.Affection, option.Courage);
+				SoftFeedbackFx.Play(this, option.Affection, option.Courage);
+			}
 
-			// 应用属性变化
-			if (option.Affection != 0) GameManager.Instance.AddAffection(option.Affection);
-			if (option.Courage != 0) GameManager.Instance.AddCourage(option.Courage);
-
-			// 数值飘字：调试态才有；玩家侧用软反馈（心跳灯色）代替刷分感
-			statToast?.ShowDeltas(option.Affection, option.Courage);
-			SoftFeedbackFx.Play(this, option.Affection, option.Courage);
-
-			// 记录选择（结局判定会用到）
-			GameManager.Instance.RecordChoice($"{chapterId}_{choiceGroupId}", index);
-			NotifyChoiceRecorded($"{chapterId}_{choiceGroupId}", option.Text);
+			GameManager.Instance.RecordChoice(fullId, index);
+			NotifyChoiceRecorded(fullId, option.Text);
 
 			state = State.Idle;
 			onSelected?.Invoke(index);
-		}, timeoutSec, untriedMask);
+		}, timeoutSec, untriedMask, timeoutHint);
 	}
 
 	/// <summary>
@@ -559,6 +628,7 @@ public partial class DialogueManager : CanvasLayer
 		heartChips?.HideAll();
 		readCard?.HideAll();
 		statToast?.HideToast();
+		uiSuppressCount = 0;
 	}
 
 	// ==================== 内部逻辑 ====================
@@ -717,7 +787,7 @@ public partial class DialogueManager : CanvasLayer
 			return;
 		}
 
-		if (uiSuppressed) // 手机等全屏模态界面打开时，输入全部交给它们
+		if (IsUiSuppressed) // 手机等全屏模态界面打开时，输入全部交给它们
 			return;
 
 		// 回想面板开着：H/Esc/左键合上，滚轮放给列表，其余输入不推进对白

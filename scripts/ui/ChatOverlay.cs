@@ -48,7 +48,7 @@ public partial class ChatOverlay : Control
     private static readonly Color HeaderTextColor = new Color(0.12f, 0.12f, 0.14f);
     private static readonly Color TimestampColor = new Color(0.55f, 0.55f, 0.58f);
 
-    private const int FontSize = 28;
+    private static int FontSize => GameSettings.ScaledFont(28);
     private const float MaxTextBubbleWidth = 540f; // 气泡最宽（超过就换行）
     private const float ImageBubbleWidth = 380f;
 
@@ -179,6 +179,23 @@ public partial class ChatOverlay : Control
     // ==================== 对外 API ====================
 
     /// <summary>
+    /// 剧情直达某个手机 App（如 QQ 空间）：跳过锁屏，进桌面再开目标页。
+    /// </summary>
+    public void OpenPhoneApp(string appId)
+    {
+        Open("");
+        CallDeferred(nameof(DeferredOpenPhoneApp), appId);
+    }
+
+    private void DeferredOpenPhoneApp(string appId)
+    {
+        if (closing || string.IsNullOrEmpty(appId))
+            return;
+        ShowDesktop();
+        LaunchApp(appId);
+    }
+
+    /// <summary>
     /// 打开手机，直接进入 chatId 对应的聊天（剧情入口，和以前用法一致）
     /// </summary>
     public void Open(string chatId)
@@ -256,6 +273,7 @@ public partial class ChatOverlay : Control
 
         // 入场动画：整体淡入 + 手机从下方轻轻滑上来
         Modulate = new Color(1, 1, 1, 0);
+        AudioManager.Instance?.SetPhoneDuck(true);
         PlayEnterAnimation();
     }
 
@@ -265,6 +283,7 @@ public partial class ChatOverlay : Control
         if (closing)
             return;
         closing = true;
+        AudioManager.Instance?.SetPhoneDuck(false);
 
         var tween = CreateTween();
         tween.TweenProperty(this, "modulate:a", 0f, 0.18);
@@ -1298,14 +1317,21 @@ public partial class ChatOverlay : Control
         inputField.AddThemeColorOverride("font_color", GhostFont);
         inputField.AddThemeColorOverride("caret_color", GhostFont);
 
-        // 呼吸：输入栏自己一明一暗地"活着"（两段淡入淡出接起来无限循环）
+        // 呼吸：输入栏自己一明一暗；减弱动效只定在略淡，不脉冲
         ghostPulseTween?.Kill();
-        ghostPulseTween = CreateTween();
-        ghostPulseTween.SetLoops(-1);
-        ghostPulseTween.TweenProperty(inputField, "modulate:a", 0.80f, 0.45f)
-            .SetTrans(Tween.TransitionType.Sine);
-        ghostPulseTween.TweenProperty(inputField, "modulate:a", 1.0f, 0.45f)
-            .SetTrans(Tween.TransitionType.Sine);
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            inputField.Modulate = new Color(1f, 1f, 1f, 0.88f);
+        }
+        else
+        {
+            ghostPulseTween = CreateTween();
+            ghostPulseTween.SetLoops(-1);
+            ghostPulseTween.TweenProperty(inputField, "modulate:a", 0.80f, 0.45f)
+                .SetTrans(Tween.TransitionType.Sine);
+            ghostPulseTween.TweenProperty(inputField, "modulate:a", 1.0f, 0.45f)
+                .SetTrans(Tween.TransitionType.Sine);
+        }
     }
 
     /// <summary>退出"幽灵态"：把输入框的样子全部交还给玩家</summary>

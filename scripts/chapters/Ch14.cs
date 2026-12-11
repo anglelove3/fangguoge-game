@@ -13,8 +13,8 @@ using System.Collections.Generic;
 /// 【这一章的重心】不是"在一起"这三个字，是"不算了"。
 /// 他从第二章起就在算账（里程/电量/车票/论文遍数/配不配），这一章第一次把牌全推出去。
 ///
-/// 【BGM】校门 Warm → 校园 Gym1（主旋律的回声）→ 小馆 PianoBetween → 实验楼 Gym3
-///        → 心跳那一刻切回 Gym1 → 梭哈切 Release。音乐跟着"敢不敢"走。
+/// 【BGM】校门/校园/实验楼：小太阳主打；小馆：约会近版；梭哈仍落在小太阳收束。
+///        音乐跟着"敢不敢"走。
 /// </summary>
 public partial class Ch14 : ChapterBase
 {
@@ -211,10 +211,7 @@ public partial class Ch14 : ChapterBase
             UnlockGate("arrive");
         LiveEvents.GiveUnread(cfg.JieContact, 2);
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId,
             SheArrivedFirst ? "gate_wait_late" : "gate_wait", OnIntroFinished);
@@ -444,17 +441,34 @@ public partial class Ch14 : ChapterBase
 
         CrossfadeTo(bgCampus, 1.2f);
         StoryClock.UseSegment("campus");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -17f, 2.2f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -17f, 2.2f);
 
         var dm = DialogueManager.Instance;
-        dm.PlaySequence(ChapterId, "campus_intro", () =>
+        void PlayCampusIntro()
         {
-            flavorCampus.Visible = true;
-            hotspotsRoot.Visible = true;
-            lastActivityMsec = Time.GetTicksMsec();
-            ShowCampusSpots();
-            UpdateHint();
-        });
+            dm.PlaySequence(ChapterId, "campus_intro", () =>
+            {
+                flavorCampus.Visible = true;
+                hotspotsRoot.Visible = true;
+                lastActivityMsec = Time.GetTicksMsec();
+                ShowCampusSpots();
+                UpdateHint();
+            });
+        }
+
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch14_ng"))
+        {
+            gm.RecordChoice("ch14_ng", 1);
+            dm.PlaySequence(ChapterId, "intro_ng", PlayCampusIntro);
+        }
+        else
+        {
+            PlayCampusIntro();
+        }
     }
 
     private void ShowCampusSpots()
@@ -519,7 +533,7 @@ public partial class Ch14 : ChapterBase
 
         CrossfadeTo(bgXiaoguan, 1.2f);
         StoryClock.UseSegment("supper");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmPianoBetween, -17f, 2.2f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunDate, -17f, 2.2f);
 
         var dm = DialogueManager.Instance;
         dm.PlaySequence(ChapterId, "supper_arrive", () =>
@@ -566,7 +580,7 @@ public partial class Ch14 : ChapterBase
 
         CrossfadeTo(bgLab, 1.4f);
         StoryClock.UseSegment("lab");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -17f, 2.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -17f, 2.5f);
 
         var dm = DialogueManager.Instance;
         dm.PlaySequence(ChapterId, "lab_arrive", () =>
@@ -591,7 +605,7 @@ public partial class Ch14 : ChapterBase
         hintLabel.Visible = false;
 
         // 心跳那一刻：主旋律回来（序章那首歌，也是她跟着哼跑调的那首）
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -15f, 3.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -15f, 3.0f);
 
         dm.PlaySequence(ChapterId, "lab_door", () =>
         {

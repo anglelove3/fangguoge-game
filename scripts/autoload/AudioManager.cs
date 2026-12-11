@@ -53,19 +53,24 @@ public partial class AudioManager : Node
 	public const string SfxPartyPopper = "res://assets/audio/sfx/sfx_party_popper.wav"; // 礼花筒拉响（第十一章）
 	public const string SfxRiverWindLoop = "res://assets/audio/sfx/sfx_river_wind_loop.wav"; // 河堤风声无缝循环（第十一章）
 
-	// 背景音乐（萨蒂《吉姆诺佩蒂》三部曲：公有领域 / CC BY 3.0 录音，详见 音乐说明.txt）
-	public const string BgmGym1 = "res://assets/audio/bgm/gymnopedie_no1.ogg"; // 序章 / 菜单 / 天亮
-	public const string BgmGym2 = "res://assets/audio/bgm/gymnopedie_no2.ogg"; // 第三章《天平》
-	public const string BgmGym3 = "res://assets/audio/bgm/gymnopedie_no3.ogg"; // 第六章《手滑》深夜
-	public const string BgmRoad = "res://assets/audio/bgm/bgm_road_v1.mp3";    // 第十二章《向南》公路（Carefree, Kevin MacLeod, CC-BY）
+	// ── 双主打（v1.25）：前女友 / 现女友小太阳；旧 Gym 系降为辅曲，详见 音乐说明.txt
+	public const string BgmExTheme = "res://assets/audio/bgm/bgm_ex_theme_v1.mp3";       // 前女友主打（Reminiscing）
+	public const string BgmExDark = "res://assets/audio/bgm/bgm_ex_dark_v1.mp3";         // 撕裂深夜暗版（Past Sadness）
+	public const string BgmSunTheme = "res://assets/audio/bgm/bgm_sun_theme_v1.mp3";     // 现女友小太阳·占位曲（Happy Alley；成曲覆盖同路径）
+	public const string BgmSunDate = "res://assets/audio/bgm/bgm_sun_date_v1.mp3";       // 约会近版（Smoother Move）
+	public const string BgmSunTravel = "res://assets/audio/bgm/bgm_sun_travel_v1.mp3";   // 旅行开阔（Carefree）
+	public const string BgmCombat = "res://assets/audio/bgm/bgm_combat_v1.mp3";           // 冷场独立气氛（Thinking Music）
 
-	// 第二十四轮 F35 心情曲库（Kevin MacLeod, incompetech.com, CC-BY 4.0）
-	public const string BgmSadTrio = "res://assets/audio/bgm/bgm_sad_trio.mp3";           // 分手沉重（第三章《天平》后段 / 第六章《晚安》）
-	public const string BgmHeartbreaking = "res://assets/audio/bgm/bgm_heartbreaking.mp3"; // 深夜心碎（第七章《手滑》凌晨备选）
-	// 第三轮：两首变奏（同源重新调律——温暖版 / 释然版），版权安全、音色统一
-	public const string BgmWarm = "res://assets/audio/bgm/bgm_warm_v1.ogg";      // 温暖回忆
-	public const string BgmRelease = "res://assets/audio/bgm/bgm_release_v1.mp3"; // 释然收尾
-	public const string BgmPianoBetween = "res://assets/audio/bgm/bgm_piano_between.mp3";  // 苦涩转释然（第九章《放过自己》碰杯后）
+	// 辅曲 / 旧库存（菜单回声、兼容别名；主流程尽量不再抢戏）
+	public const string BgmGym1 = "res://assets/audio/bgm/gymnopedie_no1.ogg"; // 菜单 / 旧物极轻回声
+	public const string BgmGym2 = "res://assets/audio/bgm/gymnopedie_no2.ogg";
+	public const string BgmGym3 = "res://assets/audio/bgm/gymnopedie_no3.ogg";
+	public const string BgmRoad = BgmSunTravel; // 兼容旧调用 → 旅行开阔
+	public const string BgmSadTrio = "res://assets/audio/bgm/bgm_sad_trio.mp3";
+	public const string BgmHeartbreaking = "res://assets/audio/bgm/bgm_heartbreaking.mp3";
+	public const string BgmWarm = BgmSunTheme;
+	public const string BgmRelease = BgmSunTheme;
+	public const string BgmPianoBetween = "res://assets/audio/bgm/bgm_piano_between.mp3";
 
 	/// <summary>当前 BGM 的"基础音量"（不含设置页偏移），设置页改音量时要用它重算</summary>
 	private float bgmBaseDb = -14f;
@@ -86,6 +91,12 @@ public partial class AudioManager : Node
 	/// </summary>
 	private static readonly System.Collections.Generic.Dictionary<string, float> TrackTrim = new()
 	{
+		[BgmExTheme] = 4f,
+		[BgmExDark] = 6f,
+		[BgmSunTheme] = 2f,
+		[BgmSunDate] = 1f,
+		[BgmSunTravel] = 0f,
+		[BgmCombat] = 1f,
 		[BgmSadTrio] = 12f,
 		[BgmHeartbreaking] = 9f,
 		[BgmGym1] = 4f,
@@ -104,8 +115,9 @@ public partial class AudioManager : Node
 	/// 暂停 / 收起手机再调回 0——不用记住章节 BGM 是哪首，还的时候自然还原。
 	/// </summary>
 	private float bgmDuckDb;
+	private float phoneDuckDb; // 翻手机时轻压章节曲；与音乐 App 的 bgmDuckDb 叠加
 
-	// 默认背景音乐
+	// 默认：菜单轻辅曲；进章后由 BgmFor 接管主打
 	private const string DefaultBgmPath = BgmGym1;
 
 	public override void _Ready()
@@ -167,11 +179,26 @@ public partial class AudioManager : Node
 		}
 	}
 
-	/// <summary>切环境音（同一路径不重复切；fade 秒淡入淡出）</summary>
+	/// <summary>切环境音（同一路径不重复切轨；同轨仍可按 fade 缓到新音量）</summary>
 	public void PlayAmbience(string path, float volumeDb = -20f, float fadeSeconds = 2.5f)
 	{
 		if (path == currentAmbience)
+		{
+			if (string.IsNullOrEmpty(path) || ambPlayer == null)
+				return;
+			ambBaseDb = volumeDb;
+			float sameTarget = volumeDb + AmbTrimDb + TrackTrimDb(path) + AmbVolDb;
+			if (fadeSeconds > 0.05f)
+			{
+				ambTween?.Kill();
+				ambTween = CreateTween();
+				ambTween.TweenProperty(ambPlayer, "volume_db", sameTarget, fadeSeconds)
+					.SetTrans(Tween.TransitionType.Sine);
+			}
+			else
+				ambPlayer.VolumeDb = sameTarget;
 			return;
+		}
 		currentAmbience = path;
 
 		ambTween?.Kill();
@@ -244,8 +271,18 @@ public partial class AudioManager : Node
 
 		if (bgmActive?.Stream == stream && bgmActive?.Playing == true)
 		{
+			// 同曲再调音量：用淡入接到目标，避免章切时瞬间抽一下
 			bgmBaseDb = volumeDb;
-			bgmActive.VolumeDb = volumeDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(path);
+			float sameTarget = volumeDb + MusicVolDb + bgmDuckDb + phoneDuckDb + BgmTrimDb + TrackTrimDb(path);
+			if (fadeSeconds > 0.05f)
+			{
+				bgmTween?.Kill();
+				bgmTween = CreateTween();
+				bgmTween.TweenProperty(bgmActive, "volume_db", sameTarget, fadeSeconds)
+					.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+			}
+			else
+				bgmActive.VolumeDb = sameTarget;
 			return;
 		}
 
@@ -255,7 +292,7 @@ public partial class AudioManager : Node
 		else if (stream is AudioStreamMP3 mp3)
 			mp3.Loop = true;
 
-		float targetDb = volumeDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(path);
+		float targetDb = volumeDb + MusicVolDb + bgmDuckDb + phoneDuckDb + BgmTrimDb + TrackTrimDb(path);
 		bgmBaseDb = volumeDb;
 
 		// 不淡入淡出：直接换
@@ -330,7 +367,7 @@ public partial class AudioManager : Node
 	public void RefreshVolumes()
 	{
 		if (bgmActive != null && bgmActive.Playing)
-			bgmActive.VolumeDb = bgmBaseDb + MusicVolDb + bgmDuckDb + BgmTrimDb + TrackTrimDb(bgmActive.Stream?.ResourcePath);
+			bgmActive.VolumeDb = bgmBaseDb + MusicVolDb + bgmDuckDb + phoneDuckDb + BgmTrimDb + TrackTrimDb(bgmActive.Stream?.ResourcePath);
 		// 环境音也立刻跟上（杀掉正在跑的淡变免得互相打架）
 		if (ambPlayer != null && ambPlayer.Playing && !string.IsNullOrEmpty(currentAmbience))
 		{
@@ -348,6 +385,16 @@ public partial class AudioManager : Node
 		if (Mathf.IsEqualApprox(bgmDuckDb, dbOffset))
 			return;
 		bgmDuckDb = dbOffset;
+		RefreshVolumes();
+	}
+
+	/// <summary>翻开手机时轻压章节曲（约 −8dB）；与音乐 App 深 duck 可叠加。</summary>
+	public void SetPhoneDuck(bool on)
+	{
+		float next = on ? -8f : 0f;
+		if (Mathf.IsEqualApprox(phoneDuckDb, next))
+			return;
+		phoneDuckDb = next;
 		RefreshVolumes();
 	}
 

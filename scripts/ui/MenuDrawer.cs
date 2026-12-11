@@ -16,14 +16,20 @@ public static class MenuDrawer
 
     public static void Show(Control host, string title, string subtitle, List<Entry> entries)
     {
-        if (host.GetNodeOrNull<Control>("MenuDrawerLayer") != null)
-            return;
+        // 立刻摘掉旧层（不要 QueueFree 守卫），否则「切 AI / 开残局簿」deferred 重开会被挡掉
+        var existing = host.GetNodeOrNull<Control>("MenuDrawerLayer");
+        if (existing != null)
+        {
+            host.RemoveChild(existing);
+            existing.Free();
+        }
 
         var layer = new Control { Name = "MenuDrawerLayer", MouseFilter = Control.MouseFilterEnum.Stop };
         layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(new EscDismiss());
         host.AddChild(layer);
 
-        var dim = new ColorRect { Color = new Color(0.03f, 0.03f, 0.05f, 0.66f), MouseFilter = Control.MouseFilterEnum.Stop };
+        var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.66f }, MouseFilter = Control.MouseFilterEnum.Stop };
         dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(dim);
         dim.GuiInput += e =>
@@ -33,16 +39,7 @@ public static class MenuDrawer
         };
 
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.11f, 0.14f, 0.97f),
-            BorderColor = new Color(0.90f, 0.80f, 0.55f, 0.5f),
-            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = 28, ContentMarginRight = 28,
-            ContentMarginTop = 22, ContentMarginBottom = 22,
-        };
-        style.SetCornerRadiusAll(14);
-        panel.AddThemeStyleboxOverride("panel", style);
+        panel.AddThemeStyleboxOverride("panel", PaperUi.Drawer());
         panel.AnchorLeft = 0.5f; panel.AnchorRight = 0.5f;
         panel.AnchorTop = 0.5f; panel.AnchorBottom = 0.5f;
         panel.OffsetLeft = -360; panel.OffsetRight = 360;
@@ -59,8 +56,8 @@ public static class MenuDrawer
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        titleL.AddThemeFontSizeOverride("font_size", 28);
-        titleL.AddThemeColorOverride("font_color", new Color(0.95f, 0.88f, 0.68f));
+        titleL.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(28));
+        titleL.AddThemeColorOverride("font_color", PaperUi.Ink);
         col.AddChild(titleL);
 
         if (!string.IsNullOrEmpty(subtitle))
@@ -72,8 +69,8 @@ public static class MenuDrawer
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            sub.AddThemeFontSizeOverride("font_size", 18);
-            sub.AddThemeColorOverride("font_color", new Color(0.60f, 0.62f, 0.68f, 0.9f));
+            sub.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(18));
+            sub.AddThemeColorOverride("font_color", PaperUi.Muted);
             col.AddChild(sub);
         }
 
@@ -89,21 +86,11 @@ public static class MenuDrawer
             var btn = new Button
             {
                 Text = entry.Text,
-                FocusMode = Control.FocusModeEnum.None,
-                MouseDefaultCursorShape = Control.CursorShape.PointingHand,
                 Alignment = HorizontalAlignment.Left,
                 Disabled = !entry.Enabled || entry.Action == null,
                 CustomMinimumSize = new Vector2(0, 54),
             };
-            btn.AddThemeFontSizeOverride("font_size", 22);
-            btn.AddThemeColorOverride("font_color", new Color(0.88f, 0.86f, 0.80f));
-            btn.AddThemeColorOverride("font_disabled_color", new Color(0.55f, 0.55f, 0.58f, 0.7f));
-            var sb = new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.05f) };
-            sb.SetCornerRadiusAll(8);
-            btn.AddThemeStyleboxOverride("normal", sb);
-            btn.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = new Color(0.90f, 0.80f, 0.55f, 0.18f) });
-            btn.AddThemeStyleboxOverride("pressed", sb);
-            btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+            PaperUi.StyleDrawerRow(btn, 22);
             if (entry.Enabled && entry.Action != null)
             {
                 var act = entry.Action;
@@ -116,20 +103,23 @@ public static class MenuDrawer
             list.AddChild(btn);
         }
 
-        var close = new Button
-        {
-            Text = "合上",
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-        };
-        close.AddThemeFontSizeOverride("font_size", 20);
-        close.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f));
-        var closeSb = new StyleBoxFlat { BgColor = new Color(0.93f, 0.88f, 0.74f) };
-        closeSb.SetCornerRadiusAll(10);
-        close.AddThemeStyleboxOverride("normal", closeSb);
-        close.AddThemeStyleboxOverride("hover", closeSb);
-        close.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        var close = new Button { Text = "合上" };
+        PaperUi.StylePrimaryButton(close, 20);
         close.Pressed += () => layer.QueueFree();
         col.AddChild(close);
+    }
+}
+
+/// <summary>浮层按 Esc 关掉自己所在的那一层。</summary>
+public partial class EscDismiss : Node
+{
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        bool esc = @event.IsActionPressed("ui_cancel")
+            || (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape);
+        if (!esc)
+            return;
+        GetViewport().SetInputAsHandled();
+        GetParent()?.QueueFree();
     }
 }

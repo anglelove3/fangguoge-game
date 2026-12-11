@@ -119,11 +119,18 @@ public partial class HeartChips : Control
             box.AddChild(btn);
             buttons.Add(btn);
 
-            // 一张一张轻轻冒出来（错开一点，像心里的话先说出口的那半句）
-            btn.Modulate = new Color(1, 1, 1, 0);
-            var tween = btn.CreateTween();
-            tween.TweenInterval(i * 0.08f);
-            tween.TweenProperty(btn, "modulate:a", 1.0f, 0.18f);
+            // 一张一张轻轻冒出来；减弱动效时直接亮
+            if (GameSettings.Instance?.ReduceMotion == true)
+            {
+                btn.Modulate = Colors.White;
+            }
+            else
+            {
+                btn.Modulate = new Color(1, 1, 1, 0);
+                var tween = btn.CreateTween();
+                tween.TweenInterval(i * 0.08f);
+                tween.TweenProperty(btn, "modulate:a", 1.0f, 0.18f);
+            }
         }
 
         // 长句三连可能撑出屏幕（r19 回归抓到：第三张纸片的闭括号被右缘裁掉，
@@ -202,6 +209,11 @@ public partial class HeartChips : Control
     {
         if (!GodotObject.IsInstanceValid(btn))
             return;
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            btn.Scale = Vector2.One * scale;
+            return;
+        }
         if (btn.HasMeta("heart_tw"))
             btn.GetMeta("heart_tw").As<Tween>()?.Kill();
         btn.PivotOffset = btn.Size / 2f;

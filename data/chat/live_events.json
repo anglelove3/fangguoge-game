@@ -192,6 +192,15 @@
       "requiresValue": 0
     },
     {
+      "id": "echo_ch16_jie_silence",
+      "chapter": "ch17",
+      "contact": "jie",
+      "text": "那天晚上你没回。我也没追问。……后来想了想，没发出去的字，有时候比发出去的重。",
+      "delay": 14.0,
+      "requiresChoice": "ch16_final",
+      "requiresValue": 99
+    },
+    {
       "id": "echo_ch21_jie_shell",
       "chapter": "ch21",
       "contact": "jie",

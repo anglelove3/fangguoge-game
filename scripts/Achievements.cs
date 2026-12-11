@@ -64,7 +64,7 @@ public static class Achievements
         new() { Id = "replay_1", Name = "重写一句", Desc = "回到某一处抉择，选了另一条路。",
             When = gm => gm.HasChoice("replay_done") },
         new() { Id = "jukebox_all", Name = "都听一遍", Desc = "留声机里的九首，都点过一遍。",
-            When = gm => CountPrefix(gm, "jukebox_heard_") >= 9 },
+            When = gm => CountPrefix(gm, "jukebox_heard_") >= 7 },
         new() { Id = "night_owl", Name = "夜里来的", Desc = "在深夜里打开过这个游戏。",
             When = gm => gm.HasChoice("opened_late_night") },
         new() { Id = "billiard_pro", Name = "常胜的杆法", Desc = "自由局赢下三局。",
@@ -79,6 +79,14 @@ public static class Achievements
             When = gm => gm.GetChoice("tm_stone_best") >= 0 && gm.GetChoice("tm_tug_count") >= 1 && gm.GetChoice("tm_fog_count") >= 1 },
         new() { Id = "combo_all", Name = "六味成席", Desc = "冷场桌上的六对连携，都尝过一遍。",
             When = gm => CountPrefix(gm, "ch18_combo_") >= 6 },
+        new() { Id = "shared_pause", Name = "同框停顿", Desc = "愿意和她一起先不说话。",
+            When = gm => gm.GetChoice("shared_pause_18") == 1
+                || gm.GetChoice("shared_pause_19") == 1
+                || gm.GetChoice("shared_pause_21") == 1 },
+        new() { Id = "scrapbook", Name = "合订手账", Desc = "把三程路翻成了一本。",
+            When = gm => gm.HasChoice("travel_scrapbook_opened") },
+        new() { Id = "he_notes", Name = "他也记得", Desc = "自己的便签里，至少写下三件小事。",
+            When = gm => DemoAppPage.CountUnlockedHeRemembers() >= 3 },
     };
 
     public static Def ById(string id) => All.Find(d => d.Id == id);

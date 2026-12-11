@@ -31,8 +31,8 @@ public partial class FlashbackMemory : Control
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        topPhoto = MakePhoto("res://assets/art/backgrounds/dorm_night_v2.png", true);
-        bottomPhoto = MakePhoto("res://assets/art/backgrounds/day_lab_v3.jpg", false);
+        topPhoto = MakePhoto("res://assets/art/backgrounds/dorm_tidy_night_v4.jpg", true);
+        bottomPhoto = MakePhoto("res://assets/art/backgrounds/day_lab_v4.jpg", false);
     }
 
     /// <summary>老照片层：半屏高、暖旧色调、中间留白边（像翻相册）</summary>

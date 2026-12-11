@@ -26,6 +26,7 @@ public partial class ChoicePanel : Control
 
     // 限时选择的倒计时细条：金色一点点流走，流完还没选，就是"沉默"那条路
     private Control timedBar;
+    private Label timedHint;
     private ColorRect timedFill;
     private Tween timedTween;
 
@@ -48,7 +49,7 @@ public partial class ChoicePanel : Control
     /// untriedMask：这一项以前（别的周目）没选过 → 挂一枚「还没走过」小角标。
     /// </summary>
     public void ShowChoices(List<ChoiceOptionData> options, Action<int> onSelected, float timeoutSec = 0f,
-        System.Collections.Generic.IReadOnlyList<bool> untriedMask = null)
+        System.Collections.Generic.IReadOnlyList<bool> untriedMask = null, string timeoutHint = null)
     {
         callback = onSelected;
 
@@ -58,6 +59,9 @@ public partial class ChoicePanel : Control
         if (timedBar != null && GodotObject.IsInstanceValid(timedBar))
             timedBar.QueueFree();
         timedBar = null;
+        if (timedHint != null && GodotObject.IsInstanceValid(timedHint))
+            timedHint.QueueFree();
+        timedHint = null;
 
         // 清掉上一组按钮
         foreach (var b in buttons)
@@ -73,9 +77,9 @@ public partial class ChoicePanel : Control
             // 「还没走过」：别的周目答过这一题、但没点过这一项——给二周目一个找路的方向
             bool untried = untriedMask != null && i < untriedMask.Count && untriedMask[i];
             btn.Text = untried ? options[i].Text + "　· 还没走过" : options[i].Text;
-            btn.CustomMinimumSize = new Vector2(780, 78);
+            btn.CustomMinimumSize = new Vector2(780, GameSettings.ScaledFont(78));
             btn.AddThemeFontOverride("font", GetChoiceFont());
-            btn.AddThemeFontSizeOverride("font_size", 30);
+            btn.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(30));
 
             // 文字颜色：平时暖褐、悬停更深、按下变米白（底色会变深）
             btn.AddThemeColorOverride("font_color", TextNormal);
@@ -111,13 +115,14 @@ public partial class ChoicePanel : Control
 
         if (timeoutSec > 0f)
         {
-            var hint = new Label
+            timedHint = new Label
             {
-                Text = "（不选，也是一种回答）",
+                Text = string.IsNullOrEmpty(timeoutHint) ? "（不选，也是一种回答）" : timeoutHint,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
-            hint.AddThemeFontSizeOverride("font_size", 19);
+            var hint = timedHint;
+            hint.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(19));
             hint.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.85f));
             optionsBox.AddChild(hint);
             optionsBox.MoveChild(hint, 0);
@@ -160,7 +165,7 @@ public partial class ChoicePanel : Control
     /// <summary>数字键 1~4 直选（面板开着才响应；对白那边的空格/回车推进不受影响）</summary>
     public override void _Input(InputEvent @event)
     {
-        if (!Visible)
+        if (!Visible || DialogueManager.Instance?.IsUiSuppressed == true)
             return;
         if (@event is InputEventKey k && k.Pressed && !k.Echo)
         {

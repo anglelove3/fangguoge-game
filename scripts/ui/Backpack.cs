@@ -163,7 +163,7 @@ public partial class Backpack : Control
         closeBtn.AddThemeStyleboxOverride("normal", FlatStyle(new Color(0, 0, 0, 0), 14));
         closeBtn.AddThemeStyleboxOverride("hover", FlatStyle(new Color(0.85f, 0.76f, 0.60f, 0.45f), 14));
         closeBtn.AddThemeStyleboxOverride("pressed", FlatStyle(new Color(0.80f, 0.68f, 0.50f, 0.6f), 14));
-        closeBtn.Pressed += Close;
+        closeBtn.Pressed += () => Close();
         header.AddChild(closeBtn);
 
         // 收集进度（统一图鉴口径）：纪念物 / 隐藏物品 / 冷场卡 / 结局 / 成就，一行看全
@@ -382,11 +382,13 @@ public partial class Backpack : Control
     }
 
     /// <summary>合上背包（fade 后销毁，并通知外面）</summary>
-    public void Close()
+    /// <param name="handoffSuppress">交给手机等下一层模态时，不把对话输入放出来，避免点穿推进对白。</param>
+    public void Close(bool handoffSuppress = false)
     {
         if (closing)
             return;
         closing = true;
+        bool release = !handoffSuppress;
 
         var tw = CreateTween();
         tw.TweenProperty(this, "modulate:a", 0f, 0.16).SetEase(Tween.EaseType.In);
@@ -395,7 +397,8 @@ public partial class Backpack : Control
             if (suppressing)
             {
                 suppressing = false;
-                DialogueManager.Instance?.SetUiSuppressed(false);
+                if (release)
+                    DialogueManager.Instance?.SetUiSuppressed(false);
             }
             Closed?.Invoke();
             QueueFree();
@@ -471,7 +474,16 @@ public partial class Backpack : Control
                 detailDesc.Text += ColdAlbumText();
         }
 
-        detailAction.Visible = def != null && def.Action == "phone";
+        if (def != null && def.Id == "cold_album")
+        {
+            detailAction.Text = "翻连携图鉴";
+            detailAction.Visible = true;
+        }
+        else
+        {
+            detailAction.Text = DataStore.Text("bag.open_phone");
+            detailAction.Visible = def != null && def.Action == "phone";
+        }
 
         gridWrap.Visible = false;
         detailView.Visible = true;
@@ -497,7 +509,16 @@ public partial class Backpack : Control
         if (missing > 0)
             text += $"\n未收：{missing} 张";
         else if (cards.Count > 0)
-            text += "\n十二张都收齐了。";
+            text += $"\n{cards.Count} 张都收齐了。";
+
+        var combos = ColdTable.ComboCatalog();
+        int lit = 0;
+        if (history != null)
+            foreach (var combo in combos)
+                if (history.ContainsKey("ch18_combo_" + combo.A + "+" + combo.B))
+                    lit++;
+        if (combos.Count > 0)
+            text += $"\n连携图鉴 {lit} / {combos.Count}（详情里可翻）";
 
         var gm = GameManager.Instance;
         if (gm != null)
@@ -642,23 +663,38 @@ public partial class Backpack : Control
     /// <summary>详情页的"打开手机"：先合上背包，再把手机掏出来</summary>
     private void OnDetailAction()
     {
+        if (selectedId == "cold_album")
+        {
+            ComboAtlas.Show(this);
+            return;
+        }
+
         var def = DataStore.ItemDef(selectedId);
         if (def == null || def.Action != "phone")
             return;
 
         var parent = GetParent();
+        // 合上到打开手机之间先别把对话输入放出来；章内接管则当场松开，手机 Open 会再压住。
         Closed += () =>
         {
             if (parent == null || !IsInstanceValid(parent))
+            {
+                DialogueManager.Instance?.SetUiSuppressed(false);
                 return;
+            }
             if (parent is ChapterBase chapter && chapter.TryHandleBagPhone())
+            {
+                DialogueManager.Instance?.SetUiSuppressed(false);
                 return;
+            }
             var overlay = GD.Load<PackedScene>("res://scenes/ui/chat/chat_overlay.tscn")
                 .Instantiate<ChatOverlay>();
             parent.AddChild(overlay);
             overlay.Open(""); // 空字符串 = 掏手机（先落在锁屏，解锁后进桌面/微信）
+            // 背包那一锁交给手机：不放的话，关手机后计数还剩 1，对白会一直推不动
+            DialogueManager.Instance?.SetUiSuppressed(false);
         };
-        Close();
+        Close(handoffSuppress: true);
     }
 
     private static Texture2D LoadIcon(InventoryItemEntry def)

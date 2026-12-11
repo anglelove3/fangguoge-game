@@ -155,6 +155,60 @@
           "tint": "grey"
         }
       }
+    },
+    {
+      "id": "travel_ch19",
+      "chapter": 19,
+      "requiresChoice": "travel_journal_19",
+      "fixedState": "kept",
+      "date": "南昌 · 第一天",
+      "title": "南昌手账",
+      "body": [
+        "两张车票，一张靠窗，一张靠过道。",
+        "票根斜斜夹着。她说这样才像真的来过。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "夹在第一页",
+          "tint": "warm"
+        }
+      }
+    },
+    {
+      "id": "travel_ch20",
+      "chapter": 20,
+      "requiresChoice": "travel_journal_20",
+      "fixedState": "kept",
+      "date": "赣江 · 夜里",
+      "title": "赣江手账",
+      "body": [
+        "合照裁下来的小小一角，压着江边的灯。",
+        "累的时候，先蹲下来。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "江风吹过",
+          "tint": "warm"
+        }
+      }
+    },
+    {
+      "id": "travel_ch21",
+      "chapter": 21,
+      "requiresChoice": "travel_journal_21",
+      "fixedState": "kept",
+      "date": "海边 · 退潮",
+      "title": "潮水手账",
+      "body": [
+        "贝壳盒磨下来的纸角，晒干以后还有一道盐边。",
+        "第三页很轻，合上时像有两只贝壳碰了一下。"
+      ],
+      "states": {
+        "kept": {
+          "footer": "潮水晒干了",
+          "tint": "warm"
+        }
+      }
     }
   ]
 }

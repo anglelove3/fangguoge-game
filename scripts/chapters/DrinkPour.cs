@@ -113,6 +113,17 @@ public partial class DrinkPour : Node2D
         splashFired = false;
     }
 
+    /// <summary>二周目略过重复倒酒时，把两只杯子安静地补满；碰杯仍是满杯。</summary>
+    public void FillInstant()
+    {
+        fill = 1f;
+        fillShown = 1f;
+        friendFill = 1f;
+        friendFillShown = 1f;
+        settleT = SettleDur;
+        QueueRedraw();
+    }
+
     /// <summary>碰杯：两只杯子靠到一起，"叮"的一声（只生效一次）</summary>
     public void Cheers(Action onDone)
     {
@@ -129,7 +140,8 @@ public partial class DrinkPour : Node2D
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
-        float dt = (float)delta;
+        // 减弱动效：倒酒/碰杯整体加快
+        float dt = (float)delta * (GameSettings.Instance?.ReduceMotion == true ? 1.7f : 1f);
         time += dt;
 
         // ---- 倒酒 ----
@@ -462,6 +474,12 @@ public partial class EmberDust : Node2D
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            list.Clear();
+            QueueRedraw();
+            return;
+        }
         float dt = (float)delta;
 
         // 攒着生成：每秒几颗，最多同时飘 26 颗

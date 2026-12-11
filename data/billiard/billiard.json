@@ -327,6 +327,103 @@
         "text": "哎，认输也得有认输的样子，杆放下。",
         "hold": 2.2
       }
+    ],
+    "puzzleFail": [
+      {
+        "speaker": "残局簿",
+        "text": "这页还没解开：先清自己的球，再合法收黑八；杆数用完或黑八提前落袋都算失败。看看轻提示，再试一次。",
+        "hold": 2.8
+      }
     ]
-  }
+  },
+  "puzzles": [
+    {
+      "id": "straight_eight",
+      "title": "直线黑八",
+      "intro": "线已经摆好了。别多想，送黑八回袋。",
+      "difficulty": "入门 1",
+      "goalPreview": "一杆收黑八",
+      "hint": "轻提示：先让白球、黑八和目标袋口排成一条线，再往反方向拉杆。",
+      "shotLimit": 1,
+      "playerSuit": 0,
+      "balls": [
+        { "number": 0, "x": 1097, "y": 428 },
+        { "number": 8, "x": 1450, "y": 240 }
+      ]
+    },
+    {
+      "id": "thin_cut",
+      "title": "薄切进角",
+      "intro": "黑八靠着角袋。让白球擦过它薄薄的一边。",
+      "difficulty": "入门 2",
+      "goalPreview": "薄切送进角袋",
+      "hint": "轻提示：不要瞄黑八中心，瞄它靠袋口反方向的薄边。",
+      "shotLimit": 1,
+      "playerSuit": 0,
+      "balls": [
+        { "number": 0, "x": 1190, "y": 430 },
+        { "number": 8, "x": 1500, "y": 245 }
+      ]
+    },
+    {
+      "id": "two_shot_clear",
+      "title": "两杆清台",
+      "intro": "一颗实色，一颗黑八。两杆，慢慢收干净。",
+      "difficulty": "熟悉 1",
+      "goalPreview": "先实色，后黑八",
+      "hint": "轻提示：第一杆不只要进球，也要给白球留下看得见黑八的位置。",
+      "shotLimit": 2,
+      "playerSuit": 0,
+      "balls": [
+        { "number": 0, "x": 720, "y": 610 },
+        { "number": 1, "x": 620, "y": 350 },
+        { "number": 8, "x": 1390, "y": 650 }
+      ]
+    },
+    {
+      "id": "three_ball_finish",
+      "title": "三球收尾",
+      "intro": "桌上只剩三颗。先收两颗实色，再看黑八。",
+      "difficulty": "熟悉 2",
+      "goalPreview": "三杆依次清台",
+      "hint": "轻提示：先处理离袋更近的实色球，别让白球停进两球之间。",
+      "shotLimit": 3,
+      "playerSuit": 0,
+      "balls": [
+        { "number": 0, "x": 760, "y": 520 },
+        { "number": 2, "x": 570, "y": 275 },
+        { "number": 3, "x": 1040, "y": 300 },
+        { "number": 8, "x": 1420, "y": 690 }
+      ]
+    },
+    {
+      "id": "escape_and_finish",
+      "title": "解安打",
+      "intro": "先把自己的球送走，再收黑八。多留一杆，够你把线理顺。",
+      "difficulty": "进阶 1",
+      "goalPreview": "三杆理顺球路",
+      "hint": "轻提示：第一杆可以轻一点；把白球留在桌面中部，下一条线会更宽。",
+      "shotLimit": 3,
+      "playerSuit": 0,
+      "balls": [
+        { "number": 0, "x": 690, "y": 470 },
+        { "number": 4, "x": 930, "y": 300 },
+        { "number": 8, "x": 1410, "y": 285 }
+      ]
+    },
+    {
+      "id": "last_eight",
+      "title": "只剩黑八",
+      "intro": "角度不顺，也不用赶。你有两杆把它送回去。",
+      "difficulty": "进阶 2",
+      "goalPreview": "两杆调整黑八",
+      "hint": "轻提示：第一杆不必强求进袋，先把白球送到更顺的出杆角度。",
+      "shotLimit": 2,
+      "playerSuit": 0,
+      "balls": [
+        { "number": 0, "x": 540, "y": 720 },
+        { "number": 8, "x": 1240, "y": 430 }
+      ]
+    }
+  ]
 }

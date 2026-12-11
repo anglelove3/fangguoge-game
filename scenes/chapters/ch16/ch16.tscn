@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://scripts/chapters/Ch16.cs" id="1_ch16"]
 [ext_resource type="Script" path="res://scripts/chapters/TyphoonLabArt.cs" id="2_art"]
 [ext_resource type="Script" path="res://scripts/ui/MontageReel.cs" id="3_montage"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch16_lab_storm_v1.jpg" id="4_storm"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch16_lab_clear_v1.jpg" id="5_clear"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch16_lab_storm_v2.jpg" id="4_storm"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch16_lab_clear_v2.jpg" id="5_clear"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)

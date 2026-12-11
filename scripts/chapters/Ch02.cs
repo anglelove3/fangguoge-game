@@ -77,10 +77,7 @@ public partial class Ch02 : ChapterBase
         hintLabel.Visible = false;
 
         // 章节标题缓缓淡出
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         // 第二十四轮 F32：心声「把两座城市连成线」→ 窗玻璃哈气写字演出
         DialogueManager.Instance.HeartChosen += OnHeartChosen;
@@ -291,20 +288,27 @@ public partial class Ch02 : ChapterBase
     private void StartPhoneCall()
     {
         // 第二十四轮 F35：视频接通——白天的平静从这里裂开，深夜的心事换《Heartbreaking》来扛
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmHeartbreaking, -16f, 2.8f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -16f, 2.8f);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "call_arrive", () =>
         {
-            // 接通了：右上角亮起通话提示，呼吸闪烁
+            // 接通了：右上角亮起通话提示；减弱动效时常亮不闪
             callLabel.Visible = true;
-            callLabel.Modulate = new Color(1, 1, 1, 0);
             callLabelTween?.Kill();
-            callLabelTween = CreateTween();
-            callLabelTween.SetLoops();
-            callLabelTween.TweenProperty(callLabel, "modulate:a", 0.45f, 0.9f)
-                .SetTrans(Tween.TransitionType.Sine);
-            callLabelTween.TweenProperty(callLabel, "modulate:a", 1.0f, 0.9f)
-                .SetTrans(Tween.TransitionType.Sine);
+            if (GameSettings.Instance?.ReduceMotion == true)
+            {
+                callLabel.Modulate = Colors.White;
+            }
+            else
+            {
+                callLabel.Modulate = new Color(1, 1, 1, 0);
+                callLabelTween = CreateTween();
+                callLabelTween.SetLoops();
+                callLabelTween.TweenProperty(callLabel, "modulate:a", 0.45f, 0.9f)
+                    .SetTrans(Tween.TransitionType.Sine);
+                callLabelTween.TweenProperty(callLabel, "modulate:a", 1.0f, 0.9f)
+                    .SetTrans(Tween.TransitionType.Sine);
+            }
 
             DialogueManager.Instance.PlaySequence(ChapterId, "call_talk", () =>
             {
@@ -324,8 +328,7 @@ public partial class Ch02 : ChapterBase
 
             DialogueManager.Instance.PlaySequence(ChapterId, "outro", () =>
             {
-                GameManager.Instance.SaveGame();
-                GameManager.Instance.ChangeSceneWithTransition("res://scenes/chapters/ch03/ch03.tscn", 3);
+                GoToNextChapter("res://scenes/chapters/ch03/ch03.tscn", 3);
             });
         });
     }

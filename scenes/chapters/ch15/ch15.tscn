@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://scripts/chapters/Ch15.cs" id="1_ch15"]
 [ext_resource type="Script" path="res://scripts/chapters/NetcafeArt.cs" id="2_art"]
 [ext_resource type="Script" path="res://scripts/chapters/LanPartyQte.cs" id="3_qte"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_street_v3.jpg" id="4_street"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_hall_v14.jpg" id="5_hall"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_booth_v3.jpg" id="6_booth"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_booth_dim_v4.jpg" id="7_dim"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_street_v4.jpg" id="4_street"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_hall_v15.jpg" id="5_hall"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_booth_v4.jpg" id="6_booth"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch15_booth_dim_v5.jpg" id="7_dim"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)

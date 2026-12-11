@@ -11,6 +11,7 @@ public partial class AchievementToast : Control
 {
     private readonly Queue<(string Title, string Body)> queue = new();
     private bool showing;
+    private ulong holdUntilMsec;
     private PanelContainer card;
     private Label titleLabel, bodyLabel;
 
@@ -51,6 +52,16 @@ public partial class AchievementToast : Control
         box.AddChild(bodyLabel);
     }
 
+    /// <summary>章切 / 重锤对白期间：新入队的纸卡等到 hold 结束再滑入。</summary>
+    public void HoldFor(float seconds)
+    {
+        if (seconds <= 0f)
+            return;
+        ulong until = Time.GetTicksMsec() + (ulong)(seconds * 1000f);
+        if (until > holdUntilMsec)
+            holdUntilMsec = until;
+    }
+
     /// <summary>排队显示一条提示</summary>
     public void Show(string title, string body)
     {
@@ -67,6 +78,15 @@ public partial class AchievementToast : Control
             return;
         }
         showing = true;
+        while (IsInsideTree() && Time.GetTicksMsec() < holdUntilMsec)
+            await ToSignal(GetTree().CreateTimer(0.12), SceneTreeTimer.SignalName.Timeout);
+        if (!IsInsideTree())
+            return;
+        if (queue.Count == 0)
+        {
+            showing = false;
+            return;
+        }
         var (title, body) = queue.Dequeue();
         titleLabel.Text = title;
         bodyLabel.Text = body;

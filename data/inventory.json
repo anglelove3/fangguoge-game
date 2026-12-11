@@ -65,13 +65,13 @@
       "id": "moment_photo",
       "nameKey": "bag.item_moment_photo",
       "descKey": "bag.item_moment_photo_desc",
-      "icon": "res://assets/art/backgrounds/ch18_date_v1.jpg"
+      "icon": "res://assets/art/backgrounds/ch18_date_v3.jpg"
     },
     {
       "id": "gold_card",
       "nameKey": "bag.item_gold_card",
       "descKey": "bag.item_gold_card_desc",
-      "icon": "res://assets/art/items/icon_orb.png"
+      "icon": "res://assets/art/items/item_gold_card.jpg"
     },
     {
       "id": "cold_album",
@@ -83,19 +83,19 @@
       "id": "train_tickets",
       "nameKey": "bag.item_train_tickets",
       "descKey": "bag.item_train_tickets_desc",
-      "icon": "res://assets/art/cards/card_notes.png"
+      "icon": "res://assets/art/cards/card_ticket.png"
     },
     {
       "id": "ganjiang_photo",
       "nameKey": "bag.item_ganjiang_photo",
       "descKey": "bag.item_ganjiang_photo_desc",
-      "icon": "res://assets/art/items/icon_orb.png"
+      "icon": "res://assets/art/items/item_ganjiang_photo.jpg"
     },
     {
       "id": "shell_pair",
       "nameKey": "bag.item_shell_pair",
       "descKey": "bag.item_shell_pair_desc",
-      "icon": "res://assets/art/items/icon_orb.png"
+      "icon": "res://assets/art/items/item_shell_pair.jpg"
     }
   ]
 }

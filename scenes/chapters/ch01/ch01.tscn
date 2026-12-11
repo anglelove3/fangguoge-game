@@ -1,8 +1,8 @@
 [gd_scene load_steps=12 format=3 uid="uid://ch01scene001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch01.cs" id="1_ch01"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/day_lab_v3.jpg" id="2_day"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch01_restaurant_v6.jpg" id="3_rest"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/day_lab_v4.jpg" id="2_day"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch01_restaurant_v7.jpg" id="3_rest"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)

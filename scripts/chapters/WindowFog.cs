@@ -39,7 +39,8 @@ public partial class WindowFog : Control
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
-        float dt = (float)delta;
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        float dt = (float)delta * (calm ? 1.55f : 1f);
         t += dt;
 
         if (retracting)
@@ -52,7 +53,8 @@ public partial class WindowFog : Control
         if (afterT >= 0f)
         {
             afterT += dt;
-            if (afterT >= StarWalk + HoldEnd + FadeOut && !finished)
+            float need = calm ? StarWalk * 0.55f + HoldEnd * 0.4f + FadeOut * 0.55f : StarWalk + HoldEnd + FadeOut;
+            if (afterT >= need && !finished)
             {
                 finished = true;
                 QueueFree();
@@ -176,8 +178,9 @@ public partial class WindowFog : Control
             float fx = (0.28f + rng.Randf() * 0.24f) * size.X;
             float fy = (0.16f + rng.Randf() * 0.46f) * size.Y;
             float fr = (28f + rng.Randf() * 54f) * size.Y / 1080f;
-            float fa = fog * 0.16f * (0.55f + rng.Randf() * 0.45f);
-            DrawCircle(new Vector2(fx, fy), fr, new Color(0.92f, 0.95f, 1f, fa));
+            // 时光机深色底上雾圈要够亮；章内玻璃上也仍像哈气
+            float fa = fog * 0.34f * (0.55f + rng.Randf() * 0.45f);
+            DrawCircle(new Vector2(fx, fy), fr, new Color(0.94f, 0.97f, 1f, fa));
         }
     }
 

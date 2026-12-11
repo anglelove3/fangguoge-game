@@ -2,6 +2,9 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
+public enum BilliardMode { Story, Free, Goal, Puzzle, Series }
+public enum BilliardAiTier { Casual, Skilled, Expert }
+
 /// <summary>
 /// 第九章：罗曼蒂克台球桌 —— 一局真能打的台球（第十五轮）
 ///
@@ -177,16 +180,32 @@ public partial class BilliardGame : Control
     private Tween barTween;
 
     private Button resignBtn;   // 认输（第三轮反馈：不想打完时能直接结算）
+    private Button retryBtn;    // 残局失败后原题立即重开
 
     private bool opened;
     private bool closing;
     private bool suppressing;
     private bool aimHintShown;
+    private BilliardData.Puzzle activePuzzle;
 
     public event Action Closed;
 
-    /// <summary>自由局（主菜单「随便打一局」）：结算不写第九章剧情账、不发勇气，只累计胜场</summary>
-    public bool FreePlay { get; set; }
+    /// <summary>明确区分剧情、自由、目标、残局与系列赛，避免菜单玩法写进剧情账。</summary>
+    public BilliardMode Mode { get; set; } = BilliardMode.Story;
+    public BilliardAiTier AiTier { get; set; } = BilliardAiTier.Skilled;
+    public string PuzzleId { get; set; } = "";
+    public bool RetryRequested { get; private set; }
+
+    /// <summary>旧调用兼容层；新代码应设置 Mode。</summary>
+    public bool FreePlay
+    {
+        get => Mode == BilliardMode.Free;
+        set
+        {
+            if (value) Mode = BilliardMode.Free;
+            else if (Mode == BilliardMode.Free) Mode = BilliardMode.Story;
+        }
+    }
 
     /// <summary>本局结果（系列赛记分用）：-1 未结算 / 0 我赢 / 1 她赢 / 2 平局</summary>
     public int LastResult { get; private set; } = -1;
@@ -220,6 +239,7 @@ public partial class BilliardGame : Control
 
         BuildCommentBar();
         BuildResignButton();
+        BuildRetryButton();
         SetupTable();
     }
 
@@ -232,12 +252,12 @@ public partial class BilliardGame : Control
         resignBtn = new Button
         {
             Name = "ResignButton",
-            Text = "认输",
+            Text = "这局先这样",
             FocusMode = FocusModeEnum.None,
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
         resignBtn.SetAnchorsPreset(LayoutPreset.BottomRight);
-        resignBtn.OffsetLeft = -320; resignBtn.OffsetRight = -206;
+        resignBtn.OffsetLeft = -360; resignBtn.OffsetRight = -206;
         resignBtn.OffsetTop = -78; resignBtn.OffsetBottom = -38;
         resignBtn.AddThemeFontSizeOverride("font_size", 19);
         resignBtn.AddThemeColorOverride("font_color", new Color(0.99f, 0.96f, 0.88f, 0.92f));
@@ -261,14 +281,50 @@ public partial class BilliardGame : Control
 
     private bool resigned;
 
+    private void BuildRetryButton()
+    {
+        retryBtn = new Button
+        {
+            Name = "RetryButton",
+            Text = "再试一次",
+            Visible = false,
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        retryBtn.SetAnchorsPreset(LayoutPreset.BottomRight);
+        retryBtn.OffsetLeft = -194; retryBtn.OffsetRight = -38;
+        retryBtn.OffsetTop = -78; retryBtn.OffsetBottom = -38;
+        retryBtn.AddThemeFontSizeOverride("font_size", 19);
+        retryBtn.AddThemeColorOverride("font_color", new Color(0.20f, 0.15f, 0.08f));
+        var normal = new StyleBoxFlat { BgColor = new Color(0.93f, 0.82f, 0.55f) };
+        normal.SetCornerRadiusAll(12);
+        var hover = (StyleBoxFlat)normal.Duplicate();
+        hover.BgColor = new Color(1.0f, 0.90f, 0.66f);
+        retryBtn.AddThemeStyleboxOverride("normal", normal);
+        retryBtn.AddThemeStyleboxOverride("hover", hover);
+        retryBtn.AddThemeStyleboxOverride("pressed", normal);
+        retryBtn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        retryBtn.Pressed += OnRetryPressed;
+        AddChild(retryBtn);
+    }
+
+    private void OnRetryPressed()
+    {
+        if (closing || Mode != BilliardMode.Puzzle || LastResult != 1)
+            return;
+        RetryRequested = true;
+        Close();
+    }
+
     private void OnResignPressed()
     {
         if (closing || resigned || gs == GState.Outro)
             return;
-        DoResign();
+        ConfirmHost.Ask("confirm.resign_title", "confirm.resign_body", DoResign,
+            okKey: "confirm.resign_yes", cancelKey: "confirm.resign_no");
     }
 
-    /// <summary>认输：不弹确认。记成这一局输掉，说完就关台面，章节接着往下走。</summary>
+    /// <summary>认输（ConfirmHost 确认后）：记成这一局输掉，说完就关台面。</summary>
     private void DoResign()
     {
         if (closing || resigned || !GodotObject.IsInstanceValid(this))
@@ -281,7 +337,9 @@ public partial class BilliardGame : Control
         if (resignBtn != null && GodotObject.IsInstanceValid(resignBtn))
             resignBtn.Visible = false;
 
-        GameManager.Instance?.RecordChoice("ch09_billiard", 1);
+        LastResult = Mode == BilliardMode.Puzzle ? -2 : 1;
+        if (Mode == BilliardMode.Story)
+            GameManager.Instance?.RecordChoice("ch09_billiard", 1);
         gs = GState.Comment;
         ShowComments(BilliardData.Comments("resign"), Close);
     }
@@ -355,6 +413,9 @@ public partial class BilliardGame : Control
 
         suppressing = true;
         DialogueManager.Instance?.SetUiSuppressed(true);
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 台球",
+            "关卡组件：瞄准线 + 旋转档位 + 她的回合 AI。认输走确认，不改关系主线。");
 
         Modulate = new Color(1, 1, 1, 0);
         var tw = CreateTween();
@@ -364,7 +425,20 @@ public partial class BilliardGame : Control
         spinLabel.Text = HudText("spin") + "：" + SpinName();
 
         gs = GState.Comment;
-        ShowComments(BilliardData.Comments("start"), BeginPlayerTurn);
+        if (Mode == BilliardMode.Puzzle && activePuzzle != null)
+        {
+            var intro = new BilliardData.CommentLine
+            {
+                Speaker = "残局簿",
+                Text = $"《{activePuzzle.Title}》\n{activePuzzle.Intro}",
+                Hold = 3.2f,
+            };
+            ShowComments(new List<BilliardData.CommentLine> { intro }, BeginPlayerTurn);
+        }
+        else
+        {
+            ShowComments(BilliardData.Comments("start"), BeginPlayerTurn);
+        }
     }
 
     public void Close()
@@ -399,17 +473,20 @@ public partial class BilliardGame : Control
         SetCornerButtonsRaised(false);
     }
 
-    /// <summary>把左上背包 / 右上返回菜单抬到台面遮罩之上（或还原）</summary>
+    /// <summary>台球保留角落钮可见：在 HudLayer(85) 上找背包/返回并抬高。</summary>
     private void SetCornerButtonsRaised(bool raised)
     {
-        var parent = GetParent();
-        if (parent == null)
+        var tree = GetTree();
+        if (tree == null)
             return;
         foreach (var n in new[] { "BagButton", "BackButton" })
         {
-            var b = parent.GetNodeOrNull<Control>(n);
-            if (b != null)
+            var node = tree.Root.FindChild(n, recursive: true, owned: false);
+            if (node is Control b)
+            {
+                b.Visible = true;
                 b.ZIndex = raised ? 100 : 0;
+            }
         }
     }
 
@@ -431,6 +508,35 @@ public partial class BilliardGame : Control
         };
 
         balls.Clear();
+        if (Mode == BilliardMode.Puzzle)
+        {
+            activePuzzle = BilliardData.PuzzleById(PuzzleId);
+            if (activePuzzle == null && BilliardData.Data.Puzzles.Count > 0)
+                activePuzzle = BilliardData.Data.Puzzles[0];
+            if (activePuzzle != null)
+            {
+                PuzzleId = activePuzzle.Id;
+                mySuit = activePuzzle.PlayerSuit;
+                herSuit = 1 - mySuit;
+                foreach (var item in activePuzzle.Balls)
+                {
+                    int n = item.Number;
+                    Color col = n == 0 ? WhiteBallCol : n == 8 ? BallCols[7] : BallCols[(n - 1) % 7];
+                    balls.Add(new Ball { Pos = ClampToFelt(new Vector2(item.X, item.Y)), Col = col, Number = n });
+                }
+                balls.Sort((a, b) => a.Number == 0 ? -1 : b.Number == 0 ? 1 : a.Number.CompareTo(b.Number));
+                if (balls.Count > 0 && balls[0].Number == 0)
+                {
+                    GD.Print($"[台球残局] {activePuzzle.Id}：{balls.Count} 颗，限 {activePuzzle.ShotLimit} 杆");
+                    return;
+                }
+                GD.PrintErr($"[台球残局] {activePuzzle.Id} 缺少白球，回退标准开局");
+                balls.Clear();
+                activePuzzle = null;
+                Mode = BilliardMode.Goal;
+            }
+        }
+
         balls.Add(new Ball { Pos = new Vector2(FeltRect.Position.X + FeltRect.Size.X * 0.24f, cy), Col = WhiteBallCol, Number = 0 });
 
         // ---- 15 球标准三角（第二十二轮 F13）：8 号黑八钉在第三排正中央，两底角一实一花 ----
@@ -876,6 +982,15 @@ public partial class BilliardGame : Control
 
     private void NextPhase()
     {
+        if (Mode == BilliardMode.Puzzle)
+        {
+            if (activePuzzle == null || myShots >= activePuzzle.ShotLimit)
+                EndGame(1, false);
+            else
+                BeginPlayerTurn();
+            return;
+        }
+
         // 兜底终局：目标彩球全进光（正常一定以黑八收），或连续 24 杆无进球（极端僵局按分判）
         bool anyTarget = false;
         foreach (var b in balls)
@@ -988,28 +1103,29 @@ public partial class BilliardGame : Control
         if (result == 8)
             result = meWin ? 0 : 1;
         LastResult = result;
-        if (FreePlay)
+        // 菜单玩法统一由启动它的菜单结算持久化；这里只处理剧情局。
+        if (Mode == BilliardMode.Story)
         {
-            // 自由局账外：赢了只在菜单的胜场数上 +1，不碰剧情与数值
-            if (result == 0 && GameManager.Instance != null)
-                GameManager.Instance.RecordChoice("billiard_free_wins",
-                    Math.Max(0, GameManager.Instance.GetChoice("billiard_free_wins")) + 1);
-        }
-        else
-        {
-            GameManager.Instance?.RecordChoice("ch09_billiard", result);
+            var gmStory = GameManager.Instance;
+            bool firstStoryTable = gmStory != null && !gmStory.HasChoice("ch09_billiard");
+            gmStory?.RecordChoice("ch09_billiard", result);
 
-            // 【第三轮 B1】赢一局给点勇气，平局一半——只加数值，不改任何剧情分支。
-            if (result == 0)
-                GameManager.Instance?.AddCourage(2);
-            else if (result == 2)
-                GameManager.Instance?.AddCourage(1);
+            // 首通才加勇气；章节回放不再叠勇气。
+            if (firstStoryTable)
+            {
+                if (result == 0)
+                    gmStory?.AddCourage(2);
+                else if (result == 2)
+                    gmStory?.AddCourage(1);
+            }
         }
 
         if (resignBtn != null && GodotObject.IsInstanceValid(resignBtn))
             resignBtn.Visible = false;
 
-        string key = result == 0 ? "win" : (result == 1 ? "lose" : "tie");
+        string key = Mode == BilliardMode.Puzzle && result == 1
+            ? "puzzleFail"
+            : result == 0 ? "win" : (result == 1 ? "lose" : "tie");
         var line = PickComment(key);
 
         gs = GState.Comment;
@@ -1018,8 +1134,13 @@ public partial class BilliardGame : Control
             : new List<BilliardData.CommentLine>(), () =>
         {
             gs = GState.Outro;
-            hintLabel.Text = HudText("clickContinue");
+            bool puzzleFailed = Mode == BilliardMode.Puzzle && result == 1;
+            hintLabel.Text = puzzleFailed && activePuzzle != null
+                ? (string.IsNullOrEmpty(activePuzzle.Hint) ? "这页还没解开 · 调整球路，再试一次" : activePuzzle.Hint)
+                : HudText("clickContinue");
             hintLabel.Visible = true;
+            if (retryBtn != null)
+                retryBtn.Visible = puzzleFailed;
         });
     }
 
@@ -1030,14 +1151,23 @@ public partial class BilliardGame : Control
     /// 第二十二轮 F13：只打自己的花色（未定色时打任意彩球）、永远不碰黑八；
     /// 自由球时先把白球摆到目标球正后方直线位，等于她白捡一个绝佳球型。
     /// </summary>
+    private class ShotCandidate
+    {
+        public Ball Ball;
+        public Vector2 Direction;
+        public Vector2 Ghost;
+        public float Score;
+        public float Distance;
+    }
+
     private void PlanHerShot(out Vector2 dir, out float power, bool freeBall)
     {
         var white = balls[0];
         Ball best = null;
         Vector2 bestDir = Vector2.Right;
         Vector2 bestGhost = Vector2.Zero;
-        float bestScore = float.MaxValue;
         float bestDist = 600f;
+        var candidates = new List<ShotCandidate>();
 
         // 清完自己花色后，黑八就是她的制胜球（第二十四轮 F30）
         bool herReadyForEight = herSuit >= 0 && SuitCleared(herSuit);
@@ -1067,15 +1197,32 @@ public partial class BilliardGame : Control
                 if (PathBlocked(b.Pos, p, b, null))
                     score += 700f;
 
-                if (score < bestScore)
+                candidates.Add(new ShotCandidate
                 {
-                    bestScore = score;
-                    best = b;
-                    bestGhost = ghost;
-                    bestDir = (ghost - white.Pos).Normalized();
-                    bestDist = dW + dBP;
-                }
+                    Ball = b,
+                    Direction = (ghost - white.Pos).Normalized(),
+                    Ghost = ghost,
+                    Score = score,
+                    Distance = dW + dBP,
+                });
             }
+        }
+
+        if (candidates.Count > 0)
+        {
+            candidates.Sort((a, b) => a.Score.CompareTo(b.Score));
+            int qualityPool = AiTier switch
+            {
+                BilliardAiTier.Casual => Math.Min(6, candidates.Count),
+                BilliardAiTier.Skilled => Math.Min(3, candidates.Count),
+                _ => 1,
+            };
+            int pick = AiTier == BilliardAiTier.Expert ? 0 : rng.RandiRange(0, qualityPool - 1);
+            var chosen = candidates[pick];
+            best = chosen.Ball;
+            bestGhost = chosen.Ghost;
+            bestDir = chosen.Direction;
+            bestDist = chosen.Distance;
         }
 
         if (best == null)
@@ -1114,14 +1261,23 @@ public partial class BilliardGame : Control
             bestDir = (bestGhost - white.Pos).Normalized();
         }
 
-        // 手感误差：转个 ±0.42°（她手稳，这样中近距离能进、长台会歪）
-        // 为什么是 0.42 而不是更大：袋口 26px、球到袋 500px 时允许的方向误差只有 ~0.13°，
-        // 第一版给 ±1.2° 的结果是她三杆打空（r15 回归第一轮终局 0:0），"她确实稳"的人设就塌了
-        float jitter = Mathf.DegToRad(rng.RandfRange(-0.42f, 0.42f));
+        float jitterDeg = AiTier switch
+        {
+            BilliardAiTier.Casual => 1.25f,
+            BilliardAiTier.Skilled => 0.52f,
+            _ => 0.18f,
+        };
+        float powerNoise = AiTier switch
+        {
+            BilliardAiTier.Casual => 0.13f,
+            BilliardAiTier.Skilled => 0.065f,
+            _ => 0.025f,
+        };
+        float jitter = Mathf.DegToRad(rng.RandfRange(-jitterDeg, jitterDeg));
         dir = bestDir.Rotated(jitter);
 
         float p0 = Mathf.Clamp(0.42f + bestDist * 0.00028f, 0.5f, 0.92f);
-        p0 *= 1f + rng.RandfRange(-0.05f, 0.05f);
+        p0 *= 1f + rng.RandfRange(-powerNoise, powerNoise);
         power = Mathf.Clamp(p0, 0.45f, 0.95f);
     }
 
@@ -1248,6 +1404,17 @@ public partial class BilliardGame : Control
     private void UpdateHud(bool initial = false)
     {
         _ = initial;
+        if (Mode == BilliardMode.Puzzle && activePuzzle != null)
+        {
+            int left = Math.Max(0, activePuzzle.ShotLimit - myShots);
+            scoreLabel.Text = $"残局簿 · {activePuzzle.Title}";
+            turnLabel.Text = $"还剩 {left} 杆 · 清掉自己的球，再收黑八";
+            suitLabel.Text = Remaining(mySuit) > 0
+                ? $"桌上还留着 {Remaining(mySuit)} 颗自己的球"
+                : "自己的球清完了 · 黑八可以打";
+            return;
+        }
+
         scoreLabel.Text = HudText("scoreMe") + "  " + myScore + " : " + herScore + "  " + HudText("scoreHer");
 
         // 完整八球（第二十四轮 F30）：不再有杆数上限——显示回合归属 + 双方剩球

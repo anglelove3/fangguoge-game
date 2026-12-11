@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://ch20trip0001"]
+[gd_scene load_steps=7 format=3 uid="uid://ch20trip0001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch20.cs" id="1_ch20"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_xiaoguan_v12.jpg" id="2_morning"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_old_street_v3.jpg" id="3_day"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/plaza_night_v7.jpg" id="4_night"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch12_road_v2.jpg" id="5_road"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch20_morning_v4.jpg" id="2_morning"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch20_day_v4.jpg" id="3_day"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch20_wheel_night_v4.jpg" id="4_night"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch20_return_v4.jpg" id="5_road"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch20_station_night_v4.jpg" id="6_arrive"]
 
 [node name="Ch20" type="Control"]
 layout_mode = 3
@@ -66,6 +67,19 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("5_road")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Arrive" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_arrive")
 expand_mode = 1
 stretch_mode = 6
 

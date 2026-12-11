@@ -60,7 +60,7 @@ public partial class Ch03 : ChapterBase
 
         scale = GetNode<BalanceScale>("BalanceScale");
         splitStage = GetNodeOrNull<SplitBalanceScene>("SplitStage");
-        SpawnDragProps();
+        // 可拖道具等钥匙落定后再出现，避免 intro 还在说「放上三样」时就能乱拖
         // 第二十轮 F1：光点已经收进背包的话（上一局/读档），右盘就不再亮着——
         // 物品到手了，场景里的它也该消失
         scale.OrbVisible = !GameManager.Instance.HasHiddenItem("light_orb");
@@ -93,13 +93,10 @@ public partial class Ch03 : ChapterBase
         hintLabel.Visible = false;
 
         // 章节专属 BGM（第十一轮：第三/四章各用一首，不再一章一首循环到底）
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym2, -14f, 1.2f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -14f, 1.2f);
 
         // 章节标题缓缓淡出
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
@@ -170,28 +167,37 @@ public partial class Ch03 : ChapterBase
 
     private void OnIntroFinished()
     {
-        // 第三轮：开场他把钥匙推出去——「我的全部：实验室的、宿舍的、还有心里那把」。
-        // 在她说第一句话之前，钥匙还能点回来。没有提示，只有一串钥匙躺在桌上。
-        // 钥匙从他这边滑上右盘（她那边），盘轻沉一下。停几秒：点了就收回，不点她收进包里。
-        AddChild(new KeyOffer(
-            scale.RightPanDropGlobal(),
-            () => scale.SetTilt(4f),
-            () => scale.SetTilt(0f),
-            back =>
-            {
-                keyTakenBack = back;
-                GameManager.Instance.RecordChoice("key_taken_back", back ? 1 : 0);
-                string seq = back ? "key_back" : "key_give";
-                DialogueManager.Instance.PlaySequence(ChapterId, seq, ContinueAfterKeys);
-            }));
+        // 天平三件记忆之前，先过一串钥匙：垫一句手递，避免「放上去吧」后立刻被全屏挡住。
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 天平",
+            "关卡组件：钥匙一拍 → 三张记忆上盘 → 可拖实物加码。重量在 numeric 之外的演出层。");
+        DialogueManager.Instance.PlayLines(new List<DialogueLine>
+        {
+            new() { Speaker = "我", Text = "（手边还多出一串钥匙。实验室的、宿舍的，还有心里那把。）" },
+            new() { Speaker = "我", Text = "（先处理它。推过去，或者收回来——再谈那三样有多重。）" },
+        }, () =>
+        {
+            AddChild(new KeyOffer(
+                scale.RightPanDropGlobal(),
+                () => scale.SetTilt(4f),
+                () => scale.SetTilt(0f),
+                back =>
+                {
+                    keyTakenBack = back;
+                    GameManager.Instance.RecordChoice("key_taken_back", back ? 1 : 0);
+                    string seq = back ? "key_back" : "key_give";
+                    DialogueManager.Instance.PlaySequence(ChapterId, seq, ContinueAfterKeys);
+                }));
+        });
     }
 
     /// <summary>钥匙的事过去之后，天平章正常往下走</summary>
     private void ContinueAfterKeys()
     {
         // 第二十四轮 F35：「对不起」已经出口——音乐从天平的冷峻（Gym2）沉到分手的重量（Sad Trio）
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmSadTrio, -15f, 3.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -15f, 3.0f);
 
+        SpawnDragProps();
         hotspotsRoot.Visible = true;
         rightPanBtn.Disabled = false;
         hintLabel.Visible = true;

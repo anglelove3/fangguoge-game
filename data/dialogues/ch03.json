@@ -15,7 +15,8 @@
       },
       {
         "speaker": "她",
-        "text": "好久不见。你……瘦了。"
+        "text": "好久不见。你……瘦了。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -31,7 +32,8 @@
       },
       {
         "speaker": "她",
-        "text": "……我遇到了一个人。对不起。"
+        "text": "……我遇到了一个人。对不起。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "",
@@ -87,7 +89,8 @@
       },
       {
         "speaker": "她",
-        "text": "「你对我真好。」"
+        "text": "「你对我真好。」",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "",
@@ -188,7 +191,8 @@
       },
       {
         "speaker": "她",
-        "text": "「你要好好照顾自己，别老顾着我。」"
+        "text": "「你要好好照顾自己，别老顾着我。」",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -268,7 +272,8 @@
       },
       {
         "speaker": "她",
-        "text": "……谢谢你。真的。"
+        "text": "……谢谢你。真的。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "",
@@ -290,7 +295,8 @@
       },
       {
         "speaker": "她",
-        "text": "不是的。你很好。真的，你是我见过最好的人。"
+        "text": "不是的。你很好。真的，你是我见过最好的人。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -308,7 +314,8 @@
       },
       {
         "speaker": "她",
-        "text": "嗯。是我不好。"
+        "text": "嗯。是我不好。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "",

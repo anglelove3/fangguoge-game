@@ -148,11 +148,13 @@ public partial class Prologue : ChapterBase
         var startOverlay = GetNode<Button>("TitleCard/StartOverlay");
         startOverlay.Disabled = true; // 防止连点触发两次
 
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
         var tween = CreateTween();
         tween.SetParallel(true);
-        tween.TweenProperty(titleCard, "modulate:a", 0.0f, 0.7f);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 0.7f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 0.7f);
+        float fade = calm ? 0.12f : 0.7f;
+        tween.TweenProperty(titleCard, "modulate:a", 0.0f, fade);
+        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, fade);
+        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, fade);
         tween.Chain().TweenCallback(Callable.From(() =>
         {
             titleCard.Visible = false;

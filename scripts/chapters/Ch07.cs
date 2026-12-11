@@ -55,7 +55,7 @@ public partial class Ch07 : ChapterBase
     {
         GD.Print("第七章：来了就行 —— 被朋友捞出来的那个傍晚");
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -14f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExTheme, -14f, 1.5f);
 
         bgDayLab = GetNode<TextureRect>("Background");
         bgCampus = GetNode<TextureRect>("CampusDusk");
@@ -127,10 +127,7 @@ public partial class Ch07 : ChapterBase
         rainBtn.Visible = false;
         flavorLanting.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", SeaSideMoment);
     }
@@ -198,10 +195,12 @@ public partial class Ch07 : ChapterBase
         var dm = DialogueManager.Instance;
         dm.PlayLines(new System.Collections.Generic.List<DialogueLine>
         {
+            new() { Speaker = "我", Text = "（手机还在桌上震。那是后来才接的——先记起另一段下午。）" },
             new() { Speaker = "我", Text = "（那天下午我去了海边。不是特意去的，走着走着就到了。）" },
             new() { Speaker = "我", Text = "（天很蓝。蓝得有点不像话。）" },
             new() { Speaker = "我", Text = "（很久没抬头看过天了。实验、论文、改数据——头低久了，忘了上面还有这么大一块地方。）" },
             new() { Speaker = "我", Text = "（海风是咸的。吹在脸上，像有人轻轻拍了一下。）" },
+            new() { Speaker = "我", Text = "（脚边一块扁石头。想试试，看它能不能在水面上多跳两下。）" },
         }, () =>
         {
             AddChild(new SkippingStone(bounces =>

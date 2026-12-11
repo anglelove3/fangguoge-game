@@ -19,9 +19,10 @@ public static class JourneyPanel
 
         var layer = new Control { Name = "JourneyLayer", MouseFilter = Control.MouseFilterEnum.Stop };
         layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(new EscDismiss());
         host.AddChild(layer);
 
-        var dim = new ColorRect { Color = new Color(0.03f, 0.03f, 0.05f, 0.66f), MouseFilter = Control.MouseFilterEnum.Stop };
+        var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.66f }, MouseFilter = Control.MouseFilterEnum.Stop };
         dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(dim);
         dim.GuiInput += e =>
@@ -31,16 +32,7 @@ public static class JourneyPanel
         };
 
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.11f, 0.14f, 0.97f),
-            BorderColor = new Color(0.90f, 0.80f, 0.55f, 0.5f),
-            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = 30, ContentMarginRight = 30,
-            ContentMarginTop = 24, ContentMarginBottom = 24,
-        };
-        style.SetCornerRadiusAll(14);
-        panel.AddThemeStyleboxOverride("panel", style);
+        panel.AddThemeStyleboxOverride("panel", PaperUi.Drawer());
         panel.AnchorLeft = 0.5f; panel.AnchorRight = 0.5f;
         panel.AnchorTop = 0.5f; panel.AnchorBottom = 0.5f;
         panel.OffsetLeft = -450; panel.OffsetRight = 450;
@@ -60,16 +52,16 @@ public static class JourneyPanel
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
             };
-            l.AddThemeFontSizeOverride("font_size", size);
+            l.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(size));
             l.AddThemeColorOverride("font_color", color);
             return l;
         }
 
-        var gold = new Color(0.95f, 0.88f, 0.68f);
-        var ink = new Color(0.88f, 0.86f, 0.80f);
-        var sub = new Color(0.60f, 0.62f, 0.68f, 0.9f);
-        var got = new Color(0.85f, 0.78f, 0.62f);
-        var locked = new Color(0.55f, 0.55f, 0.58f, 0.75f);
+        var gold = PaperUi.Accent;
+        var ink = PaperUi.Ink;
+        var sub = PaperUi.Muted;
+        var got = PaperUi.Accent;
+        var locked = PaperUi.Muted;
 
         col.AddChild(Make("这一路 · 走过的都算数", 28, gold, true));
         col.AddChild(Make($"这一局已经走了 {GameManager.FormatPlayTime(gm.TotalPlaySeconds)} · 成长《{gm.GrowthStageTitle}》{gm.Growth} 点", 19, sub, true));
@@ -105,6 +97,41 @@ public static class JourneyPanel
             box.AddChild(Make(seen ? $"· 《{name}》——你走到过这里。" : $"· 还没走到这一种后来——{hint}", 19, seen ? got : locked));
         }
 
+        // ---- 旅行篇：只记走路的味道，不换算成关系数值 ----
+        int travelJournals = 0;
+        int travelGestures = 0;
+        for (int chapter = 19; chapter <= 21; chapter++)
+        {
+            if (gm.HasChoice($"travel_journal_{chapter}"))
+                travelJournals++;
+            if (gm.GetChoice($"travel_gesture_{chapter}") == 1)
+                travelGestures++;
+        }
+        int paceMode = TravelGesturePanel.GetPaceMode(gm);
+        if (travelJournals > 0 || travelGestures > 0 || paceMode >= 0)
+        {
+            box.AddChild(Make("旅途", 22, gold));
+            if (paceMode >= 0)
+                box.AddChild(Make(TravelGesturePanel.PaceSummary(paceMode), 19, got));
+            if (travelGestures > 0)
+                box.AddChild(Make($"路上的三个小动作 · {travelGestures} / 3", 19, ink));
+            if (travelJournals > 0)
+                box.AddChild(Make($"旅行手账 · {travelJournals} / 3", 19, ink));
+            if (TravelScrapbook.HasAnyPage(gm))
+            {
+                bool opened = gm.HasChoice("travel_scrapbook_opened");
+                box.AddChild(Make(opened ? "合订手账 · 翻过了" : "合订手账 · 路上收成了一本", 19, opened ? got : ink));
+            }
+            int pauses = 0;
+            foreach (string id in new[] { "18", "19", "21" })
+            {
+                if (gm.GetChoice($"shared_pause_{id}") == 1)
+                    pauses++;
+            }
+            if (pauses > 0)
+                box.AddChild(Make($"同框停顿 · {pauses} 次", 19, ink));
+        }
+
         // ---- 收集 ----
         box.AddChild(Make("收集", 22, gold));
         int cards = 0;
@@ -113,13 +140,36 @@ public static class JourneyPanel
                 cards++;
         box.AddChild(Make($"隐藏物品 · {gm.HiddenItemsFound} / {GameManager.TotalHiddenItems}", 19, ink));
         box.AddChild(Make($"冷场卡册 · {cards} / {ColdTable.CardCatalog().Count}", 19, ink));
+        if (gm.HasChoice("ch18_cold"))
+        {
+            var today = Time.GetDateDictFromSystem();
+            string day = $"{today["year"].AsInt32():D4}{today["month"].AsInt32():D2}{today["day"].AsInt32():D2}";
+            bool dailyDone = gm.HasChoice($"daily_done_{day}");
+            bool dailyContract = gm.HasChoice($"daily_contract_{day}");
+            string dailyStatus = dailyContract ? "双契约完成 ✓" : dailyDone ? "已赴约 · 旁契未成" : "今天还没赴约";
+            box.AddChild(Make($"今日饭局 · {dailyStatus}", 19, dailyContract ? got : ink));
+        }
         int combos = 0;
         foreach (var key in gm.ChoiceHistory.Keys)
             if (key.StartsWith("ch18_combo_"))
                 combos++;
         int comboTotal = ColdTable.ComboCatalog().Count;
         if (comboTotal > 0)
-            box.AddChild(Make($"连携图鉴 · {combos} / {comboTotal}", 19, ink));
+        {
+            var comboLine = new Button
+            {
+                Text = $"连携图鉴 · {combos} / {comboTotal}　（点开翻）",
+                Flat = true,
+                FocusMode = Control.FocusModeEnum.None,
+                MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+                Alignment = HorizontalAlignment.Left,
+            };
+            comboLine.AddThemeFontSizeOverride("font_size", 19);
+            comboLine.AddThemeColorOverride("font_color", ink);
+            comboLine.AddThemeColorOverride("font_hover_color", gold);
+            comboLine.Pressed += () => ComboAtlas.Show(host);
+            box.AddChild(comboLine);
+        }
         box.AddChild(Make($"回廊 · {GalleryUnlockedCount(gm)} / {GalleryTotalCount()} 张亮着", 19, ink));
         int stone = gm.GetChoice("tm_stone_best");
         int tug = gm.GetChoice("tm_tug_release");
@@ -150,14 +200,8 @@ public static class JourneyPanel
         col.AddChild(links);
         Button Link(string text, System.Action act)
         {
-            var b = new Button { Text = text, FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
-            b.AddThemeFontSizeOverride("font_size", 20);
-            b.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f));
-            var sb = new StyleBoxFlat { BgColor = new Color(0.93f, 0.88f, 0.74f) };
-            sb.SetCornerRadiusAll(10);
-            b.AddThemeStyleboxOverride("normal", sb);
-            b.AddThemeStyleboxOverride("hover", sb);
-            b.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+            var b = new Button { Text = text };
+            PaperUi.StyleGhostButton(b, 18);
             b.Pressed += () => { layer.QueueFree(); act(); };
             links.AddChild(b);
             return b;
@@ -189,46 +233,45 @@ public static class JourneyPanel
             list.Add((label, act));
         }
 
-        // 1) 今日饭局还没打
+        // 1) 今日饭局还没打 → 合上后直开 ColdTable
         if (gm.HasChoice("ch18_cold"))
         {
             var today = Time.GetDateDictFromSystem();
-            string key = $"daily_done_{today["year"].AsInt32():D4}{today["month"].AsInt32():D2}{today["day"].AsInt32():D2}";
-            if (!gm.HasChoice(key))
-                Add("今日饭局还没赴——玩法抽屉里坐一桌", () =>
-                    DialogueManager.Instance?.ShowMetaToast("下一步", "合上后打开「玩法 · 再坐一会儿」。"));
+            string day = $"{today["year"].AsInt32():D4}{today["month"].AsInt32():D2}{today["day"].AsInt32():D2}";
+            bool dailyDone = gm.HasChoice($"daily_done_{day}");
+            bool dailyContract = gm.HasChoice($"daily_contract_{day}");
+            if (!dailyDone)
+                Add("今日饭局（规则+旁契）还没赴", () => ColdPlay.LaunchDaily(host));
+            else if (!dailyContract)
+                Add("旁契未成——再坐一桌", () => ColdPlay.LaunchDaily(host));
         }
 
-        // 2) 某章闲笔未齐：从已解锁章里找第一处缺口
-        int furthest = gm.FurthestChapter >= 99 ? ChapterJump.LastChapter : gm.FurthestChapter;
-        for (int c = 0; c <= furthest && list.Count < 3; c++)
+        // 旅行手势还没做完：跳到对应章
+        for (int travel = 19; travel <= 21 && list.Count < 3; travel++)
         {
-            // 复用选章完成度提示：含「闲笔 a/b」且未满
-            // 直接扫 flavor 目录前缀
-            string prefix = c == 0 ? "prologue" : $"ch{c:00}";
-            int seen = 0, total = 0;
-            using (var dir = DirAccess.Open("res://data/flavor"))
+            if (gm.FurthestChapter < 99 && !ChapterJump.IsUnlocked(travel, gm.FurthestChapter))
+                continue;
+            if (gm.GetChoice($"travel_gesture_{travel}") != 1)
             {
-                if (dir != null)
+                int pick = travel;
+                Add($"旅行手势 · {ChapterJump.DisplayName(pick)}", () =>
                 {
-                    dir.ListDirBegin();
-                    string name;
-                    while ((name = dir.GetNext()) != "")
-                    {
-                        if (dir.CurrentIsDir() || !name.EndsWith(".json")) continue;
-                        string stem = name[..^5];
-                        if (stem != prefix && !stem.StartsWith(prefix + "_")) continue;
-                        var file = DataStore.LoadJson<FlavorSpotsFile>($"res://data/flavor/{name}");
-                        if (file?.Spots == null) continue;
-                        foreach (var spot in file.Spots)
-                        {
-                            total++;
-                            if (gm.HasSeenPage($"flavor_{stem}_{spot.Id}"))
-                                seen++;
-                        }
-                    }
-                }
+                    layer?.QueueFree();
+                    GameManager.Instance?.ChangeSceneWithTransition(ChapterJump.ScenePath(pick), pick);
+                });
+                break;
             }
+        }
+
+        // 2) 某章闲笔未齐：按故事顺序扫（终章 17 不能用数字上限，否则漏掉 18~21）
+        int furthest = gm.FurthestChapter;
+        foreach (int c in ChapterJump.StoryOrder)
+        {
+            if (list.Count >= 3)
+                break;
+            if (furthest < 99 && !ChapterJump.IsUnlocked(c, furthest))
+                continue;
+            FlavorSpots.CountForChapter(c, gm, out int seen, out int total);
             if (total > 0 && seen < total)
             {
                 int pick = c;
@@ -241,7 +284,26 @@ public static class JourneyPanel
             }
         }
 
-        // 3) 留声机没听完
+        // 3) 台球残局簿还有页没解
+        if (gm.HasChoice("ch09_billiard") && list.Count < 3)
+        {
+            int puzzleClears = 0;
+            int puzzleTotal = BilliardData.Data.Puzzles.Count;
+            foreach (var puzzle in BilliardData.Data.Puzzles)
+                if (gm.HasChoice($"billiard_puzzle_{puzzle.Id}"))
+                    puzzleClears++;
+            if (puzzleClears < puzzleTotal)
+                Add($"残局簿 · 还差 {puzzleTotal - puzzleClears} 页", () =>
+                {
+                    if (host is MainMenu menu)
+                        menu.OpenCuePuzzleBookFromOutside();
+                    else
+                        DialogueManager.Instance?.ShowMetaToast("残局簿",
+                            "回主菜单 → 玩法 → 台球 · 残局簿，按入门到进阶慢慢解。");
+                });
+        }
+
+        // 4) 留声机没听完
         int heard = 0;
         foreach (var key in gm.ChoiceHistory.Keys)
             if (key.StartsWith("jukebox_heard_"))
@@ -249,7 +311,7 @@ public static class JourneyPanel
         if (heard < 9)
             Add($"留声机还差 {9 - heard} 首", () => Jukebox.Show(host));
 
-        // 4) 连携图鉴未满（冷场解锁后）
+        // 5) 连携图鉴未满 → 翻图鉴 / 直开自由挑战
         if (gm.HasChoice("ch18_cold"))
         {
             int combos = 0;
@@ -258,21 +320,10 @@ public static class JourneyPanel
                     combos++;
             int need = ColdTable.ComboCatalog().Count;
             if (need > 0 && combos < need)
-                Add($"连携图鉴 {combos}/{need}——再坐一桌凑味道", () =>
-                    DialogueManager.Instance?.ShowMetaToast("下一步", "合上后打开「玩法」，再坐一桌凑连携。"));
+                Add($"连携图鉴 {combos}/{need}——再坐一桌凑味道", () => ComboAtlas.Show(host, host));
         }
 
         return list;
-    }
-
-    private class FlavorSpotsFile
-    {
-        public List<FlavorSpotDef> Spots { get; set; } = new();
-    }
-
-    private class FlavorSpotDef
-    {
-        public string Id { get; set; } = "";
     }
 
     private static int GalleryTotalCount()
@@ -286,7 +337,7 @@ public static class JourneyPanel
         var file = DataStore.LoadJson<GalleryPanel.GalleryFile>("res://data/text/gallery.json");
         if (file?.Entries == null)
             return 0;
-        int reached = gm.FurthestChapter;
+        int reached = gm.Cleared || gm.FurthestChapter >= 99 ? 99 : gm.FurthestChapter;
         int n = 0;
         foreach (var entry in file.Entries)
         {

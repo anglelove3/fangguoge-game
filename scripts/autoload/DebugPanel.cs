@@ -45,7 +45,7 @@ public partial class DebugPanel : CanvasLayer
 
         // 放在右上角
         panel.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        panel.OffsetLeft = -280;
+        panel.OffsetLeft = -340;
         panel.OffsetTop = 10;
         panel.OffsetRight = -10;
 
@@ -66,7 +66,7 @@ public partial class DebugPanel : CanvasLayer
         AddChild(statsLabel);
 
         Visible = false; // ← 关键：默认不显示
-        GD.Print("[调试面板] 已加载（默认隐藏，按 F12 显示 / 隐藏；F3 帧耗时叠层）");
+        GD.Print("[调试面板] F12 面板 · F3 帧耗时 · F10 样例Live2D · F11 飘字");
     }
 
     /// <summary>F3 叠层：帧耗时/节点/绘制，每 0.25 秒刷一次</summary>
@@ -115,6 +115,16 @@ public partial class DebugPanel : CanvasLayer
                 StatToast.DeveloperToasts = !StatToast.DeveloperToasts;
                 GD.Print($"[调试面板] 数值飘字（StatToast）：{(StatToast.DeveloperToasts ? "开" : "关")}");
             }
+            else if (key.Keycode == Key.F10)
+            {
+                var gs = GameSettings.Instance;
+                if (gs != null)
+                {
+                    gs.AllowSampleLive2D = !gs.AllowSampleLive2D;
+                    gs.Save();
+                    GD.Print($"[调试面板] 样例 Live2D（Haru/Mao）：{(gs.AllowSampleLive2D ? "开（需重进冷场）" : "关→L2 水彩")}");
+                }
+            }
         }
     }
 
@@ -142,6 +152,7 @@ public partial class DebugPanel : CanvasLayer
         }
 
         debugLabel.Text =
+            $"快捷键 F12面板 F3帧耗时 F10样例Live2D F11飘字\n" +
             $"章节: {gm.CurrentChapter}\n" +
             $"好感度: {gm.Affection}/100\n" +
             $"勇气值: {gm.Courage}/100\n" +
@@ -149,7 +160,11 @@ public partial class DebugPanel : CanvasLayer
             $"结局倾向: {DataStore.Text($"ending.{(int)ending}")}\n" +
             $"选择记录: {gm.ChoiceCount} 条\n" +
             $"好友: {friended} 人 / 备注: {remarked} 条\n" +
-            $"飘字: {(StatToast.DeveloperToasts ? "开(F11)" : "关(F11)")}";
+            $"飘字: {(StatToast.DeveloperToasts ? "开" : "关")}\n" +
+            $"样例Live2D: {(GameSettings.Instance?.AllowSampleLive2D == true ? "开" : "关")}（重进冷场生效）\n" +
+            $"角色Live2D: {(GameSettings.Instance?.EnableCharacterLive2D == true ? "开" : "关")} " +
+            $"姐={(CharacterLive2D.HasOfficialModel(CharacterLive2D.Who.Jie) ? "有" : "缺")} " +
+            $"陆={(CharacterLive2D.HasOfficialModel(CharacterLive2D.Who.Luxun) ? "有" : "缺")}";
 
     }
 }

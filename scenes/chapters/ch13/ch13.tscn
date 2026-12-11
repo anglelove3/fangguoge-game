@@ -1,9 +1,9 @@
 [gd_scene load_steps=10 format=3 uid="uid://ch13scene001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch13.cs" id="1_ch13"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_old_street_v4.jpg" id="2_street"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_winter_bank_v3.jpg" id="3_bank"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_xiaoguan_v12.jpg" id="4_shop"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_old_street_v5.jpg" id="2_street"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_winter_bank_v4.jpg" id="3_bank"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch13_xiaoguan_v13.jpg" id="4_shop"]
 
 [sub_resource type="StyleBoxFlat" id="SB_hot_normal"]
 bg_color = Color(0, 0, 0, 0)

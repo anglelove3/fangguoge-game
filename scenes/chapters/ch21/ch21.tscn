@@ -1,8 +1,8 @@
 [gd_scene load_steps=4 format=3 uid="uid://ch21trip0001"]
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch21.cs" id="1_ch21"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/beach_day_v1.png" id="2_beach"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch07_beach_v4.jpg" id="3_dusk"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch21_beach_day_v4.jpg" id="2_beach"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch21_beach_dusk_v4.jpg" id="3_dusk"]
 
 [node name="Ch21" type="Control"]
 layout_mode = 3

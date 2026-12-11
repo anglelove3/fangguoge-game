@@ -23,6 +23,7 @@ public partial class SkippingStone : Control
 
     private Vector2 startPos;
     private readonly System.Collections.Generic.List<(Vector2 pos, float r, float a)> ripples = new();
+    private bool overlayLocked;
 
     private const float MaxCharge = 1.4f;
 
@@ -35,8 +36,13 @@ public partial class SkippingStone : Control
     {
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
         var size = GetViewportRect().Size;
         startPos = new Vector2(size.X * 0.46f, size.Y * 0.74f);
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 水漂",
+            "按住蓄力、松手扔出。中间甜区弹得最远；次数只改这一幕的味道。");
     }
 
     public override void _Input(InputEvent @event)
@@ -62,37 +68,40 @@ public partial class SkippingStone : Control
 
     public override void _Process(double delta)
     {
-        t += (float)delta;
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        float dt = (float)delta * (calm ? 1.35f : 1f);
+        t += dt;
         if (charging)
-            charge = Mathf.Min(charge + (float)delta / MaxCharge, 1f);
+            charge = Mathf.Min(charge + dt / MaxCharge, 1f);
 
         if (thrown)
         {
-            throwT += (float)delta;
+            throwT += dt;
             // 石子在水面弹跳：每 0.28 秒落一次，涟漪一圈圈扩
-            float interval = 0.28f;
+            float interval = calm ? 0.18f : 0.28f;
             int shouldHave = Mathf.Min((int)(throwT / interval), bounces);
             while (ripples.Count < shouldHave)
             {
                 float x = startPos.X + 60f + (ripples.Count + 1) * 44f;
                 float y = startPos.Y + Mathf.Sin((ripples.Count + 1) * 1.7f) * 6f;
-                ripples.Add((new Vector2(x, y), 4f, 0.85f));
+                ripples.Add((new Vector2(x, y), 4f, calm ? 0.55f : 0.85f));
                 AudioManager.Instance?.PlaySfx(AudioManager.SfxTick, -22f, 0.02f, 1.9f);
             }
             for (int i = 0; i < ripples.Count; i++)
             {
                 var (p, r, a) = ripples[i];
-                ripples[i] = (p, r + (float)delta * 26f, a - (float)delta * 0.32f);
+                ripples[i] = (p, r + dt * (calm ? 18f : 26f), a - dt * (calm ? 0.5f : 0.32f));
             }
 
-            if (!settled && throwT > bounces * interval + 1.2f)
+            if (!settled && throwT > bounces * interval + (calm ? 0.55f : 1.2f))
             {
                 settled = true;
                 // 静一拍，让他看着水面
-                var timer = GetTree().CreateTimer(1.0f);
+                var timer = GetTree().CreateTimer(calm ? 0.45f : 1.0f);
                 timer.Timeout += () =>
                 {
                     finished = true;
+                    ReleaseOverlay();
                     var cb = onDone;
                     QueueFree();
                     cb?.Invoke(bounces);
@@ -141,5 +150,18 @@ public partial class SkippingStone : Control
             DrawArc(p, r, 0, Mathf.Tau, 28, new Color(1f, 1f, 1f, a * 0.45f), 1.6f);
             DrawArc(p, r * 0.6f, 0, Mathf.Tau, 24, new Color(1f, 1f, 1f, a * 0.25f), 1.2f);
         }
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 }

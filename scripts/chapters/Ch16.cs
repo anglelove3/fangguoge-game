@@ -9,7 +9,7 @@ using System.Collections.Generic;
 ///   实验室   —— 台风天，她三条消息（18:42 台风 / 18:43 我妈问我什么时候回来 / 18:51 没事）
 ///   备忘录   —— 他写下「今天天气晴」（five 个字，回收五月的约定）
 ///   最终选择 —— final 三选一：发给她（好感+5/勇气+10）/ 改成别的（+1/+2）/ 删掉（勇气−3）
-///   尾声     —— 台风过境天真的晴了 → 接第十七章结局
+///   尾声     —— 台风过境天真的晴了 → 接旅行篇《去南昌》
 ///
 /// 【这一章的重心】
 /// 全流程最后一次大额加减。前面十五章攒下来的好感与勇气，在这里定生死——
@@ -110,15 +110,19 @@ public partial class Ch16 : ChapterBase
         flavorLab.Visible = false;
         HideAllHotspots();
 
-        var tw = CreateTween();
-        tw.SetParallel(true);
-        if (titleLabel != null)
-            tw.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        if (subtitleLabel != null)
-            tw.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        montage.Visible = false;
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
-        montage.Finished += StartLab;
-        montage.Begin();
+        // 先垫两句心声，再进蒙太奇，避免一开章直接黑底快闪
+        DialogueManager.Instance.PlayLines(new List<DialogueLine>
+        {
+            new() { Speaker = "我", Text = "（台风还没来的那几个月，像被人快进过。）" },
+            new() { Speaker = "我", Text = "（三月到七月。六个日子，闪过去。）" },
+        }, () =>
+        {
+            montage.Finished += StartLab;
+            montage.Begin();
+        });
     }
 
     private Control MakeFlavorLayer(string flavorId)
@@ -199,10 +203,25 @@ public partial class Ch16 : ChapterBase
         tw.TweenProperty(art, "Dim", 0.22f, 1.6f)
           .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 
-        DialogueManager.Instance.PlaySequence(ChapterId, "lab", () =>
+        void AfterLab()
         {
             DialogueManager.Instance.PlaySequence(ChapterId, "heart_storm", ShowLabIdle);
-        });
+        }
+        // 二周目轻认人：走过后来，台风夜再写那五个字前多一句
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch16_ng_lab"))
+        {
+            gm.RecordChoice("ch16_ng_lab", 1);
+            DialogueManager.Instance.PlaySequence(ChapterId, "lab_ng", () =>
+                DialogueManager.Instance.PlaySequence(ChapterId, "lab", AfterLab));
+        }
+        else
+        {
+            DialogueManager.Instance.PlaySequence(ChapterId, "lab", AfterLab);
+        }
     }
 
     /// <summary>实验室可自由看：点手机（微信三条）/ 点窗外（接着写备忘录）</summary>
@@ -336,7 +355,7 @@ public partial class Ch16 : ChapterBase
 
         // 音乐跟着天晴走：苦涩转释然（PianoBetween）→ 主旋律回归（Gym1，序章那首歌）
         // 整章的情绪出口在这里——画面放晴、雨停，那首歌回来了。
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -19f, 4.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -19f, 4.0f);
 
         // 雨停、天放晴、屋里亮起来（2.8 秒，慢，但看得见）
         var tw = CreateTween();
@@ -376,7 +395,14 @@ public partial class Ch16 : ChapterBase
 
         GameManager.Instance.RecordRelationshipEvent("jie", "ch16_final");
 
-        // 结局章：同一间屋子，选择只改记得的方式
-        GoToNextChapter("res://scenes/chapters/ch17/ch17.tscn", 17);
+        // 天晴以后先出发——垫一句再切南昌，别台风一停就硬跳站台
+        DialogueManager.Instance?.ShowMetaToast("先出发", "天晴了。先走过几段路，再回那间有阳台的屋子。");
+        DialogueManager.Instance?.HoldMetaToasts(2.6f);
+        GetTree().CreateTimer(1.1).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                return;
+            GoToNextChapter("res://scenes/chapters/ch19/ch19.tscn", 19);
+        };
     }
 }

@@ -78,10 +78,14 @@ public partial class HeartBlades : Control
         this.skipWorstBlade = skipWorstBlade;
     }
 
+    private bool overlayLocked;
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
 
         heart = ResourceLoader.Exists("res://assets/art/props/heart_v1.png")
             ? GD.Load<Texture2D>("res://assets/art/props/heart_v1.png") : null;
@@ -120,8 +124,10 @@ public partial class HeartBlades : Control
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree()) return; // 性能门控：隐藏时不推进、不重绘
-        t += (float)delta;
-        float dt = (float)delta;
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        float scale = calm ? 1.35f : 1f;
+        t += (float)delta * scale;
+        float dt = (float)delta * scale;
 
         // 插刀推进
         foreach (var b in blades)
@@ -204,12 +210,26 @@ public partial class HeartBlades : Control
         }
         if (t >= endAt + LineShow + FadeOut)
         {
+            ReleaseOverlay();
             var cb = onDone;
             QueueFree();
             cb?.Invoke(pulledCount);
             return;
         }
         QueueRedraw();
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     public override void _Input(InputEvent @event)
@@ -396,14 +416,20 @@ public partial class HeartBlades : Control
                 new Color(0.75f, 0.72f, 0.68f, 0.75f));
         }
 
-        // 「它还在跳。」
+        // 「它还在跳。」+ 收束淡出（原先 FadeOut 计时有、画面没吃）
+        float endAtDraw = blades[blades.Count - 1].AppearAt + BladeFlyIn + WaitAfterBlades;
+        float master = 1f;
+        if (lineShown && t >= endAtDraw + LineShow)
+            master = 1f - Mathf.Clamp((t - (endAtDraw + LineShow)) / FadeOut, 0f, 1f);
         if (lineShown)
         {
-            float a = Mathf.Clamp((t - (blades[blades.Count - 1].AppearAt + BladeFlyIn + WaitAfterBlades)) / 1.2f, 0f, 1f);
+            float a = Mathf.Clamp((t - endAtDraw) / 1.2f, 0f, 1f) * master;
             var font = GetThemeDefaultFont();
             var lp = new Vector2(size.X / 2f - 62f, size.Y * 0.32f);
             DrawString(font, lp, "它还在跳。", HorizontalAlignment.Left, -1, 34,
                 new Color(0.86f, 0.80f, 0.74f, a));
         }
+        if (master < 0.999f)
+            Modulate = new Color(1f, 1f, 1f, master);
     }
 }

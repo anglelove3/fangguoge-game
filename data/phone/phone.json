@@ -139,27 +139,50 @@
         "你做过的事，她那边都记着账。",
         "记了多少，看你走到了哪儿。"
       ]
+    },
+    {
+      "id": "he_remembers",
+      "name": "他记得",
+      "glyph": "便签",
+      "color": "#6A8FA8",
+      "kind": "demo",
+      "lines": [
+        "你自己也在记账。停顿、手账、小动作。",
+        "翻开看看，你记得的和她记得的，是不是同一路。"
+      ]
     }
   ],
   "music": {
     "songs": [
       {
-        "title": "吉诺佩迪 第一号",
-        "artist": "Erik Satie",
-        "file": "res://assets/audio/bgm/gymnopedie_no1.ogg",
-        "cover": "res://assets/art/backgrounds/night_lab_v1.png"
+        "title": "回忆里那个人",
+        "artist": "前女友 · 主打",
+        "file": "res://assets/audio/bgm/bgm_ex_theme_v1.mp3",
+        "cover": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg"
       },
       {
-        "title": "吉诺佩迪 第二号",
-        "artist": "Erik Satie",
-        "file": "res://assets/audio/bgm/gymnopedie_no2.ogg",
-        "cover": "res://assets/art/backgrounds/lanting_rain_v1.png"
+        "title": "撕裂的深夜",
+        "artist": "前女友 · 暗版",
+        "file": "res://assets/audio/bgm/bgm_ex_dark_v1.mp3",
+        "cover": "res://assets/art/backgrounds/dorm_break_night_v4.jpg"
       },
       {
-        "title": "吉诺佩迪 第三号",
-        "artist": "Erik Satie",
-        "file": "res://assets/audio/bgm/gymnopedie_no3.ogg",
-        "cover": "res://assets/art/backgrounds/dorm_night_v2.png"
+        "title": "小太阳（占位）",
+        "artist": "现女友 · 成曲后替换",
+        "file": "res://assets/audio/bgm/bgm_sun_theme_v1.mp3",
+        "cover": "res://assets/art/backgrounds/ch17_meet_v2.jpg"
+      },
+      {
+        "title": "只有两个人",
+        "artist": "现女友 · 约会",
+        "file": "res://assets/audio/bgm/bgm_sun_date_v1.mp3",
+        "cover": "res://assets/art/backgrounds/ch18_date_v3.jpg"
+      },
+      {
+        "title": "一起出门",
+        "artist": "现女友 · 旅行",
+        "file": "res://assets/audio/bgm/bgm_sun_travel_v1.mp3",
+        "cover": "res://assets/art/backgrounds/ch11_river_v4.jpg"
       },
       {
         "title": "卡带里的 demo",
@@ -173,15 +196,15 @@
   },
   "album": [
     {
-      "photo": "res://assets/art/backgrounds/restaurant_v1.png",
+      "photo": "res://assets/art/backgrounds/ch01_restaurant_v7.jpg",
       "caption": "开学第一顿川菜，辣得直吸气。"
     },
     {
-      "photo": "res://assets/art/backgrounds/campus_dusk_v1.png",
+      "photo": "res://assets/art/backgrounds/ch14_campus_march_v2.jpg",
       "caption": "下课铃一响，操场就被跑步的人接管了。"
     },
     {
-      "photo": "res://assets/art/backgrounds/night_lab_v1.png",
+      "photo": "res://assets/art/backgrounds/ch16_lab_storm_v2.jpg",
       "caption": "第一次值夜班的实验室。灯到后半夜才熄。"
     },
     {
@@ -189,7 +212,7 @@
       "caption": "楼下那只猫，今天也让摸了。"
     },
     {
-      "photo": "res://assets/art/backgrounds/dorm_night_v1.png",
+      "photo": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
       "caption": "熄灯之后的宿舍，话比白天多。"
     },
     {
@@ -197,7 +220,7 @@
       "caption": "她爱喝的奶茶，全糖，去冰。"
     },
     {
-      "photo": "res://assets/art/backgrounds/lanting_rain_v1.png",
+      "photo": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
       "caption": "兰亭的雨。雨点敲在棚子上，像谁在打字。"
     },
     {
@@ -205,16 +228,16 @@
       "caption": "江边的风，大得能把话吹散。"
     },
     {
-      "photo": "res://assets/art/backgrounds/night_stall_v1.png",
+      "photo": "res://assets/art/backgrounds/ch08_stall_v9.jpg",
       "caption": "路边摊的灯，一盏一盏地亮。"
     },
     {
-      "photo": "res://assets/art/backgrounds/ch18_date_v1.jpg",
+      "photo": "res://assets/art/backgrounds/ch18_date_v3.jpg",
       "caption": "Moment 店员拍的。糊了一点，没删。",
       "requiresChoice": "ch18_reward_photo"
     },
     {
-      "photo": "res://assets/art/backgrounds/plaza_night_v7.jpg",
+      "photo": "res://assets/art/backgrounds/plaza_night_v8.jpg",
       "caption": "赣江边，秋水广场。她说这一张别删。",
       "requiresChoice": "ch20_photo"
     }

@@ -65,6 +65,7 @@ public partial class MontageReel : Control
     private Section current;
     private bool skipRequested;
     private ulong lastSkipMsec;
+    private bool overlayLocked;
 
     private static readonly Color BgColor = new(0.043f, 0.051f, 0.071f);
     private static readonly Color DateColor = new(0.788f, 0.698f, 0.541f);
@@ -101,10 +102,20 @@ public partial class MontageReel : Control
     /// <summary>开播（读数据 → 逐张放）</summary>
     public void Begin()
     {
+        Visible = true;
+        if (!overlayLocked)
+        {
+            PaperUi.LockPlayOverlay();
+            overlayLocked = true;
+        }
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 蒙太奇",
+            "六日闪回卡逐张过 → 台风实验室 → 最终抉择。可跳过单卡，不改主线通关。");
         var file = DataStore.LoadJson<MontageFile>("res://data/dialogues/ch16.json");
         List<MontageCard> cards = file?.Montage?.Cards ?? new List<MontageCard>();
         if (cards.Count == 0)
         {
+            ReleaseOverlay();
             Finished?.Invoke();
             return;
         }
@@ -142,12 +153,28 @@ public partial class MontageReel : Control
 
             if (!IsInsideTree())
                 return;
+            ReleaseOverlay();
+            Visible = false;
             Finished?.Invoke();
         }
         catch (Exception)
         {
             // 章节被切走（节点释放）→ 什么都不做
+            ReleaseOverlay();
         }
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     // ==================== 卡片 ====================
@@ -296,6 +323,7 @@ public partial class MontageReel : Control
 
     private async Task Delay(float sec)
     {
-        await ToSignal(GetTree().CreateTimer(sec), SceneTreeTimer.SignalName.Timeout);
+        float mul = GameSettings.Instance?.ReduceMotion == true ? 0.62f : 1f;
+        await ToSignal(GetTree().CreateTimer(sec * mul), SceneTreeTimer.SignalName.Timeout);
     }
 }

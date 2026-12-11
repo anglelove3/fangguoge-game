@@ -8,13 +8,15 @@
 
 config_version=5
 
+"ï»¿config_version"=5
+
 [application]
 
-config/name="基于放过哥的游戏中去"
-config/version="1.13.0"
-config/icon="res://icon.png"
+config/name="开始懂了"
+config/version="1.53.0"
 run/main_scene="res://scenes/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/icon="res://icon.png"
 
 [autoload]
 
@@ -34,7 +36,7 @@ window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 
 [dotnet]
 
@@ -48,3 +50,4 @@ theme/custom_font="res://assets/fonts/LXGWWenKai-Regular.ttf"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.96, 0.93, 0.88, 1)

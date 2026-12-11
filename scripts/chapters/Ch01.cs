@@ -62,10 +62,7 @@ public partial class Ch01 : ChapterBase
         hintLabel.Visible = false;
 
         // 章节标题缓缓淡出（不打断对白）
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }

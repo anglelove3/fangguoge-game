@@ -17,19 +17,31 @@ public partial class BalconyLight : Control
         this.onDone = onDone;
     }
 
+    private bool overlayLocked;
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
         art = new TextureRect
         {
-            Texture = GD.Load<Texture2D>("res://assets/art/backgrounds/balcony_smoke_v1.jpg"),
+            Texture = GD.Load<Texture2D>("res://assets/art/backgrounds/balcony_smoke_v2.jpg"),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore,
         };
         art.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(art);
+    }
+
+    public override void _ExitTree()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -54,6 +66,11 @@ public partial class BalconyLight : Control
             if (a <= 0.02f && !finished)
             {
                 finished = true;
+                if (overlayLocked)
+                {
+                    overlayLocked = false;
+                    PaperUi.UnlockPlayOverlay();
+                }
                 var cb = onDone;
                 QueueFree();
                 cb?.Invoke();

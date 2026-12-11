@@ -1,4 +1,4 @@
-using Godot;
+﻿using Godot;
 using System.Collections.Generic;
 
 /// <summary>
@@ -41,10 +41,14 @@ public partial class RideTrack : Control
     private Panel batteryFrame;
     private ColorRect batteryFill;
     private Label batteryLabel;
+    private Label batteryHint;
+    private Tween batteryLowTw;
+    private float batteryPercent = 100f;
 
     // ==================== 状态 ====================
 
     private bool running;
+    private bool cornerHudHeld;
     private double spawnTimer;
     private double signCountdown = 6;
     private readonly System.Random rng = new();
@@ -176,7 +180,10 @@ public partial class RideTrack : Control
 
     public void Start(float engineDb = -14f)
     {
+        // 电机起来时略压章节曲，风声更抢前台
+        AudioManager.Instance?.SetBgmDuck(-5f);
         running = true;
+        HoldCornerHud(true);
         road?.SetMoving(true);
         if (engine.Stream != null)
         {
@@ -190,6 +197,7 @@ public partial class RideTrack : Control
     public void PauseForChoice()
     {
         road?.SetMoving(false);
+        AudioManager.Instance?.SetBgmDuck(-2f);
         if (engine.Playing)
         {
             var tw = CreateTween();
@@ -201,6 +209,7 @@ public partial class RideTrack : Control
     {
         running = true;
         road?.SetMoving(true);
+        AudioManager.Instance?.SetBgmDuck(-5f);
         if (engine.Stream != null)
         {
             if (!engine.Playing)
@@ -213,13 +222,30 @@ public partial class RideTrack : Control
     public void Stop(float fade = 1.4f)
     {
         running = false;
+        HoldCornerHud(false);
         road?.SetMoving(false);
+        AudioManager.Instance?.SetBgmDuck(0f);
         if (engine.Playing)
         {
             var tw = CreateTween();
             tw.TweenProperty(engine, "volume_db", -60f, fade);
             tw.TweenCallback(Callable.From(() => engine.Stop())).SetDelay(fade + 0.1f);
         }
+    }
+
+    public override void _ExitTree()
+    {
+        HoldCornerHud(false);
+        AudioManager.Instance?.SetBgmDuck(0f);
+    }
+
+    /// <summary>骑行中藏角落背包/返回；对白仍可走（不 SetUiSuppressed）。</summary>
+    private void HoldCornerHud(bool hold)
+    {
+        if (hold == cornerHudHeld)
+            return;
+        cornerHudHeld = hold;
+        DialogueManager.Instance?.SetCornerHudHidden(hold);
     }
 
     // ==================== 天光 / 雨 / 电量 ====================
@@ -244,67 +270,110 @@ public partial class RideTrack : Control
     {
         batteryHud.Visible = true;
         percent = Mathf.Clamp(percent, 0f, 100f);
+        batteryPercent = percent;
         batteryFill.AnchorRight = percent / 100f;
 
         var c = percent > 30f
-            ? new Color(0.72f, 0.78f, 0.62f)
+            ? new Color(0.72f, 0.58f, 0.36f)
             : percent > 12f
-                ? new Color(0.90f, 0.68f, 0.38f)
-                : new Color(0.85f, 0.36f, 0.30f);
+                ? new Color(0.86f, 0.62f, 0.34f)
+                : new Color(0.78f, 0.38f, 0.28f);
         batteryFill.Color = c;
         batteryLabel.Text = string.IsNullOrEmpty(text) ? $"电量 {percent:0}%" : text;
+        if (batteryHint != null)
+        {
+            batteryHint.Visible = percent <= 35f;
+            batteryHint.Text = percent <= 12f
+                ? "快没电了 · 下一桩别赌了"
+                : percent <= 20f
+                    ? "电量告急 · 先找桩再赶路"
+                    : "电量偏低 · 留意路边充电桩";
+            batteryHint.AddThemeColorOverride("font_color",
+                percent <= 12f ? new Color(0.78f, 0.26f, 0.16f)
+                : percent <= 20f ? new Color(0.72f, 0.36f, 0.16f)
+                : new Color(0.62f, 0.38f, 0.20f));
+        }
+        // 轻反馈：电量条微弹一下（减弱动效时跳过，避免时光机连抽时狂跳）
+        if (GameSettings.Instance?.ReduceMotion != true)
+        {
+            batteryFrame.PivotOffset = batteryFrame.Size * 0.5f;
+            batteryFrame.Scale = new Vector2(1.04f, 1.04f);
+            var pulse = CreateTween();
+            pulse.TweenProperty(batteryFrame, "scale", Vector2.One, 0.22f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        }
+        RefreshBatteryLowPulse(percent <= 30f);
     }
 
-    public void HideBattery() => batteryHud.Visible = false;
+    public void HideBattery()
+    {
+        batteryHud.Visible = false;
+        RefreshBatteryLowPulse(false);
+    }
+
+    private void RefreshBatteryLowPulse(bool on)
+    {
+        batteryLowTw?.Kill();
+        batteryLowTw = null;
+        if (batteryFrame == null)
+            return;
+        batteryFrame.Modulate = Colors.White;
+        if (!on || GameSettings.Instance?.ReduceMotion == true)
+            return;
+        batteryLowTw = CreateTween().SetLoops();
+        batteryLowTw.TweenProperty(batteryFrame, "modulate", new Color(1.12f, 0.88f, 0.78f, 1f), 0.55f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        batteryLowTw.TweenProperty(batteryFrame, "modulate", Colors.White, 0.55f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+    }
 
     // ==================== F19 微信横幅 ====================
 
-    /// <summary>骑行途中微信消息横幅：顶部滑入 2.6 秒自动收起（红点照常挂在手机上，停车可读）</summary>
+    /// <summary>骑行途中微信消息横幅：顶部滑入，停车可读全文。</summary>
     public void ShowBanner(string contact, string text)
     {
         bannerName.Text = contact;
         bannerText.Text = text;
-        banner.Visible = true;
-
+        // 对白正忙时稍晚再滑入，避免和对话框抢视线
+        float delay = DialogueManager.Instance?.IsBusy == true ? 1.15f : 0.05f;
         bannerTween?.Kill();
+        banner.Visible = true;
         banner.Modulate = new Color(1, 1, 1, 0);
-        banner.Position = new Vector2(160, -80);
+        banner.Position = new Vector2(140, -96);
         bannerTween = CreateTween();
+        bannerTween.TweenInterval(delay);
         bannerTween.TweenProperty(banner, "modulate:a", 1f, 0.25f);
-        bannerTween.Parallel().TweenProperty(banner, "position:y", 28f, 0.3f)
-            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        bannerTween.TweenInterval(2.6f);
+        bannerTween.Parallel().TweenProperty(banner, "position:y", 24f, 0.32f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        bannerTween.TweenInterval(3.4f);
         bannerTween.TweenProperty(banner, "modulate:a", 0f, 0.35f);
-        bannerTween.Parallel().TweenProperty(banner, "position:y", -80f, 0.3f);
+        bannerTween.Parallel().TweenProperty(banner, "position:y", -96f, 0.3f);
         bannerTween.TweenCallback(Callable.From(() => banner.Visible = false));
     }
 
     private void BuildBanner()
     {
         banner = new Panel { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.12f, 0.10f, 0.88f),
-            CornerRadiusTopLeft = 18, CornerRadiusTopRight = 18,
-            CornerRadiusBottomLeft = 18, CornerRadiusBottomRight = 18,
-            BorderColor = new Color(0.16f, 0.62f, 0.30f, 0.7f),
-            BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
-        };
+        // B2：对比更强的暖纸墨 + 微信绿描边，雨天也读得清
+        var style = PaperUi.Panel(new Color(0.12f, 0.14f, 0.11f, 0.94f), 14, 2, 10);
+        style.BorderColor = new Color(0.42f, 0.78f, 0.48f, 0.88f);
+        style.ContentMarginLeft = style.ContentMarginRight = 0;
+        style.ContentMarginTop = style.ContentMarginBottom = 0;
         banner.AddThemeStyleboxOverride("panel", style);
 
         banner.AnchorLeft = 0f; banner.AnchorRight = 0f;
         banner.AnchorTop = 0f; banner.AnchorBottom = 0f;
-        banner.OffsetLeft = 160; banner.OffsetRight = 1120;
-        banner.OffsetTop = -80; banner.OffsetBottom = 20;
+        banner.OffsetLeft = 140; banner.OffsetRight = 1180;
+        banner.OffsetTop = -96; banner.OffsetBottom = 28;
         banner.ZIndex = 20;
         AddChild(banner);
 
         var icon = new Panel { MouseFilter = MouseFilterEnum.Ignore };
-        var iconStyle = new StyleBoxFlat { BgColor = new Color(0.16f, 0.62f, 0.30f) };
+        var iconStyle = new StyleBoxFlat { BgColor = new Color(0.22f, 0.62f, 0.34f) };
         iconStyle.SetCornerRadiusAll(12);
         icon.AddThemeStyleboxOverride("panel", iconStyle);
-        icon.Position = new Vector2(18, 14);
-        icon.Size = new Vector2(44, 44);
+        icon.Position = new Vector2(18, 18);
+        icon.Size = new Vector2(48, 48);
         banner.AddChild(icon);
         var iconGlyph = new Label
         {
@@ -313,14 +382,15 @@ public partial class RideTrack : Control
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        iconGlyph.AddThemeFontSizeOverride("font_size", 24);
+        iconGlyph.AddThemeFontSizeOverride("font_size", 26);
+        iconGlyph.AddThemeColorOverride("font_color", new Color(0.98f, 0.97f, 0.92f));
         iconGlyph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         icon.AddChild(iconGlyph);
 
         bannerName = new Label { MouseFilter = MouseFilterEnum.Ignore };
-        bannerName.Position = new Vector2(78, 12);
-        bannerName.AddThemeFontSizeOverride("font_size", 19);
-        bannerName.AddThemeColorOverride("font_color", new Color(0.65f, 0.78f, 0.66f));
+        bannerName.Position = new Vector2(82, 14);
+        bannerName.AddThemeFontSizeOverride("font_size", 21);
+        bannerName.AddThemeColorOverride("font_color", new Color(0.78f, 0.92f, 0.76f));
         banner.AddChild(bannerName);
 
         bannerText = new Label
@@ -328,10 +398,10 @@ public partial class RideTrack : Control
             MouseFilter = MouseFilterEnum.Ignore,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
-        bannerText.Position = new Vector2(78, 40);
-        bannerText.Size = new Vector2(920, 34);
-        bannerText.AddThemeFontSizeOverride("font_size", 25);
-        bannerText.AddThemeColorOverride("font_color", new Color(0.96f, 0.95f, 0.90f));
+        bannerText.Position = new Vector2(82, 44);
+        bannerText.Size = new Vector2(1040, 40);
+        bannerText.AddThemeFontSizeOverride("font_size", 28);
+        bannerText.AddThemeColorOverride("font_color", new Color(0.98f, 0.96f, 0.90f));
         banner.AddChild(bannerText);
     }
 
@@ -340,14 +410,10 @@ public partial class RideTrack : Control
     public void AddSign(string text, float delay = 0f, float speed = 1.0f)
     {
         var board = new Panel();
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.13f, 0.34f, 0.22f, 0.94f),
-            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6,
-            CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-            BorderColor = new Color(0.85f, 0.87f, 0.85f, 0.9f),
-            BorderWidthLeft = 3, BorderWidthRight = 3, BorderWidthTop = 3, BorderWidthBottom = 3,
-        };
+        var style = PaperUi.Panel(new Color(0.18f, 0.36f, 0.24f, 0.94f), 8, 2, 4);
+        style.BorderColor = new Color(0.90f, 0.88f, 0.80f, 0.75f);
+        style.ContentMarginLeft = style.ContentMarginRight = 0;
+        style.ContentMarginTop = style.ContentMarginBottom = 0;
         board.AddThemeStyleboxOverride("panel", style);
         board.MouseFilter = MouseFilterEnum.Ignore;
 
@@ -358,20 +424,18 @@ public partial class RideTrack : Control
             VerticalAlignment = VerticalAlignment.Center,
         };
         label.AddThemeFontSizeOverride("font_size", 22);
-        label.AddThemeColorOverride("font_color", new Color(0.95f, 0.97f, 0.94f));
+        label.AddThemeColorOverride("font_color", new Color(0.96f, 0.95f, 0.90f));
         board.AddChild(label);
 
-        SpawnPasser(board, label, new Vector2(230, 64), new Vector2(0.5f, 0.26f), delay, speed);
+        SpawnPasser(board, label, new Vector2(230, 64), new Vector2(0.5f, 0.26f), delay, speed, pulse: true);
     }
 
     public void AddMarker(string text, float delay = 0f, float speed = 1.0f)
     {
         var board = new Panel();
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.82f, 0.80f, 0.74f, 0.92f),
-            CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4,
-        };
+        var style = PaperUi.Panel(new Color(0.94f, 0.90f, 0.80f, 0.94f), 6, 1, 3);
+        style.ContentMarginLeft = style.ContentMarginRight = 0;
+        style.ContentMarginTop = style.ContentMarginBottom = 0;
         board.AddThemeStyleboxOverride("panel", style);
         board.MouseFilter = MouseFilterEnum.Ignore;
 
@@ -382,24 +446,19 @@ public partial class RideTrack : Control
             VerticalAlignment = VerticalAlignment.Center,
         };
         label.AddThemeFontSizeOverride("font_size", 16);
-        label.AddThemeColorOverride("font_color", new Color(0.25f, 0.25f, 0.25f));
+        label.AddThemeColorOverride("font_color", PaperUi.Ink);
         board.AddChild(label);
 
-        SpawnPasser(board, label, new Vector2(72, 40), new Vector2(0.5f, 0.50f), delay, speed);
+        SpawnPasser(board, label, new Vector2(72, 40), new Vector2(0.5f, 0.50f), delay, speed, pulse: true);
     }
 
     /// <summary>F19 聊天外彩蛋：暖黄小卡（服务区橘猫 / 货车标语 / FM 电台），从右往左轻轻掠过</summary>
     public void AddFlavor(string text, float delay = 0f, float speed = 1.0f)
     {
         var board = new Panel();
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.96f, 0.90f, 0.72f, 0.94f),
-            CornerRadiusTopLeft = 10, CornerRadiusTopRight = 10,
-            CornerRadiusBottomLeft = 10, CornerRadiusBottomRight = 10,
-            ShadowColor = new Color(0, 0, 0, 0.25f),
-            ShadowSize = 6,
-        };
+        var style = PaperUi.Panel(new Color(0.96f, 0.90f, 0.72f, 0.94f), 10, 1, 6);
+        style.ContentMarginLeft = style.ContentMarginRight = 0;
+        style.ContentMarginTop = style.ContentMarginBottom = 0;
         board.AddThemeStyleboxOverride("panel", style);
         board.MouseFilter = MouseFilterEnum.Ignore;
 
@@ -414,10 +473,11 @@ public partial class RideTrack : Control
         label.AddThemeColorOverride("font_color", new Color(0.35f, 0.28f, 0.16f));
         board.AddChild(label);
 
-        SpawnPasser(board, label, new Vector2(190, 92), new Vector2(0.82f, 0.74f), delay, speed);
+        // B3：彩蛋卡与路牌同一套入场轻弹
+        SpawnPasser(board, label, new Vector2(190, 92), new Vector2(0.82f, 0.74f), delay, speed, pulse: true);
     }
 
-    private void SpawnPasser(Panel body, Label label, Vector2 size, Vector2 anchor, float delay, float speed)
+    private void SpawnPasser(Panel body, Label label, Vector2 size, Vector2 anchor, float delay, float speed, bool pulse = false)
     {
         body.CustomMinimumSize = size;
         body.Size = size;
@@ -430,10 +490,18 @@ public partial class RideTrack : Control
 
         body.Position = new Vector2(startX, y);
         body.Modulate = new Color(1, 1, 1, 0);
+        body.PivotOffset = size * 0.5f;
 
         var tw = CreateTween();
         tw.TweenInterval(delay);
-        tw.TweenProperty(body, "modulate:a", 1.0f, 0.3f);
+        tw.TweenProperty(body, "modulate:a", 1.0f, 0.28f);
+        // B3：统一入场轻弹节奏
+        if (pulse && GameSettings.Instance?.ReduceMotion != true)
+        {
+            body.Scale = new Vector2(0.88f, 0.88f);
+            tw.Parallel().TweenProperty(body, "scale", Vector2.One, 0.38f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        }
 
         body.SetMeta("pass_t", 0.0f);
         body.SetMeta("pass_speed", speed);
@@ -503,10 +571,10 @@ public partial class RideTrack : Control
         {
             Name = "Rain",
             Emitting = false,
-            Amount = 340,
+            Amount = 480,
             AmountRatio = 0f,
-            Lifetime = 0.9f,
-            Preprocess = 0.6f,
+            Lifetime = 1.0f,
+            Preprocess = 0.75f,
             Texture = tex,
             ProcessMaterial = MakeRainMaterial(new Vector2(1150, 20)),
         };
@@ -540,14 +608,9 @@ public partial class RideTrack : Control
         AddChild(batteryHud);
 
         batteryFrame = new Panel();
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.08f, 0.09f, 0.12f, 0.55f),
-            CornerRadiusTopLeft = 8, CornerRadiusTopRight = 8,
-            CornerRadiusBottomLeft = 8, CornerRadiusBottomRight = 8,
-            BorderColor = new Color(0.92f, 0.90f, 0.84f, 0.75f),
-            BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
-        };
+        var style = PaperUi.Panel(new Color(0.96f, 0.92f, 0.84f, 0.92f), 10, 1, 6);
+        style.ContentMarginLeft = style.ContentMarginRight = 0;
+        style.ContentMarginTop = style.ContentMarginBottom = 0;
         batteryFrame.AddThemeStyleboxOverride("panel", style);
 
         batteryFrame.AnchorLeft = 1f; batteryFrame.AnchorRight = 1f;
@@ -556,7 +619,7 @@ public partial class RideTrack : Control
         batteryFrame.OffsetRight = -32; batteryFrame.OffsetBottom = -44;
         batteryHud.AddChild(batteryFrame);
 
-        batteryFill = new ColorRect { Color = new Color(0.72f, 0.78f, 0.62f) };
+        batteryFill = new ColorRect { Color = new Color(0.72f, 0.58f, 0.36f) };
         batteryFill.AnchorLeft = 0f; batteryFill.AnchorTop = 0f;
         batteryFill.AnchorBottom = 1f; batteryFill.AnchorRight = 0.62f;
         batteryFill.OffsetLeft = 6; batteryFill.OffsetTop = 6;
@@ -570,13 +633,33 @@ public partial class RideTrack : Control
             HorizontalAlignment = HorizontalAlignment.Right,
         };
         batteryLabel.AddThemeFontSizeOverride("font_size", 18);
-        batteryLabel.AddThemeColorOverride("font_color", new Color(0.95f, 0.94f, 0.88f));
-        batteryLabel.AddThemeColorOverride("font_outline_color", new Color(0.08f, 0.09f, 0.12f, 0.9f));
-        batteryLabel.AddThemeConstantOverride("outline_size", 6);
+        batteryLabel.AddThemeColorOverride("font_color", PaperUi.Ink);
+        batteryLabel.AddThemeColorOverride("font_outline_color", new Color(0.96f, 0.92f, 0.84f, 0.85f));
+        batteryLabel.AddThemeConstantOverride("outline_size", 4);
         batteryLabel.AnchorLeft = 0f; batteryLabel.AnchorRight = 1f;
         batteryLabel.AnchorTop = 0f; batteryLabel.AnchorBottom = 1f;
         batteryLabel.OffsetLeft = 0; batteryLabel.OffsetRight = -10;
         batteryFrame.AddChild(batteryLabel);
+
+        // B1：低电旁白条
+        batteryHint = new Label
+        {
+            Text = "",
+            Visible = false,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        batteryHint.AddThemeFontSizeOverride("font_size", 15);
+        batteryHint.AddThemeColorOverride("font_color", new Color(0.62f, 0.38f, 0.20f));
+        batteryHint.AnchorLeft = 1f;
+        batteryHint.AnchorRight = 1f;
+        batteryHint.AnchorTop = 1f;
+        batteryHint.AnchorBottom = 1f;
+        batteryHint.OffsetLeft = -300;
+        batteryHint.OffsetRight = -32;
+        batteryHint.OffsetTop = -42;
+        batteryHint.OffsetBottom = -18;
+        batteryHud.AddChild(batteryHint);
     }
 
     // ==================== 伪 3D 公路 + 骑手（第二十二轮重做核心） ====================
@@ -603,10 +686,21 @@ public partial class RideTrack : Control
         private readonly System.Collections.Generic.List<Obstacle> obstacles = new();
         private float spawnAcc;
         private readonly System.Random rng = new();
-        private readonly Color RoadCol = new(0.22f, 0.22f, 0.24f);
-        private readonly Color RoadSide = new(0.30f, 0.31f, 0.27f);
-        private readonly Color LineCol = new(0.90f, 0.88f, 0.78f, 0.8f);
-        private readonly Color RiderCol = new(0.06f, 0.055f, 0.05f);
+        // 水彩公路：沥青再暖一层，虚线偏票根黄
+        private readonly Color RoadCol = new(0.32f, 0.26f, 0.20f);
+        private readonly Color RoadSide = new(0.38f, 0.40f, 0.30f);
+        private readonly Color LineCol = new(0.96f, 0.88f, 0.68f, 0.82f);
+        private readonly Color RiderCol = new(0.09f, 0.06f, 0.04f);
+        private Texture2D asphaltTex;
+        private const string AsphaltPath = "res://assets/art/ride/asphalt_watercolor.jpg";
+
+        private void EnsureAsphalt()
+        {
+            if (asphaltTex != null)
+                return;
+            if (ResourceLoader.Exists(AsphaltPath))
+                asphaltTex = GD.Load<Texture2D>(AsphaltPath);
+        }
 
         public override void _Process(double delta)
         {
@@ -620,18 +714,20 @@ public partial class RideTrack : Control
                 steerInput = -1f;
             else if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D))
                 steerInput = 1f;
-            // 【第三轮反馈 12】原来转向响应慢、回正更慢，手感像在冰面上推箱子：
-            // 打方向 1.6/s、松手回正 0.9/s → 现在 2.4 / 1.8，跟手很多，又不至于抖。
-            steer = Mathf.MoveToward(steer, steerInput, dt * (steerInput != 0f ? 2.4f : 1.8f));
+            // v1.53：转向跟手、回正干净；减弱动效仍保留可骑感。
+            float steerIn = GameSettings.Instance?.ReduceMotion == true ? 3.2f : 4.6f;
+            float steerOut = GameSettings.Instance?.ReduceMotion == true ? 2.6f : 3.6f;
+            steer = Mathf.MoveToward(steer, steerInput, dt * (steerInput != 0f ? steerIn : steerOut));
             steer = Mathf.Clamp(steer, -1f, 1f);
 
             if (moving)
             {
-                scrollT = (scrollT + dt * 0.55f) % 1f;
+                float roll = GameSettings.Instance?.ReduceMotion == true ? 0.58f : 0.78f;
+                scrollT = (scrollT + dt * roll) % 1f;
 
-                // 障碍物：约每 2.5~4 秒来一个，从地平线滑到眼前
+                // 障碍物：更密一点的路感（约 1.8~3.2 秒）
                 spawnAcc += dt;
-                if (spawnAcc > 2.5f + (float)rng.NextDouble() * 1.5f)
+                if (spawnAcc > 1.8f + (float)rng.NextDouble() * 1.4f)
                 {
                     spawnAcc = 0f;
                     obstacles.Add(new Obstacle
@@ -660,8 +756,8 @@ public partial class RideTrack : Control
             float h = Size.Y;
             float horizon = h * 0.42f;
 
-            float vanishX = w * 0.5f + steer * w * 0.06f;         // 灭点跟着骑手偏一点（转弯感）
-            float riderX = w * 0.5f + steer * w * 0.22f;           // 骑手横向位置
+            float vanishX = w * 0.5f + steer * w * 0.10f;         // 灭点跟着骑手偏（转弯感加强）
+            float riderX = w * 0.5f + steer * w * 0.30f;           // 骑手横向幅度加大
             float roadHalfNear = w * 0.46f;
             float roadHalfFar = w * 0.045f;
 
@@ -677,14 +773,14 @@ public partial class RideTrack : Control
                 return Mathf.Lerp(vanishX + side * roadHalfFar, w * 0.5f + side * roadHalfNear, k);
             }
 
-            // 远处天际：贴地平线的一层雾 + 一排小树团（极慢视差）
-            DrawRect(new Rect2(0, horizon - h * 0.06f, w, h * 0.06f), new Color(0.46f, 0.47f, 0.44f, 0.45f));
+            // 远处天际：暖雾 + 树团（水彩公路插画感）
+            DrawRect(new Rect2(0, horizon - h * 0.06f, w, h * 0.06f), new Color(0.52f, 0.48f, 0.40f, 0.42f));
             for (int i = 0; i < 30; i++)
             {
                 float t = (i / 30f + scrollT * 0.30f) % 1f;
                 float th = h * 0.020f * (0.65f + 0.7f * Hash(i));
                 DrawCircle(new Vector2(t * w, horizon - th * 0.35f), th,
-                    new Color(0.27f, 0.31f, 0.26f, 0.5f));
+                    new Color(0.30f, 0.32f, 0.24f, 0.48f));
             }
 
             // 田垄：几条横向色带，越近越宽越实
@@ -693,7 +789,7 @@ public partial class RideTrack : Control
                 float t = (i / 7f + scrollT * 0.5f) % 1f;
                 float y = Mathf.Lerp(horizon + h * 0.008f, h, t * t * (3f - 2f * t));
                 DrawRect(new Rect2(0, y, w, Mathf.Lerp(2f, 22f, t)),
-                    new Color(0.35f, 0.37f, 0.30f, 0.08f + 0.10f * t));
+                    new Color(0.40f, 0.38f, 0.28f, 0.08f + 0.10f * t));
             }
 
             // 草丛：贴着两侧路缘撒，远小近大，风一过轻轻摇
@@ -710,7 +806,7 @@ public partial class RideTrack : Control
                         continue;
                     float len = Mathf.Lerp(3f, 26f, t) * (0.7f + 0.6f * Hash(i + 41));
                     float sway = Mathf.Sin(tSec * 2.2f + i) * len * 0.16f;
-                    var gc = new Color(0.30f, 0.35f, 0.26f, 0.30f + 0.45f * t);
+                    var gc = new Color(0.34f, 0.38f, 0.26f, 0.30f + 0.45f * t);
                     for (int b = -1; b <= 1; b++)
                         DrawLine(new Vector2(x + b * len * 0.22f, y),
                             new Vector2(x + b * len * 0.30f + sway, y - len * (0.8f + 0.25f * b)),
@@ -735,7 +831,7 @@ public partial class RideTrack : Control
                     new Color(0.66f, 0.66f, 0.62f, 0.16f + 0.34f * t), Mathf.Lerp(1f, 3.4f, t));
             }
 
-            // ---- 路面梯形 ----
+            // ---- 路面梯形（底色 + 水彩沥青条带贴图滚动） ----
             DrawColoredPolygon(new[]
             {
                 new Vector2(vanishX - roadHalfFar, horizon),
@@ -743,14 +839,38 @@ public partial class RideTrack : Control
                 new Vector2(w * 0.5f + roadHalfNear, h),
                 new Vector2(w * 0.5f - roadHalfNear, h),
             }, RoadCol);
+            EnsureAsphalt();
+            if (asphaltTex != null)
+            {
+                int bands = 36;
+                float texH = asphaltTex.GetHeight();
+                float texW = asphaltTex.GetWidth();
+                float bandSrc = Mathf.Max(4f, texH * 0.045f);
+                for (int i = 0; i < bands; i++)
+                {
+                    float t0 = i / (float)bands;
+                    float t1 = (i + 1) / (float)bands;
+                    float s0 = t0 * t0 * (3f - 2f * t0);
+                    float s1 = t1 * t1 * (3f - 2f * t1);
+                    float y0 = Mathf.Lerp(horizon, h, s0);
+                    float y1 = Mathf.Lerp(horizon, h, s1);
+                    float mid = (s0 + s1) * 0.5f;
+                    float half = Mathf.Lerp(roadHalfFar, roadHalfNear, mid);
+                    float cx = Mathf.Lerp(vanishX, w * 0.5f, mid);
+                    float srcY = ((1f - mid + scrollT) % 1f) * Mathf.Max(1f, texH - bandSrc);
+                    var dest = new Rect2(cx - half, y0, half * 2f, Mathf.Max(1.2f, y1 - y0 + 0.5f));
+                    var src = new Rect2(0, srcY, texW, bandSrc);
+                    DrawTextureRectRegion(asphaltTex, dest, src, new Color(1f, 1f, 1f, 0.72f));
+                }
+            }
 
-            // ---- 路肩白实线（两条） ----
+            // ---- 路肩暖实线（两条） ----
             for (int side = -1; side <= 1; side += 2)
             {
                 float farX = vanishX + side * roadHalfFar;
                 float nearX = w * 0.5f + side * roadHalfNear;
                 DrawLine(new Vector2(farX, horizon), new Vector2(nearX, h),
-                    new Color(0.92f, 0.90f, 0.84f, 0.55f), 3.5f);
+                    new Color(0.94f, 0.88f, 0.72f, 0.58f), 3.5f);
             }
 
             // ---- 中央虚线（12 段滚动） ----
@@ -849,7 +969,9 @@ public partial class RideTrack : Control
             DrawCircle(Vector2.Zero, 64f * s, new Color(0.04f, 0.04f, 0.05f, 0.26f));
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
-            DrawSetTransform(new Vector2(rx, baseY), steer * -0.05f, Vector2.One);
+            // 骑手随转向倾侧（与 v1.37 转向手感配套）
+            float lean = steer * -0.22f;
+            DrawSetTransform(new Vector2(rx, baseY), lean, Vector2.One);
 
             // 前灯光锥（只在骑行时亮）
             if (moving)

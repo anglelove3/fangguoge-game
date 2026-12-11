@@ -112,7 +112,7 @@ public partial class Ch11 : ChapterBase
 
         cfg = DataStore.LoadJson<ChapterConfig>("res://data/chapters/ch11.json") ?? new ChapterConfig();
 
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -16f, 1.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -16f, 1.5f);
 
         bgDorm = GetNode<TextureRect>("Background");
         bgLab = GetNode<TextureRect>("Lab");
@@ -180,12 +180,23 @@ public partial class Ch11 : ChapterBase
         flavorLab.Visible = false;
         flavorRiver.Visible = false;
 
-        var tween = CreateTween();
-        tween.SetParallel(true);
-        tween.TweenProperty(titleLabel, "modulate:a", 0.0f, 2.0f);
-        tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 2.0f);
+        FadeOutChapterTitles(titleLabel, subtitleLabel);
 
-        DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
+        var dm = DialogueManager.Instance;
+        var gm = GameManager.Instance;
+        bool ng = gm != null && (gm.HasChoice("ng_plus")
+            || gm.HasChoice("ending_seen_1") || gm.HasChoice("ending_seen_2")
+            || gm.HasChoice("ending_seen_3") || gm.HasChoice("ending_seen_4"));
+        if (ng && gm != null && !gm.HasChoice("ch11_ng"))
+        {
+            gm.RecordChoice("ch11_ng", 1);
+            dm.PlaySequence(ChapterId, "intro_ng", () =>
+                dm.PlaySequence(ChapterId, "intro", OnIntroFinished));
+        }
+        else
+        {
+            dm.PlaySequence(ChapterId, "intro", OnIntroFinished);
+        }
     }
 
     /// <summary>建一层风味热点（"点万物有回应"），挂到 Hotspots 下面</summary>
@@ -413,6 +424,11 @@ public partial class Ch11 : ChapterBase
         if (!GameManager.Instance.IsPinned(cfg.JieContact))
         {
             UpdateHint();
+            if (hintLabel != null)
+                hintLabel.Text = "手机还在桌上。再打开，翻进微信，长按她的会话。";
+            if (phoneBtn != null)
+                phoneBtn.Visible = true;
+            DialogueManager.Instance?.ShowMetaToast("她还没被置顶", "手机还在桌上。再打开一次，长按她的会话。");
             return;
         }
 
@@ -576,7 +592,7 @@ public partial class Ch11 : ChapterBase
         hintLabel.Visible = false;
         DipTo(bgDorm);
         StoryClock.UseSegment("night2");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym3, -16f, 2.0f); // 夜里私聊那首
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -16f, 2.0f); // 夜里私聊那首
         DialogueManager.Instance.PlaySequence(ChapterId, "night2_arrive", EnterNight2);
     }
 
@@ -656,7 +672,7 @@ public partial class Ch11 : ChapterBase
         hintLabel.Visible = false;
         CrossfadeTo(bgRiver, 1.4f);
         StoryClock.UseSegment("riverside");
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym2, -15f, 2.5f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -15f, 2.5f);
         FadeWind(-14f, 2.2f);
         DialogueManager.Instance.PlaySequence(ChapterId, $"riverside_arrive_{readIndex}", PlayPlanIntro);
     }
@@ -730,7 +746,7 @@ public partial class Ch11 : ChapterBase
         DipTo(bgDorm);
         StoryClock.UseSegment("night3");
         FadeWind(-60f, 1.6f); // 回到宿舍，风就留在河堤上了
-        AudioManager.Instance?.PlayBgm(AudioManager.BgmGym1, -15f, 2.0f);
+        AudioManager.Instance?.PlayBgm(AudioManager.BgmSunTheme, -15f, 2.0f);
         DialogueManager.Instance.PlaySequence(ChapterId, "night3_arrive", EnterNight3);
     }
 

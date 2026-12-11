@@ -118,6 +118,23 @@ public static class LiveEvents
         }
     }
 
+    /// <summary>
+    /// 回顾页回声标记：某次选择是否真的对应一条 live_events 回声（含 requiresValue）。
+    /// </summary>
+    public static bool WouldEcho(string choiceId, int picked)
+    {
+        if (string.IsNullOrEmpty(choiceId) || picked < 0)
+            return false;
+        foreach (var e in GetData().Events)
+        {
+            if (e.RequiresChoice != choiceId)
+                continue;
+            if (e.RequiresValue < 0 || e.RequiresValue == picked)
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>本联系人未读几条（会话列表红点用）</summary>
     public static int UnreadFor(string contactId) =>
         !string.IsNullOrEmpty(contactId) && unread.TryGetValue(contactId, out var n) ? n : 0;

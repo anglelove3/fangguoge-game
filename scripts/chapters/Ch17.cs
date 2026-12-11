@@ -23,6 +23,7 @@ public partial class Ch17 : ChapterBase
 
         // 回声：备忘录「今天天气晴」发出去之后，她存了截图
         LiveEvents.Fire(this, "ch17", "echo_ch16_jie_final");
+        LiveEvents.Fire(this, "ch17", "echo_ch16_jie_silence"); // 沉默终选：requiresValue=99 才送达
 
         home = GetNode<TextureRect>("Home");
         var hotspots = GetNode<Control>("Hotspots");
@@ -33,13 +34,7 @@ public partial class Ch17 : ChapterBase
         StoryClock.ClearSegment();
         RememberDesk();
 
-        var tw = CreateTween();
-        tw.SetParallel(true);
-        if (titleLabel != null)
-            tw.TweenProperty(titleLabel, "modulate:a", 0.0f, 1.8f);
-        if (subtitleLabel != null)
-            tw.TweenProperty(subtitleLabel, "modulate:a", 0.0f, 1.8f);
-        tw.Chain().TweenCallback(Callable.From(StartMeet));
+        FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartMeet);
     }
 
     private Control MakeFlavorLayer(Control hotspotsRoot, string flavorId)
@@ -63,7 +58,7 @@ public partial class Ch17 : ChapterBase
         {
             0 => "said_sent",
             1 => "said_soft",
-            2 => "said_deleted",
+            2 or 99 => "said_deleted", // 删掉 / 限时沉默：都是没发出去
             _ => "said_quiet",
         };
         DialogueManager.Instance.PlaySequence(ChapterId, seq, ShowHome);
@@ -78,14 +73,16 @@ public partial class Ch17 : ChapterBase
         {
             flavor.Visible = true;
             var dm = DialogueManager.Instance;
+            // 阳台亮起来时轻提桌面回声，不挡结局分支
+            dm.ShowMetaToast("后来 · 桌面", "耳机、便签、那一点光——屋里还有几处能点。");
             dm.PlaySequence(ChapterId, "home", () =>
             {
                 dm.PlaySequence(ChapterId, DeskSequence(), () =>
                 {
                     if (GameManager.Instance.HasChoice("ch18_notice_seat"))
-                        dm.PlaySequence(ChapterId, "home_draft", () => dm.PlaySequence(ChapterId, "home_close", PlayTone));
+                        dm.PlaySequence(ChapterId, "home_draft", () => dm.PlaySequence(ChapterId, "home_close", PlayTravelEcho));
                     else
-                        dm.PlaySequence(ChapterId, "home_close", PlayTone);
+                        dm.PlaySequence(ChapterId, "home_close", PlayTravelEcho);
                 });
             });
         }));
@@ -125,6 +122,60 @@ public partial class Ch17 : ChapterBase
         DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayCard);
     }
 
+    /// <summary>
+    /// 旅行不只留在结算标签里。旧档可能只存了汇总节奏，因此同时认逐程记录、
+    /// 手账和带回家的小东西；手势只认真正完成（值为 1）的记录。
+    /// </summary>
+    private void PlayTravelEcho()
+    {
+        var gm = GameManager.Instance;
+        if (!HasTravelTrace(gm))
+        {
+            PlayTone();
+            return;
+        }
+
+        int pace = TravelGesturePanel.GetPaceMode(gm);
+        if (pace < 0 && gm.HasChoice("travel_pace_mode"))
+            pace = gm.GetChoice("travel_pace_mode");
+        string seq = pace switch
+        {
+            0 => "travel_echo_slow",
+            1 => "travel_echo_care",
+            2 => "travel_echo_play",
+            _ => "travel_echo_keepsake",
+        };
+        // v1.28：先翻合订手账（若有），再进旅行回声对白
+        if (TravelScrapbook.HasAnyPage(gm))
+        {
+            TravelScrapbook.Open(this, () =>
+            {
+                DialogueManager.Instance.PlaySequence(ChapterId, "travel_scrapbook_echo", () =>
+                    DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayTone));
+            }, markRead: true);
+        }
+        else
+        {
+            DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayTone);
+        }
+    }
+
+    private static bool HasTravelTrace(GameManager gm)
+    {
+        if (gm == null)
+            return false;
+        if (TravelGesturePanel.GetPaceMode(gm) >= 0 || gm.HasChoice("travel_pace_mode"))
+            return true;
+        for (int chapter = 19; chapter <= 21; chapter++)
+        {
+            if (gm.GetChoice($"travel_gesture_{chapter}") == 1
+                || gm.HasChoice($"travel_journal_{chapter}")
+                || gm.HasChoice($"travel_pace_{chapter}"))
+                return true;
+        }
+        return gm.HasItem("train_tickets") || gm.HasItem("ganjiang_photo") || gm.HasItem("shell_pair");
+    }
+
     private void PlayCard()
     {
         DialogueManager.Instance.PlaySequence(ChapterId, "card", FinishChapter);
@@ -136,7 +187,7 @@ public partial class Ch17 : ChapterBase
             return;
         finished = true;
         GameManager.Instance.RecordRelationshipEvent("jie", "ch17_home");
-        GoToNextChapter("res://scenes/chapters/ch19/ch19.tscn", 19);
+        GoToNextChapter("res://scenes/ui/demo_end/demo_end.tscn", 99);
     }
 
     public override void _ExitTree()

@@ -20,7 +20,11 @@ import subprocess
 import sys
 import zipfile
 
-GODOT = r"D:\GodotEngine\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+# 本机默认路径（也可设环境变量 GODOT）
+GODOT = os.environ.get(
+    "GODOT",
+    r"D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe",
+)
 PRESET = "Windows Desktop"
 
 

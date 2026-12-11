@@ -30,6 +30,8 @@ public partial class KeyOffer : Control
         onDone = done;
     }
 
+    private bool overlayLocked;
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Stop;
@@ -41,6 +43,9 @@ public partial class KeyOffer : Control
             Resolve(false);
             return;
         }
+
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
 
         var size = GetViewportRect().Size;
         const float targetW = 148f;
@@ -73,14 +78,27 @@ public partial class KeyOffer : Control
                 Resolve(true);
         };
 
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
         motion = CreateTween();
-        motion.TweenProperty(keys, "modulate:a", 1f, 0.35);
-        motion.Chain().SetParallel(true);
-        motion.TweenProperty(keys, "position", rest, 0.9)
-            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
-        motion.TweenProperty(keys, "scale", Vector2.One, 0.9);
-        motion.TweenProperty(keys, "rotation", 0.05f, 0.9);
-        motion.Chain().TweenCallback(Callable.From(Land));
+        if (calm)
+        {
+            keys.Modulate = Colors.White;
+            keys.Position = rest;
+            keys.Scale = Vector2.One;
+            keys.Rotation = 0f;
+            motion.TweenInterval(0.05);
+            motion.TweenCallback(Callable.From(Land));
+        }
+        else
+        {
+            motion.TweenProperty(keys, "modulate:a", 1f, 0.35);
+            motion.Chain().SetParallel(true);
+            motion.TweenProperty(keys, "position", rest, 0.9)
+                .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
+            motion.TweenProperty(keys, "scale", Vector2.One, 0.9);
+            motion.TweenProperty(keys, "rotation", 0.05f, 0.9);
+            motion.Chain().TweenCallback(Callable.From(Land));
+        }
     }
 
     public override void _Process(double delta)
@@ -111,24 +129,46 @@ public partial class KeyOffer : Control
         if (dipped)
             onLifted?.Invoke();
 
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
         if (keys != null)
         {
-            var away = keys.Position + (back ? new Vector2(-170f, 240f) : new Vector2(48f, -90f));
-            var tw = CreateTween();
-            tw.SetParallel(true);
-            tw.TweenProperty(keys, "position", away, 0.6)
-                .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
-            tw.TweenProperty(keys, "scale", back ? new Vector2(0.35f, 0.35f) : new Vector2(0.8f, 0.8f), 0.6);
-            tw.TweenProperty(keys, "modulate:a", 0f, 0.6);
             AudioManager.Instance?.PlaySfx(AudioManager.SfxMetalTap, -14f, 0.05f);
+            if (calm)
+            {
+                keys.Modulate = new Color(1, 1, 1, 0);
+            }
+            else
+            {
+                var away = keys.Position + (back ? new Vector2(-170f, 240f) : new Vector2(48f, -90f));
+                var tw = CreateTween();
+                tw.SetParallel(true);
+                tw.TweenProperty(keys, "position", away, 0.6)
+                    .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
+                tw.TweenProperty(keys, "scale", back ? new Vector2(0.35f, 0.35f) : new Vector2(0.8f, 0.8f), 0.6);
+                tw.TweenProperty(keys, "modulate:a", 0f, 0.6);
+            }
         }
 
-        var timer = GetTree().CreateTimer(0.65);
+        var timer = GetTree().CreateTimer(calm ? 0.2 : 0.65);
         timer.Timeout += () =>
         {
+            ReleaseOverlay();
             var cb = onDone;
             QueueFree();
             cb?.Invoke(back);
         };
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 }

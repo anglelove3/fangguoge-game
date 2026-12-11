@@ -43,9 +43,10 @@ public partial class ChapterBase : Control
         var hint = GetNodeOrNull<Label>("HintLabel");
         if (hint == null)
             return;
-        hint.AddThemeFontSizeOverride("font_size", 19);
-        hint.AddThemeConstantOverride("outline_size", 6);
-        hint.Modulate = new Color(1f, 1f, 1f, 0.82f);
+        hint.AddThemeFontSizeOverride("font_size", 20);
+        hint.AddThemeConstantOverride("outline_size", 8);
+        hint.AddThemeColorOverride("font_outline_color", new Color(0.08f, 0.05f, 0.03f, 0.75f));
+        hint.Modulate = new Color(1f, 0.96f, 0.88f, 0.92f);
     }
 
     // ==================== 镜头呼吸（第三轮沉浸感 S1） ====================
@@ -68,7 +69,17 @@ public partial class ChapterBase : Control
         }
 
         // 第三轮反馈：呼吸感只在关键章（天平/星月/还想再见/十里长亭/爱就梭哈）——所有章都晃会腻
-        bool breathChapter = ChapterIndex is 3 or 4 or 9 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21;
+        // 薄章（1/6/7）也给一点呼吸，减轻「纯点点点」的静止感
+        // v1.27：长对白中段 ch08/10/11 也开呼吸，减轻死图感
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            breathTween?.Kill();
+            breathTween = null;
+            breathIn = false;
+            breathBg.Scale = Vector2.One;
+            return;
+        }
+        bool breathChapter = ChapterIndex is 1 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21;
         bool talking = breathChapter && DialogueManager.Instance != null && DialogueManager.Instance.IsBusy;
         if (talking != breathIn)
         {
@@ -92,8 +103,8 @@ public partial class ChapterBase : Control
 
 
     /// <summary>
-    /// 章节主题 BGM（第三轮反馈：别老是同一首）——七首轮换，各章有身份：
-    /// 白天日常=Gym2 明亮 / 深夜孤独=Gym3 / 心碎=Heartbreaking / 苦涩转释然=PianoBetween / 公路=Road
+    /// 章节主题 BGM（v1.25 双主打）：
+    /// 前女友线=ExTheme / 撕裂=ExDark；重逢后=SunTheme；约会=SunDate；旅行=SunTravel。
     /// 章内剧情可自行覆盖（这份只是进章时的底）
     /// </summary>
     private void StartChapterBgm()
@@ -106,28 +117,28 @@ public partial class ChapterBase : Control
     /// <summary>章号 → 进章时的底曲（抽成 static：预载下一章时也要用同一张表）</summary>
     public static string BgmFor(int chapterIndex) => chapterIndex switch
     {
-        0 => AudioManager.BgmGym1,          // 序章·那首歌（主旋律）
-        1 => AudioManager.BgmWarm,          // 寄居蟹：白天轻快（温暖变奏）
-        2 => AudioManager.BgmHeartbreaking, // 一千公里：深夜等消息
-        3 => AudioManager.BgmGym2,          // 天平：开场平静，后段切 SadTrio（章内自己切）
-        4 => AudioManager.BgmSadTrio,       // 星月：告别
-        5 => AudioManager.BgmHeartbreaking, // 晚安：分手当夜（换成更痛的）
-        6 => AudioManager.BgmGym3,          // 手滑：凌晨
-        7 => AudioManager.BgmWarm,          // 碧蓝蓝天：白天海边（温暖变奏）
-        8 => AudioManager.BgmRelease,       // 放过自己：夜摊（释然变奏）
-        9 => AudioManager.BgmHeartbreaking, // 三点水：雨夜心碎（换掉 Gym1）
-        10 => AudioManager.BgmGym3,         // 还想再见：夜里回忆（换掉 Gym1）
-        11 => AudioManager.BgmPianoBetween, // 置顶：前夜苦涩转释然（换掉 Gym1）
-        12 => AudioManager.BgmRoad,         // 向南：公路
-        13 => AudioManager.BgmRelease,      // 十里长亭：释然收尾（释然变奏）
-        14 => AudioManager.BgmWarm,         // 爱就梭哈：她第一次来他的学校（温暖变奏，章内自己切）
-        15 => AudioManager.BgmGym3,         // 那束光：网咖通宵（夜里最静的那首）
-        16 => AudioManager.BgmPianoBetween, // 今天天气晴：台风天写信→放晴（苦涩转释然）
-        17 => AudioManager.BgmGym1,         // 后来：那首歌回来，落在同一张桌上
-        18 => AudioManager.BgmPianoBetween, // 约会：傍晚，两个人
-        19 => AudioManager.BgmRoad,         // 旅行篇·去南昌：路上
-        20 => AudioManager.BgmWarm,         // 旅行篇·赣江的夜：把日子过慢一点
-        21 => AudioManager.BgmWarm,         // 旅行篇·潮水：海边白天
+        0 => AudioManager.BgmExTheme,       // 序章：立前女友主题
+        1 => AudioManager.BgmExTheme,       // 寄居蟹：相遇日常
+        2 => AudioManager.BgmExDark,        // 一千公里：深夜等消息
+        3 => AudioManager.BgmExTheme,       // 天平：开场平静，后段章内切 ExDark
+        4 => AudioManager.BgmExDark,        // 星月：告别
+        5 => AudioManager.BgmExDark,        // 晚安：分手当夜
+        6 => AudioManager.BgmExDark,        // 手滑：凌晨
+        7 => AudioManager.BgmExTheme,       // 碧蓝蓝天：暗版收束前的透气
+        8 => AudioManager.BgmExDark,        // 放过自己：碰杯后静默再接小太阳
+        9 => AudioManager.BgmExDark,        // 三点水：雨夜旧伤
+        10 => AudioManager.BgmExTheme,      // 还想再见：婚宴回忆，夜里再切 ExDark
+        11 => AudioManager.BgmSunTheme,     // 置顶：正式接现女友线
+        12 => AudioManager.BgmSunTravel,    // 向南：公路开阔
+        13 => AudioManager.BgmSunTheme,     // 十里长亭：落地
+        14 => AudioManager.BgmSunTheme,     // 爱就梭哈
+        15 => AudioManager.BgmSunTheme,     // 那束光
+        16 => AudioManager.BgmSunTheme,     // 今天天气晴
+        17 => AudioManager.BgmSunTheme,     // 后来：向前看（可极轻 Ex 回声）
+        18 => AudioManager.BgmSunDate,      // 约会：近、并肩
+        19 => AudioManager.BgmSunTravel,    // 旅行·去南昌
+        20 => AudioManager.BgmSunTravel,    // 旅行·赣江的夜
+        21 => "",                           // 旅行·潮水：先海风，对白后再起小太阳
         _ => "",
     };
 
@@ -138,9 +149,33 @@ public partial class ChapterBase : Control
     /// </summary>
     private void StartChapterAmbience()
     {
-        string amb = AmbienceFor(ChapterIndex);
-        if (!string.IsNullOrEmpty(amb))
-            AudioManager.Instance?.PlayAmbience(amb, -27f, 2.5f);
+        // 空映射也要淡出旧氛围音，避免夜市/风雨垫到下一章或菜单底
+        string amb = AmbienceFor(ChapterIndex) ?? "";
+        AudioManager.Instance?.PlayAmbience(amb, -27f, string.IsNullOrEmpty(amb) ? 1.2f : 2.5f);
+    }
+
+    /// <summary>章标题/副标题淡出；减弱动效时直接隐去。可选淡出后再回调（旅行章开场用）。</summary>
+    protected void FadeOutChapterTitles(CanvasItem title, CanvasItem subtitle, float seconds = 2f, System.Action onDone = null)
+    {
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        if (calm)
+        {
+            if (title != null)
+                title.Modulate = new Color(1, 1, 1, 0);
+            if (subtitle != null)
+                subtitle.Modulate = new Color(1, 1, 1, 0);
+            if (onDone != null)
+                GetTree().CreateTimer(0.05).Timeout += () => onDone();
+            return;
+        }
+        var tw = CreateTween();
+        tw.SetParallel(true);
+        if (title != null)
+            tw.TweenProperty(title, "modulate:a", 0.0f, seconds);
+        if (subtitle != null)
+            tw.TweenProperty(subtitle, "modulate:a", 0.0f, seconds);
+        if (onDone != null)
+            tw.Chain().TweenCallback(Callable.From(onDone));
     }
 
     /// <summary>章号 → 环境音（同样抽成 static 给预载用）</summary>
@@ -166,7 +201,7 @@ public partial class ChapterBase : Control
         17 => AudioManager.AmbWind,    // 后来：阳台的风
         18 => AudioManager.AmbStreet,  // 约会：Moment 玻璃房子前
         19 => AudioManager.AmbStreet,  // 旅行篇·去南昌：站台与老街的人气
-        20 => AudioManager.AmbWind,    // 旅行篇·赣江的夜：江风
+        20 => AudioManager.AmbStreet,  // 旅行篇·赣江的夜：清晨小馆先用人声，夜里再换江风
         21 => AudioManager.AmbWind,    // 旅行篇·潮水：海风
         _ => "",
     };
@@ -179,9 +214,11 @@ public partial class ChapterBase : Control
     {
         13 => 18,
         18 => 14,
-        17 => 19,
+        16 => 19,
         19 => 20,
         20 => 21,
+        21 => 17,
+        17 => 99,
         _ => chapterIndex + 1,
     };
 
@@ -295,7 +332,77 @@ public partial class ChapterBase : Control
         // 首局上手：进第一章时一次性轻提示（可关：看过就记 onboarding_tips）
         if (ChapterIndex == 1)
             CallDeferred(nameof(MaybeShowOnboardingTips));
+
+        // 薄章闲笔提示：避开分手/晚安/海边等重锤章（4/5/7），只留真·薄场
+        if (ChapterIndex is 1 or 6 or 17 or 19 or 20 or 21)
+            CallDeferred(nameof(MaybeNudgeThinChapterFlavor));
+
+        // 上镜：关键章本幕结构眉题（首次弹出，方便口播关卡骨架）
+        CallDeferred(nameof(MaybeShowStructureEyebrow));
     }
+
+    /// <summary>关卡骨架一句：只挂演示向关键章，首次进章轻提。</summary>
+    private void MaybeShowStructureEyebrow()
+    {
+        string beat = StructureBeatFor(ChapterIndex);
+        if (string.IsNullOrEmpty(beat))
+            return;
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        string key = $"structure_eyebrow_{ChapterIndex}";
+        bool showcase = GameSettings.Instance?.ShowcaseHints == true;
+        bool spine = IsDemoSpineChapter(ChapterIndex);
+        // 演示模式：骨架章每次可再弹；非骨架只首次，避免跳章连弹
+        if (showcase)
+        {
+            if (!spine && gm.HasChoice(key))
+                return;
+            if (!spine)
+                gm.RecordChoice(key, 1);
+        }
+        else
+        {
+            if (gm.HasChoice(key))
+                return;
+            gm.RecordChoice(key, 1);
+        }
+        GetTree().CreateTimer(1.1).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                return;
+            DialogueManager.Instance?.ShowMetaToast("本幕结构", beat);
+            // 错峰：给同幕稍后的组件旁白留窗口，避免连弹
+            DialogueManager.Instance?.HoldMetaToasts(showcase ? 3.4f : 2.8f);
+        };
+    }
+
+    /// <summary>作品集 120 秒口播脊骨章（演示开关下可反复弹结构眉题）。</summary>
+    public static bool IsDemoSpineChapter(int chapter) =>
+        chapter is 5 or 9 or 12 or 13 or 15 or 16 or 18 or 19 or 21;
+
+    private static string StructureBeatFor(int chapter) => chapter switch
+    {
+        3 => "主线对白 → 钥匙组件 → 天平三幕热点 + 闲笔",
+        4 => "校园热点 → 拉扯组件 → 她视角 / 分手抉择",
+        5 => "宿舍对白 → 手机 QQ 空间 → 发现演出 / 睡下",
+        6 => "深夜聊天 → 打了又删 → 旧线余波",
+        7 => "长亭对白 → 水漂组件 → 放下的那一下",
+        8 => "河堤独白 → 倒酒 / 删除引导 → 碰杯交棒",
+        9 => "球房热点 → 台球组件 → 包厢收束",
+        10 => "婚宴桌席 → 接话节点 → 夜里私聊",
+        11 => "实验室日常 → 置顶她 → 夜聊收束",
+        12 => "宿舍热点 → 公路 RideTrack → 电量抉择节点",
+        13 => "长亭对白 → 告别漂移 → 交棒约会章",
+        14 => "校门等候 → 校园闲笔 → 心跳三选",
+        15 => "网吧包间 → 开黑三拍 QTE → 靠肩余韵",
+        16 => "蒙太奇组件 → 台风实验室 → 最终抉择",
+        18 => "约会对白 → 冷场保卫战（卡牌）→ 评级余韵",
+        19 => "行程对白 → 旅行手势纸笺 → 同框 / 行程牌",
+        20 => "摩擦对白 → 创可贴手势 → 夜景行程牌",
+        21 => "潮水同框 → 写沙手势 → 贝壳抉择 / 合订",
+        _ => "",
+    };
 
     private void MaybeShowOnboardingTips()
     {
@@ -309,6 +416,28 @@ public partial class ChapterBase : Control
             DialogueManager.Instance?.ShowMetaToast(
                 "这一路可以这样走",
                 "手机随时能翻 · H 回想说过的话 · S 跳过已读 · 背包里有捡到的东西。慢慢来就好。");
+        };
+    }
+
+    private void MaybeNudgeThinChapterFlavor()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        string key = $"thin_flavor_nudge_{ChapterIndex}";
+        if (gm.HasChoice(key))
+            return;
+        FlavorSpots.CountForChapter(ChapterIndex, gm, out int seen, out int total);
+        if (total <= 0 || seen > 0)
+            return;
+        gm.RecordChoice(key, 1);
+        GetTree().CreateTimer(4.6).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                return;
+            DialogueManager.Instance?.ShowMetaToast(
+                "这一页也能慢慢看",
+                "对白之外，角落里还有几处可以点的小东西。不赶路的时候，顺手点一点。");
         };
     }
 
@@ -350,12 +479,7 @@ public partial class ChapterBase : Control
             FocusMode = FocusModeEnum.None,
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
-        btn.AddThemeFontSizeOverride("font_size", 18);
-        btn.AddThemeColorOverride("font_color", new Color(0.24f, 0.16f, 0.08f));
-        btn.AddThemeStyleboxOverride("normal", HudButtonStyle(new Color(0.831f, 0.647f, 0.455f)));
-        btn.AddThemeStyleboxOverride("hover", HudButtonStyle(new Color(0.910f, 0.769f, 0.604f)));
-        btn.AddThemeStyleboxOverride("pressed", HudButtonStyle(new Color(0.722f, 0.537f, 0.306f)));
-        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        StyleHudButton(btn);
         AddChild(btn);
         GD.Print("[章节] 场景里没有返回按钮，已自动补一个");
         return btn;
@@ -375,15 +499,17 @@ public partial class ChapterBase : Control
         {
             backButton.Reparent(hudLayer, false);
             backButton.SetAnchorsPreset(LayoutPreset.BottomRight);
-            backButton.OffsetLeft = -190; backButton.OffsetRight = -36;
-            backButton.OffsetTop = -92; backButton.OffsetBottom = -36;
+            backButton.OffsetLeft = -200; backButton.OffsetRight = -28;
+            backButton.OffsetTop = -96; backButton.OffsetBottom = -32;
+            StyleHudButton(backButton);
         }
         if (bagButton != null && IsInstanceValid(bagButton))
         {
             bagButton.Reparent(hudLayer, false);
             bagButton.SetAnchorsPreset(LayoutPreset.TopLeft);
             bagButton.OffsetLeft = 24; bagButton.OffsetTop = 24;
-            bagButton.OffsetRight = 132; bagButton.OffsetBottom = 68;
+            bagButton.OffsetRight = 140; bagButton.OffsetBottom = 72;
+            StyleHudButton(bagButton);
         }
     }
 
@@ -400,10 +526,7 @@ public partial class ChapterBase : Control
         bagButton.AnchorTop = 0f; bagButton.AnchorBottom = 0f;
         bagButton.OffsetLeft = 24; bagButton.OffsetTop = 24;
         bagButton.OffsetRight = 132; bagButton.OffsetBottom = 68;
-        bagButton.AddThemeFontSizeOverride("font_size", 18);
-        bagButton.AddThemeStyleboxOverride("normal", HudButtonStyle(new Color(0.831f, 0.647f, 0.455f)));
-        bagButton.AddThemeStyleboxOverride("hover", HudButtonStyle(new Color(0.910f, 0.769f, 0.604f)));
-        bagButton.AddThemeStyleboxOverride("pressed", HudButtonStyle(new Color(0.722f, 0.537f, 0.306f)));
+        StyleHudButton(bagButton);
         AddChild(bagButton);
 
         bagButton.Pressed += OpenBag;
@@ -417,14 +540,35 @@ public partial class ChapterBase : Control
 
     private static StyleBoxFlat HudButtonStyle(Color bg)
     {
-        return new StyleBoxFlat
+        var sb = new StyleBoxFlat
         {
             BgColor = bg,
-            CornerRadiusTopLeft = 12,
-            CornerRadiusTopRight = 12,
-            CornerRadiusBottomLeft = 12,
-            CornerRadiusBottomRight = 12,
+            BorderColor = new Color(0.36f, 0.24f, 0.12f, 0.55f),
+            ShadowColor = new Color(0.08f, 0.04f, 0.02f, 0.42f),
+            ShadowSize = 8,
+            ShadowOffset = new Vector2(0, 3),
+            ContentMarginLeft = 16,
+            ContentMarginRight = 16,
+            ContentMarginTop = 8,
+            ContentMarginBottom = 8,
         };
+        sb.SetBorderWidthAll(1);
+        sb.SetCornerRadiusAll(12);
+        return sb;
+    }
+
+    /// <summary>章内返回按钮若来自场景，也套上和背包同一套纸感，避免一深一浅。</summary>
+    private void StyleHudButton(Button btn)
+    {
+        if (btn == null)
+            return;
+        btn.AddThemeFontSizeOverride("font_size", 18);
+        btn.AddThemeColorOverride("font_color", new Color(0.22f, 0.14f, 0.07f));
+        btn.AddThemeColorOverride("font_hover_color", new Color(0.16f, 0.10f, 0.05f));
+        btn.AddThemeStyleboxOverride("normal", HudButtonStyle(new Color(0.90f, 0.74f, 0.52f)));
+        btn.AddThemeStyleboxOverride("hover", HudButtonStyle(new Color(0.96f, 0.84f, 0.64f)));
+        btn.AddThemeStyleboxOverride("pressed", HudButtonStyle(new Color(0.76f, 0.58f, 0.36f)));
+        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
     }
 
     /// <summary>
@@ -518,15 +662,19 @@ public partial class ChapterBase : Control
                 if (item.Chapter == ChapterIndex && !GameManager.Instance.HasHiddenItem(item.Id))
                     hiddenMissed++;
 
-        if (flavorMissed <= 0 && hiddenMissed <= 0)
-            return;
-        var parts = new System.Collections.Generic.List<string>();
+        var next = NumericData.NextStage(GameManager.Instance.Growth);
+        string growth = next == null
+            ? $"成长 {GameManager.Instance.Growth} · 《{NumericData.StageOf(GameManager.Instance.Growth).Title}》"
+            : $"成长 {GameManager.Instance.Growth} · 距《{next.Title}》还差 {next.Min - GameManager.Instance.Growth} 点";
+
+        var parts = new System.Collections.Generic.List<string> { growth };
         if (flavorMissed > 0)
             parts.Add($"这一幕还有 {flavorMissed} 处小地方没点开");
         if (hiddenMissed > 0)
             parts.Add($"这一章还有 {hiddenMissed} 件藏起来的东西没找到");
-        string text = string.Join("，", parts) + "——菜单里选章，随时能回来慢慢看。";
-        DialogueManager.Instance?.ShowMetaToast("这一章 · 还差一点", text);
+        if (flavorMissed > 0 || hiddenMissed > 0)
+            parts.Add("菜单里选章，随时能回来慢慢看");
+        DialogueManager.Instance?.ShowMetaToast("这一章走完了", string.Join("。", parts) + "。");
     }
 
     private static void CountFlavorMissed(Node node, ref int count)
@@ -552,19 +700,22 @@ public partial class ChapterBase : Control
     {
         // 成长曲线（数值策划线）：打完一章给一次成长，按章去重；曲线点记累计值，回顾页画图用。
         var gm = GameManager.Instance;
+        // 纸卡压到下一章淡入之后，别盖住开场对白
+        DialogueManager.Instance?.HoldMetaToasts(3.4f);
         bool firstClear = !gm.HasChoice($"growth_done_{ChapterIndex}");
-        if (firstClear)
-            NotifyChapterMissed();
         if (!gm.HasChoice($"growth_done_{ChapterIndex}"))
         {
             gm.AddGrowth(NumericData.ChapterAward(ChapterIndex));
             gm.RecordChoice($"growth_done_{ChapterIndex}", 1);
         }
+        if (firstClear)
+            NotifyChapterMissed();
         gm.RecordChoice($"growth_curve_{ChapterIndex}", gm.Growth);
 
         // 先把章节号写进内存再存档：不然存进去的还是"当前章"，
         // 通关标记（99）永远落不了盘，主菜单"继续游戏"只能靠兜底猜（r14 回归抓到）。
         // 只进不退：重玩早期章节打完，不能把进度落点冲回前面去。
+        GameManager.Instance.MarkPageSeen($"walked_{ChapterIndex}");
         GameManager.Instance.MarkProgress(nextChapterIndex);
         GameManager.Instance.SaveGame();
         GameManager.Instance.ChangeSceneWithTransition(nextScenePath, nextChapterIndex);

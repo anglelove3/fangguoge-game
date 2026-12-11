@@ -23,6 +23,7 @@ public partial class TugOfWar : Control
     private float grip;            // 抓握强度 0~1（靠近手=1，远了衰减）
     private float fadeOut;         // 落幕淡出（0~1）
     private bool flashbackFired;   // 闪回只涌上来一次
+    private bool overlayLocked;
 
     private const float Dur = 7.5f;         // 总时长上限（超时强制滑脱）
     private const float CatchRadius = 90f;  // 抓握判定半径
@@ -36,8 +37,13 @@ public partial class TugOfWar : Control
     {
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PaperUi.LockPlayOverlay();
+        overlayLocked = true;
         var size = GetViewportRect().Size;
         handPos = new Vector2(size.X * 0.42f, size.Y * 0.52f);
+        DialogueManager.Instance?.ShowMetaToast(
+            "组件 · 拉扯",
+            "按住不放是抓住；松开是放手。滑脱也会落幕——这一下只改心情，不改结局门。");
     }
 
     public override void _Input(InputEvent @event)
@@ -67,6 +73,7 @@ public partial class TugOfWar : Control
             QueueRedraw();
             return;
         }
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
         float dt = (float)delta;
         t += dt;
 
@@ -75,9 +82,9 @@ public partial class TugOfWar : Control
         grip = holding ? Mathf.Clamp(1f - dist / CatchRadius, 0f, 1f) : 0f;
 
         // 她在挣：手缓慢向右滑（速度随时间加快——越到后面越拉不住）
-        float pull = 26f + t * 7f;             // 挣脱速度
-        float holdBack = grip * 0.62f;         // 抓住时的减速
-        handVel = new Vector2(pull * (1f - holdBack), Mathf.Sin(t * 2.2f) * 6f);
+        float pull = (calm ? 18f : 26f) + t * (calm ? 4.5f : 7f);
+        float holdBack = grip * (calm ? 0.72f : 0.62f);
+        handVel = new Vector2(pull * (1f - holdBack), Mathf.Sin(t * 2.2f) * (calm ? 3f : 6f));
         handPos += handVel * dt;
 
         // 追丢了：手滑出屏幕右缘 = 滑脱
@@ -88,11 +95,11 @@ public partial class TugOfWar : Control
         }
 
         // 抓到一半（约 3.5 秒、且真的抓着的时候）：回忆涌上来——闪回两层老照片
+        // 挂在本层，别挂 CurrentScene：时光机重玩时否则会盖住菜单且关不干净
         if (!flashbackFired && t >= 3.5f && holding && grip > 0.3f)
         {
             flashbackFired = true;
-            var scene = GetTree()?.CurrentScene;
-            scene?.AddChild(new FlashbackMemory());
+            AddChild(new FlashbackMemory());
         }
 
         QueueRedraw();
@@ -111,12 +118,26 @@ public partial class TugOfWar : Control
             var timer = tree.CreateTimer(1.4);
             timer.Timeout += () =>
             {
+                ReleaseOverlay();
                 var cb = onResolved;
                 QueueFree();
                 cb?.Invoke(releasedByPlayer);
             };
         }
         QueueRedraw();
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOverlay();
+    }
+
+    private void ReleaseOverlay()
+    {
+        if (!overlayLocked)
+            return;
+        overlayLocked = false;
+        PaperUi.UnlockPlayOverlay();
     }
 
     public override void _Draw()

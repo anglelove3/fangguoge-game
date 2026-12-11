@@ -1,6 +1,23 @@
 {
   "chapter": "ch04",
   "sequences": {
+    "intro_ng": [
+      {
+        "speaker": "我",
+        "hold": 0.5,
+        "text": "（这一幕好像走过。喷泉的声音，连停顿都还认得。）"
+      },
+      {
+        "speaker": "我",
+        "text": "（可站到她面前这一步，还得亲手再过一遍。）"
+      }
+    ],
+    "explore_skip": [
+      {
+        "speaker": "我",
+        "text": "（这一次，路你认得了。）"
+      }
+    ],
     "intro": [
       {
         "speaker": "我",
@@ -50,7 +67,8 @@
     "meet": [
       {
         "speaker": "她",
-        "text": "你来了。"
+        "text": "你来了。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -58,7 +76,8 @@
       },
       {
         "speaker": "她",
-        "text": "（很久）这次不是吵架。"
+        "text": "（很久）这次不是吵架。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -66,7 +85,8 @@
       },
       {
         "speaker": "她",
-        "text": "以前那次，是我舍不得。"
+        "text": "以前那次，是我舍不得。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -74,7 +94,8 @@
       },
       {
         "speaker": "她",
-        "text": "（很久）这次，你得舍得。"
+        "text": "（很久）这次，你得舍得。",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -104,7 +125,8 @@
     "aftermath": [
       {
         "speaker": "她",
-        "text": "（她站在原地，没再往前走。也没回头。）"
+        "text": "（她站在原地，没再往前走。也没回头。）",
+        "portrait": "ex_soft"
       },
       {
         "speaker": "我",
@@ -153,7 +175,8 @@
             },
             {
               "speaker": "她",
-              "text": "（她没动。很久，轻轻说：）别这样。"
+              "text": "（她没动。很久，轻轻说：）别这样。",
+              "portrait": "ex_soft"
             },
             {
               "speaker": "我",
@@ -170,7 +193,8 @@
             },
             {
               "speaker": "她",
-              "text": "（她愣了一下。然后点头。很用力地点头。）"
+              "text": "（她愣了一下。然后点头。很用力地点头。）",
+              "portrait": "ex_soft"
             },
             {
               "speaker": "我",

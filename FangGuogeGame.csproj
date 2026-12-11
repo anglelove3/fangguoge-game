@@ -3,5 +3,9 @@
     <TargetFramework>net8.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>FangGuogeGame</RootNamespace>
+    <!-- GDCubism C# 绑定含 unsafe trampoline -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 下载缓存 / SDK 解压目录不进编译 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tools\/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>

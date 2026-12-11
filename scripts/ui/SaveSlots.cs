@@ -11,8 +11,9 @@ public static class SaveSlots
     {
         var layer = new Control { Name = "SaveSlotsPanel", MouseFilter = Control.MouseFilterEnum.Stop };
         layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(new EscDismiss());
         host.AddChild(layer);
-        layer.Draw += () => layer.DrawRect(layer.GetRect(), new Color(0.04f, 0.05f, 0.08f, 0.72f));
+        layer.Draw += () => layer.DrawRect(layer.GetRect(), PaperUi.Dim with { A = 0.72f });
         layer.GuiInput += e =>
         {
             if (e is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
@@ -20,13 +21,7 @@ public static class SaveSlots
         };
 
         var panel = new Panel { MouseFilter = Control.MouseFilterEnum.Stop };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.10f, 0.11f, 0.14f, 0.96f),
-            BorderColor = new Color(0.90f, 0.80f, 0.55f, 0.5f),
-            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-        };
-        style.SetCornerRadiusAll(14);
+        var style = PaperUi.Drawer(14);
         style.ContentMarginLeft = 26; style.ContentMarginRight = 26;
         style.ContentMarginTop = 20; style.ContentMarginBottom = 20;
         panel.AddThemeStyleboxOverride("panel", style);
@@ -47,7 +42,7 @@ public static class SaveSlots
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         title.AddThemeFontSizeOverride("font_size", 28);
-        title.AddThemeColorOverride("font_color", new Color(0.95f, 0.93f, 0.85f));
+        title.AddThemeColorOverride("font_color", PaperUi.Ink);
         col.AddChild(title);
 
         var gm = GameManager.Instance;
@@ -70,9 +65,7 @@ public static class SaveSlots
                 VerticalAlignment = VerticalAlignment.Center,
             };
             info.AddThemeFontSizeOverride("font_size", 22);
-            info.AddThemeColorOverride("font_color", has
-                ? new Color(0.92f, 0.88f, 0.78f)
-                : new Color(0.55f, 0.55f, 0.58f, 0.8f));
+            info.AddThemeColorOverride("font_color", has ? PaperUi.Ink : PaperUi.Muted);
             row.AddChild(info);
 
             if (has)
@@ -119,14 +112,9 @@ public static class SaveSlots
         var btn = new Button
         {
             Text = text,
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             CustomMinimumSize = new Vector2(96, 46),
         };
-        btn.AddThemeFontSizeOverride("font_size", 21);
-        btn.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.06f) });
-        btn.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = new Color(0.90f, 0.80f, 0.55f, 0.18f) });
-        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        PaperUi.StyleGhostButton(btn, 21);
         return btn;
     }
 }

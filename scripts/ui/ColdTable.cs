@@ -1,4 +1,4 @@
-using Godot;
+﻿using Godot;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -27,6 +27,16 @@ public partial class ColdTable : Control
         public int Waves;                 // 守住的波数（自由挑战结算用）
         public bool Easy;                 // 轻松难度打的（最佳评级与成长分开记账）
         public bool Daily;                // 今日饭局（日期种子局）
+        public bool Practice;             // 练习局（不发剧情奖）
+        public string DailyRuleId = "";
+        public string DailyGoalId = "";
+        public bool DailyGoalMet;
+        public string DailyGoalProgress = "";
+        public int Ticks;
+        public int CardsLost;
+        public int WarmthSpent;
+        public int EfficiencyScore;
+        public List<string> InterruptIds = new();
         public List<string> CardsUsed = new();
     }
 
@@ -39,7 +49,33 @@ public partial class ColdTable : Control
     /// <summary>今日饭局：按日期定种子的固定局（五波），同一天打开多少次都是同一副牌序</summary>
     public bool DailyMode;
     public ulong DailySeed;
+
+    /// <summary>练习局：不推进约会、不发成长/数值；只练手与补卡册</summary>
+    public bool PracticeMode;
+
+    /// <summary>结算页点了「练一桌 / 再练一桌」：父节点收账后重开练习局</summary>
+    public bool WantPractice { get; private set; }
+
     private const int EndlessCap = 12;
+
+    /// <summary>开局常驻的 9 张基础牌；其余按剧情/评级/连携解锁</summary>
+    private static readonly HashSet<string> BaseCardIds = new()
+    {
+        "kazoo", "earphone", "hot_cup", "ticket", "beads", "window", "moon", "glass", "soup",
+    };
+
+    private enum DailyRuleKind { LowCost, BackBoost, RusherDay, ThickFront, WarmStart, CritDay, LeanDeck }
+    private enum DailyGoalKind { Atmosphere12, InterruptThree, NoCardDeaths, Warmth10, TriggerCombo, Fast20, BossPoise }
+    private DailyRuleKind dailyRule;
+    private DailyGoalKind dailyGoal;
+    private string dailyRuleName = "";
+    private string dailyRuleDesc = "";
+    private string dailyGoalName = "";
+    private string dailyGoalDesc = "";
+    private bool dailyBackBoost;
+    private bool dailyLowCost;
+    private bool dailyThickFront;
+    private bool dailyLeanDeck;
 
     /// <summary>取第 n 波定义：剧情五波读数据表，自由挑战的返场波按波数现场生成</summary>
     private WaveDef WaveFor(int n)
@@ -117,6 +153,14 @@ public partial class ColdTable : Control
         public string Effect { get; set; } = "";
     }
 
+    public class InterruptDef
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Text { get; set; } = "";
+        public string Effect { get; set; } = "";
+    }
+
     public class EnemyDef
     {
         public int Lane { get; set; }
@@ -140,6 +184,7 @@ public partial class ColdTable : Control
         // 评级阈值与公式口径统一在 data/numeric/numeric.json，这里不再存第二份
         public List<CardDef> Cards { get; set; } = new();
         public List<ActionDef> Actions { get; set; } = new();
+        public List<InterruptDef> Interrupts { get; set; } = new();
         public List<WaveDef> Waves { get; set; } = new();
         public List<ComboDef> Combos { get; set; } = new();
     }
@@ -148,8 +193,9 @@ public partial class ColdTable : Control
     {
         public CardDef Def;
         public int Hp;
+        public int BonusHp; // 今日规则等临时加血（算进 MaxHp）
         public int Level = 1; // 驻场成长：每活过一波 +1 级
-        public int MaxHp => Def.Hp + (Level - 1) * 2;
+        public int MaxHp => Def.Hp + BonusHp + (Level - 1) * 2;
         public int AtkNow => Def.Atk + (Level - 1) / 2;
     }
 
@@ -163,7 +209,7 @@ public partial class ColdTable : Control
         public int Max;
     }
 
-    private enum Phase { Deploy, Auto, Intermission, Done }
+    private enum Phase { Deploy, Auto, Interrupt, Intermission, Done }
 
     private ColdFile cfg = new();
     private readonly List<CardDef> deck = new();
@@ -172,6 +218,7 @@ public partial class ColdTable : Control
     private readonly CardInst[] back = new CardInst[3];
     private readonly EnemyInst[] enemies = new EnemyInst[3];
     private readonly List<string> cardsUsed = new();
+    private readonly List<string> interruptIds = new();
     private readonly List<string> logLines = new();
     private readonly RandomNumberGenerator rng = new();
 
@@ -186,16 +233,29 @@ public partial class ColdTable : Control
     private bool finishedSent;
     private bool nextAtkBuff, nextShield, atkBuffWave, shieldWave;
     private int nextEnemyHpCut;
+    private bool interruptUsedThisWave;
+    private bool interruptCueShownThisWave;
+    private bool interruptBackShieldThisTick;
+    private int interruptNextHitReduction;
+    private TaskCompletionSource<bool> interruptAwait;
 
     // 数值策划线：伤害分项、连击、抽牌保底、成长换算（口径在 data/numeric/numeric.json）
     private int damageDealt, killCount, wavesCleared, comboStreak, drawsSinceFront, playerGrowth;
+    private int totalTicks, cardsLost, warmthSpent;
+    private bool comboTriggered;
     private float critChanceBonus;
 
     private Label titleLabel, waveLabel, atmosphereLabel, warmthLabel, scoreLabel, collectLabel;
     private Label statusLabel;
+    private Label interruptCue;
+    private Label handCaption;
+    private Label dailyHudLabel;
     private readonly Button[] enemySlots = new Button[3];
     private readonly Button[] frontSlots = new Button[3];
     private readonly Button[] backSlots = new Button[3];
+    private readonly ProgressBar[] enemyBars = new ProgressBar[3];
+    private readonly ProgressBar[] frontBars = new ProgressBar[3];
+    private readonly ProgressBar[] backBars = new ProgressBar[3];
     private readonly TextureRect[] frontIcons = new TextureRect[3];
     private readonly TextureRect[] backIcons = new TextureRect[3];
     private static readonly System.Collections.Generic.Dictionary<string, Texture2D> iconCache = new();
@@ -216,7 +276,13 @@ public partial class ColdTable : Control
     private Button quitButton;
     private Button speedButton, recallButton;
     private Control settlePanel, tutorialPanel;
-    private Label settleGrade, settleBody;
+    private Label settleGrade, settleBody, settleDetail, settleFormula;
+    private Button settleDetailButton;
+    private Label growthStripLabel;
+    private Label showcaseCue;
+    private ColdWatchers watchers;
+    private string priorBgm = "";
+    private const string CombatBgm = AudioManager.BgmCombat;
 
     public override void _Ready()
     {
@@ -239,10 +305,22 @@ public partial class ColdTable : Control
         var stage = NumericData.StageOf(playerGrowth);
         warmth += NumericData.CombatWarmthBonus(playerGrowth);
         critChanceBonus = NumericData.CombatCritBonus(playerGrowth);
+        if (DailyMode)
+        {
+            ApplyDailyRule();
+            ApplyDailyGoal();
+        }
         BuildUi();
         BuildDeck();
         SpawnWavePreview();
-        Log("她把一叠牌摊在桌上。冷场从玻璃那边过来，先守住这一桌。");
+        if (PracticeMode)
+            Log("练习桌。练完可以继续约会，成长和剧情奖只算第一次。");
+        else
+            Log("她把一叠牌摊在桌上。冷场从玻璃那边过来，先守住这一桌。");
+        if (!string.IsNullOrEmpty(dailyRuleName))
+            Log($"今日规则「{dailyRuleName}」——{dailyRuleDesc}");
+        if (!string.IsNullOrEmpty(dailyGoalName))
+            Log($"今日旁契「{dailyGoalName}」——{dailyGoalDesc}");
         if (NumericData.CombatWarmthBonus(playerGrowth) > 0)
             Log($"成长阶段《{stage.Title}》：开局暖场 +{NumericData.CombatWarmthBonus(playerGrowth)}。");
         if (critChanceBonus > 0)
@@ -253,6 +331,167 @@ public partial class ColdTable : Control
             Log($"第 1 波 · {cfg.Waves[0].Title}。先看冷场在哪一路，再放牌。");
         Refresh();
         ShowTutorialIfNeeded();
+        PlayCombatBgm();
+    }
+
+    private void PlayCombatBgm()
+    {
+        var audio = AudioManager.Instance;
+        if (audio == null)
+            return;
+        priorBgm = audio.CurrentBgmPath;
+        if (priorBgm == CombatBgm)
+            priorBgm = AudioManager.BgmSunTheme;
+        audio.PlayBgm(CombatBgm, -18f, 0.8f);
+    }
+
+    private void RestoreChapterBgm()
+    {
+        var audio = AudioManager.Instance;
+        if (audio == null || string.IsNullOrEmpty(priorBgm))
+            return;
+        if (GetParent() != null)
+        {
+            foreach (var child in GetParent().GetChildren())
+                if (child != this && child is ColdTable)
+                    return;
+        }
+        audio.PlayBgm(priorBgm, -16f, 1.1f);
+        priorBgm = "";
+    }
+
+    private void ApplyDailyRule()
+    {
+        dailyRule = (DailyRuleKind)(DailySeed % 7);
+        switch (dailyRule)
+        {
+            case DailyRuleKind.LowCost:
+                dailyLowCost = true;
+                dailyRuleName = "低费日";
+                dailyRuleDesc = "每张牌费用至少少 1（最低 1）。";
+                break;
+            case DailyRuleKind.BackBoost:
+                dailyBackBoost = true;
+                dailyRuleName = "后排加温";
+                dailyRuleDesc = "后排产暖场 +1。";
+                break;
+            case DailyRuleKind.RusherDay:
+                dailyRuleName = "催场客日";
+                dailyRuleDesc = "每一波多一位催场客，专打后排。";
+                break;
+            case DailyRuleKind.ThickFront:
+                dailyThickFront = true;
+                dailyRuleName = "前排加厚";
+                dailyRuleDesc = "前排生命 +2。";
+                break;
+            case DailyRuleKind.WarmStart:
+                warmth += 3;
+                dailyRuleName = "开局暖场";
+                dailyRuleDesc = "开局额外暖场 +3。";
+                break;
+            case DailyRuleKind.CritDay:
+                critChanceBonus += 0.10f;
+                dailyRuleName = "先笑日";
+                dailyRuleDesc = "暴击率再 +10%。";
+                break;
+            default:
+                dailyLeanDeck = true;
+                dailyRuleName = "精简牌库";
+                dailyRuleDesc = "今天只用 10 张已解锁的牌。";
+                break;
+        }
+    }
+
+    private void ApplyDailyGoal()
+    {
+        dailyGoal = (DailyGoalKind)((DailySeed / 7) % 7);
+        switch (dailyGoal)
+        {
+            case DailyGoalKind.Atmosphere12:
+                dailyGoalName = "留点余温";
+                dailyGoalDesc = "收桌时气氛至少 12。";
+                break;
+            case DailyGoalKind.InterruptThree:
+                dailyGoalName = "接住三句";
+                dailyGoalDesc = "整桌至少插话 3 次。";
+                break;
+            case DailyGoalKind.NoCardDeaths:
+                dailyGoalName = "都别落下";
+                dailyGoalDesc = "没有牌被打散。";
+                break;
+            case DailyGoalKind.Warmth10:
+                dailyGoalName = "省着暖";
+                dailyGoalDesc = "暖场花费不超过 10。";
+                break;
+            case DailyGoalKind.TriggerCombo:
+                dailyGoalName = "凑成一句";
+                dailyGoalDesc = "触发至少一次连携。";
+                break;
+            case DailyGoalKind.Fast20:
+                dailyGoalName = "趁热说完";
+                dailyGoalDesc = "20 拍内守完五波。";
+                break;
+            default:
+                dailyGoalName = "稳稳散席";
+                dailyGoalDesc = "打散冷场王，并留下至少 10 点气氛。";
+                break;
+        }
+    }
+
+    /// <summary>这张牌是否已进成长卡池（基础 9 张恒开；其余看解锁账）</summary>
+    public static bool CardUnlocked(string id)
+    {
+        if (string.IsNullOrEmpty(id) || BaseCardIds.Contains(id))
+            return true;
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return true;
+        if (gm.HasChoice($"ch18_unlock_{id}") || gm.HasChoice($"ch18_card_{id}"))
+            return true;
+        // 老档：打过约会冷场的，默认全开，避免突然缩池
+        if (gm.HasChoice("ch18_cold") && !gm.HasChoice("ch18_pool_v14"))
+            return true;
+        return false;
+    }
+
+    /// <summary>新牌入池：当场纸卡；已解锁则安静跳过</summary>
+    public static void UnlockCard(string id, string toastBody = "")
+    {
+        if (string.IsNullOrEmpty(id) || BaseCardIds.Contains(id))
+            return;
+        var gm = GameManager.Instance;
+        if (gm == null || gm.HasChoice($"ch18_unlock_{id}"))
+            return;
+        gm.RecordChoice($"ch18_unlock_{id}", 1);
+        string name = id;
+        foreach (var c in CardCatalog())
+            if (c.Id == id) { name = c.Name; break; }
+        GameManager.RaiseMetaToast($"冷场新牌 · {name}",
+            string.IsNullOrEmpty(toastBody) ? "下次开桌，它会进牌库。" : toastBody);
+    }
+
+    /// <summary>按本局成绩解锁成长卡；首通约会冷场后记迁移旗，老档全开</summary>
+    public static void UnlockProgressFromResult(Result result, bool storyFirstClear)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || result == null)
+            return;
+        if (storyFirstClear && !gm.HasChoice("ch18_pool_v14"))
+            gm.RecordChoice("ch18_pool_v14", 1);
+        // 轻松局只练手感，不发成长卡
+        if (result.Easy)
+            return;
+
+        UnlockCard("water", "守完一桌，服务员就来添水了。");
+        UnlockCard("receipt_pad", "计分纸摊开，谁输谁赢都写。");
+        if (result.Grade <= 1)
+            UnlockCard("dessert_menu", "A 以上才舍得翻甜点单。");
+        if (result.Waves >= 3 || result.Grade <= 1)
+            UnlockCard("seat", "给还没来的人留着座位。");
+        if (result.Grade == 0 || gm.HasChoice("ch18_combo_kazoo+moon") || gm.HasChoice("ch18_combo_kazoo+playlist"))
+            UnlockCard("playlist", "她的歌单转起来了。");
+        if (result.Grade == 0)
+            UnlockCard("gift", "S 级才拆开的礼物。");
     }
 
     // ==================== 搭建 ====================
@@ -262,29 +501,47 @@ public partial class ColdTable : Control
         MouseFilter = MouseFilterEnum.Stop;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        var dim = new ColorRect { Color = new Color(0.07f, 0.05f, 0.04f, 0.62f), MouseFilter = MouseFilterEnum.Ignore };
+        // 最底层纸底：窗口比例变化 / 贴图缺失时也不露桌面
+        var paper = new ColorRect
+        {
+            Color = new Color(0.96f, 0.93f, 0.88f, 1f),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        paper.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(paper);
+
+        // 约会街景垫在桌下：桌面盖住纸面，四周仍能看见那一晚。
+        var date = new TextureRect
+        {
+            Texture = ResourceLoader.Exists("res://assets/art/backgrounds/ch18_date_v3.jpg")
+                ? GD.Load<Texture2D>("res://assets/art/backgrounds/ch18_date_v3.jpg")
+                : ResourceLoader.Exists("res://assets/art/backgrounds/ch18_date_v2.jpg")
+                    ? GD.Load<Texture2D>("res://assets/art/backgrounds/ch18_date_v2.jpg")
+                    : null,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        date.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(date);
+
+        var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.28f }, MouseFilter = MouseFilterEnum.Ignore };
         dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(dim);
 
         var board = new Panel { MouseFilter = MouseFilterEnum.Ignore };
-        var paper = new StyleBoxFlat
-        {
-            BgColor = new Color(0.94f, 0.90f, 0.82f, 0.98f),
-            BorderColor = new Color(0.45f, 0.32f, 0.22f, 0.45f),
-            BorderWidthLeft = 2, BorderWidthTop = 2, BorderWidthRight = 2, BorderWidthBottom = 2,
-        };
-        paper.SetCornerRadiusAll(16);
-        board.AddThemeStyleboxOverride("panel", paper);
+        board.AddThemeStyleboxOverride("panel", PaperUi.TableBoard());
         board.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        board.OffsetLeft = 30; board.OffsetTop = 22; board.OffsetRight = -30; board.OffsetBottom = -22;
+        // 略收左右外沿，给三路卡槽横向呼吸；桌角旁观者仍叠在外侧
+        board.OffsetLeft = 14; board.OffsetTop = 18; board.OffsetRight = -14; board.OffsetBottom = -18;
         AddChild(board);
 
         var margin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        margin.AddThemeConstantOverride("margin_left", 26);
-        margin.AddThemeConstantOverride("margin_right", 26);
-        margin.AddThemeConstantOverride("margin_top", 16);
-        margin.AddThemeConstantOverride("margin_bottom", 14);
+        margin.AddThemeConstantOverride("margin_left", 18);
+        margin.AddThemeConstantOverride("margin_right", 18);
+        margin.AddThemeConstantOverride("margin_top", 14);
+        margin.AddThemeConstantOverride("margin_bottom", 12);
         board.AddChild(margin);
 
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -294,12 +551,13 @@ public partial class ColdTable : Control
 
         var head = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         head.AddThemeConstantOverride("separation", 22);
-        titleLabel = MakeLabel("冷场保卫战", 28, new Color(0.22f, 0.16f, 0.1f));
-        waveLabel = MakeLabel("", 21, new Color(0.42f, 0.3f, 0.2f));
+        col.AddChild(PaperUi.MakePlayEyebrow("纸笺局 · 饭桌"));
+        titleLabel = MakeLabel("冷场保卫战", 28, PaperUi.Ink);
+        waveLabel = MakeLabel("", 21, PaperUi.InkSoft);
         atmosphereLabel = MakeLabel("", 21, new Color(0.55f, 0.25f, 0.2f));
         warmthLabel = MakeLabel("", 21, new Color(0.25f, 0.35f, 0.5f));
         scoreLabel = MakeLabel("", 21, new Color(0.35f, 0.28f, 0.14f));
-        collectLabel = MakeLabel("", 19, new Color(0.45f, 0.38f, 0.28f));
+        collectLabel = MakeLabel("", 19, PaperUi.Muted);
         head.AddChild(titleLabel);
         head.AddChild(waveLabel);
         head.AddChild(atmosphereLabel);
@@ -307,8 +565,41 @@ public partial class ColdTable : Control
         head.AddChild(scoreLabel);
         var sp = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         head.AddChild(sp);
+        interruptCue = MakeLabel("可以说一句", 19, PaperUi.Accent);
+        interruptCue.Visible = false;
+        head.AddChild(interruptCue);
         head.AddChild(collectLabel);
         col.AddChild(head);
+
+        var dailyStrip = new PanelContainer
+        {
+            Visible = DailyMode,
+            CustomMinimumSize = new Vector2(0, 34),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        var dailyPaper = PaperUi.Panel(new Color(0.90f, 0.82f, 0.68f, 0.48f), 8, 1, 0);
+        dailyPaper.ContentMarginLeft = 14;
+        dailyPaper.ContentMarginRight = 14;
+        dailyPaper.ContentMarginTop = 5;
+        dailyPaper.ContentMarginBottom = 5;
+        dailyStrip.AddThemeStyleboxOverride("panel", dailyPaper);
+        dailyHudLabel = MakeLabel("", 16, PaperUi.InkSoft);
+        dailyHudLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        dailyHudLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        dailyStrip.AddChild(dailyHudLabel);
+        col.AddChild(dailyStrip);
+
+        // 作品集演示才常驻成长条；正式饭桌默认藏起来，公式进结算「怎么算的」
+        growthStripLabel = MakeLabel("", 16, PaperUi.InkSoft);
+        growthStripLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        growthStripLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        growthStripLabel.Visible = false;
+        col.AddChild(growthStripLabel);
+
+        showcaseCue = MakeLabel("", 18, PaperUi.Accent);
+        showcaseCue.HorizontalAlignment = HorizontalAlignment.Center;
+        showcaseCue.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        col.AddChild(showcaseCue);
 
         col.AddChild(MakeCaption("冷场（三路）"));
         col.AddChild(MakeSlotRow(enemySlots, -1));
@@ -317,12 +608,22 @@ public partial class ColdTable : Control
         col.AddChild(MakeSlotRow(backSlots, 1));
         col.AddChild(MakeCaption("后排 · 产暖场"));
 
-        statusLabel = MakeLabel("", 19, new Color(0.25f, 0.18f, 0.12f));
+        // 1A：战报收成细条，只挤最近两行
+        var logStrip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var logPaper = PaperUi.Panel(new Color(0.96f, 0.92f, 0.84f, 0.55f), 8, 1, 0);
+        logPaper.ContentMarginLeft = 12;
+        logPaper.ContentMarginRight = 12;
+        logPaper.ContentMarginTop = 4;
+        logPaper.ContentMarginBottom = 4;
+        logStrip.AddThemeStyleboxOverride("panel", logPaper);
+        statusLabel = MakeLabel("", 16, PaperUi.InkSoft);
         statusLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        statusLabel.CustomMinimumSize = new Vector2(0, 62);
-        col.AddChild(statusLabel);
+        statusLabel.CustomMinimumSize = new Vector2(0, GameSettings.ScaledFont(34));
+        logStrip.AddChild(statusLabel);
+        col.AddChild(logStrip);
 
-        col.AddChild(MakeCaption("手牌（先点牌，再点格子；点已放的牌可收回重摆）"));
+        handCaption = MakeCaption("手牌（先点牌，再点格子；点已放的牌可收回重摆）");
+        col.AddChild(handCaption);
         handRow = MakeCardRow();
         col.AddChild(handRow);
 
@@ -334,27 +635,16 @@ public partial class ColdTable : Control
         {
             Text = "开始这一波",
             CustomMinimumSize = new Vector2(320, 50),
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
         };
-        mainButton.AddThemeFontSizeOverride("font_size", 21);
+        PaperUi.StylePrimaryButton(mainButton, 21);
         mainButton.Pressed += OnMainPressed;
         var hold = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         hold.AddChild(mainButton);
         col.AddChild(hold);
 
-        // 中途收摊：打一半不想打了，按已经守住的波数评级结算（先弹确认，别误触）
-        quitButton = new Button
-        {
-            Text = "打一半也行 · 收摊结算",
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-        };
-        quitButton.AddThemeFontSizeOverride("font_size", 17);
-        quitButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.8f));
-        quitButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        quitButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
-        quitButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        // 中途收摊：与纸笺局「先这样」对齐；按已守波数评级结算（先弹确认，别误触）
+        quitButton = new Button { Text = "先这样 · 收摊结算" };
+        PaperUi.StyleGhostButton(quitButton, 17);
         quitButton.Pressed += () => ConfirmHost.Ask("cold.quit_title", "cold.quit_body", FinishEarly);
         var quitHold = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         quitHold.AddChild(quitButton);
@@ -367,12 +657,8 @@ public partial class ColdTable : Control
         toolHold.AddChild(toolRow);
         col.AddChild(toolHold);
 
-        speedButton = new Button { FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand };
-        speedButton.AddThemeFontSizeOverride("font_size", 17);
-        speedButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.9f));
-        speedButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        speedButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
-        speedButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        speedButton = new Button();
+        PaperUi.StyleGhostButton(speedButton, 17);
         speedButton.Pressed += () =>
         {
             speedMul = speedMul >= 2f ? 1f : 2f;
@@ -380,32 +666,20 @@ public partial class ColdTable : Control
         };
         toolRow.AddChild(speedButton);
 
-        recallButton = new Button
-        {
-            Text = "收回全部牌",
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-        };
-        recallButton.AddThemeFontSizeOverride("font_size", 17);
-        recallButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.9f));
-        recallButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        recallButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
-        recallButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        recallButton = new Button { Text = "收回全部牌" };
+        PaperUi.StyleGhostButton(recallButton, 17);
         recallButton.Pressed += RecallAll;
         toolRow.AddChild(recallButton);
 
-        difficultyButton = new Button
-        {
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-        };
-        difficultyButton.AddThemeFontSizeOverride("font_size", 17);
-        difficultyButton.AddThemeColorOverride("font_color", new Color(0.45f, 0.34f, 0.22f, 0.9f));
-        difficultyButton.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        difficultyButton.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
-        difficultyButton.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        difficultyButton = new Button();
+        PaperUi.StyleGhostButton(difficultyButton, 17);
         difficultyButton.Pressed += ToggleDifficulty;
         toolRow.AddChild(difficultyButton);
+
+        // 桌边旁观者：全树 Ignore，Z 低于飘字/结算；视觉贴角不挡手牌与返回菜单
+        watchers = new ColdWatchers { Name = "ColdWatchers", MouseFilter = MouseFilterEnum.Ignore, ZIndex = 8 };
+        watchers.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(watchers);
 
         BuildSettlement();
         BuildTutorial();
@@ -420,15 +694,7 @@ public partial class ColdTable : Control
         AddChild(center);
 
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(560, 0) };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.96f, 0.92f, 0.84f, 0.99f),
-            BorderColor = new Color(0.45f, 0.32f, 0.22f, 0.6f),
-            ShadowColor = new Color(0, 0, 0, 0.35f),
-            ShadowSize = 16,
-        };
-        style.SetCornerRadiusAll(18);
-        style.SetBorderWidthAll(2);
+        var style = PaperUi.Panel(radius: 18, border: 2, shadow: 16);
         style.ContentMarginLeft = 34; style.ContentMarginRight = 34;
         style.ContentMarginTop = 26; style.ContentMarginBottom = 26;
         panel.AddThemeStyleboxOverride("panel", style);
@@ -443,23 +709,40 @@ public partial class ColdTable : Control
     private void BuildSettlement()
     {
         settlePanel = MakeOverlay(out var box);
-        var title = MakeLabel("这一桌守完了", 24, new Color(0.42f, 0.3f, 0.2f));
+        var title = MakeLabel("这一桌守完了", 24, PaperUi.InkSoft);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         box.AddChild(title);
 
-        settleGrade = MakeLabel("", 84, new Color(0.55f, 0.38f, 0.14f));
+        settleGrade = MakeLabel("", 84, PaperUi.Accent);
         settleGrade.HorizontalAlignment = HorizontalAlignment.Center;
         box.AddChild(settleGrade);
 
-        settleBody = MakeLabel("", 20, new Color(0.25f, 0.18f, 0.12f));
+        settleBody = MakeLabel("", 20, PaperUi.Ink);
         settleBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         box.AddChild(settleBody);
+
+        // 公式/权重默认不铺桌面；点「怎么算的」再展开（作品集演示仍可一眼看）
+        settleFormula = MakeLabel("", 17, PaperUi.Muted);
+        settleFormula.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        settleFormula.HorizontalAlignment = HorizontalAlignment.Center;
+        settleFormula.Visible = false;
+        box.AddChild(settleFormula);
+
+        settleDetail = MakeLabel("", 18, PaperUi.InkSoft);
+        settleDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        settleDetail.Visible = false;
+        box.AddChild(settleDetail);
+
+        settleDetailButton = new Button { Text = "看这一局怎么算的" };
+        PaperUi.StyleGhostButton(settleDetailButton, 19);
+        settleDetailButton.Pressed += ToggleSettleDetail;
+        box.AddChild(settleDetailButton);
 
         // 自由挑战 / 今日饭局：结算页可直接再坐一桌，不用退菜单
         if (Endless || DailyMode)
         {
-            var rematch = new Button { Text = "再坐一桌", FocusMode = FocusModeEnum.None };
-            rematch.AddThemeFontSizeOverride("font_size", 21);
+            var rematch = new Button { Text = "再坐一桌" };
+            PaperUi.StylePrimaryButton(rematch, 21);
             rematch.Pressed += () =>
             {
                 WantRematch = true;
@@ -467,9 +750,29 @@ public partial class ColdTable : Control
             };
             box.AddChild(rematch);
         }
+        else
+        {
+            // 剧情桌 / 练习桌：趁热再战，不推进约会
+            var practice = new Button
+            {
+                Text = PracticeMode ? "再练一桌" : "练一桌（不推进约会）",
+            };
+            PaperUi.StylePrimaryButton(practice, 21);
+            practice.Pressed += () =>
+            {
+                WantPractice = true;
+                OnMainPressed();
+            };
+            box.AddChild(practice);
+        }
 
-        var btn = new Button { Text = "收好卡册，回到饭桌", FocusMode = FocusModeEnum.None };
-        btn.AddThemeFontSizeOverride("font_size", 21);
+        var btn = new Button
+        {
+            Text = PracticeMode ? "练完了，继续约会"
+                : Endless || DailyMode ? "收好卡册，回到饭桌"
+                : "收好卡册，继续约会",
+        };
+        PaperUi.StylePrimaryButton(btn, 21);
         btn.Pressed += OnMainPressed;
         box.AddChild(btn);
     }
@@ -499,40 +802,102 @@ public partial class ColdTable : Control
         var sc = NumericData.Data.Score;
         int total = FinalScore();
         int battleGrowth = NumericData.BattleAward(grade);
-        var stageNow = NumericData.StageOf(playerGrowth);
+        var stageNow = NumericData.StageOf(GameManager.Instance?.Growth ?? playerGrowth);
+        var next = NumericData.NextStage(GameManager.Instance?.Growth ?? playerGrowth);
+        string reaction = grade switch
+        {
+            0 => "她先笑了一下。这桌守住了。",
+            1 => "冷场没把这晚拿走。她还在对面。",
+            _ => "桌面凉了一截，人还坐着。下次可以更早接话。",
+        };
+        string growthLine = Endless
+            ? "成长按最佳评级补差额，重复挑战不刷分。"
+            : next == null
+                ? $"成长 +{battleGrowth} · 《{stageNow.Title}》"
+                : $"成长 +{battleGrowth} · 距《{next.Title}》还差 {Math.Max(0, next.Min - (GameManager.Instance?.Growth ?? playerGrowth))} 点";
+        string diffLine = EasyMode ? "本局难度 · 轻松（最佳评级与标准分开记）" : "本局难度 · 标准";
         settleBody.Text =
-            $"分数 {total} · 气氛 {atmosphere} / {maxAtmosphere}" +
-            (bossDown ? " · 冷场王打散了" : " · 冷场王没打散，也不记输") +
-            $"\n得分构成：伤害 {damageDealt}×{sc.DamageWeight} · 击破 {killCount}×{sc.KillWeight} · 守波 {wavesCleared}×{sc.WaveClearWeight} · 气氛 {atmosphere}×{sc.AtmosphereWeight}" + (bossDown ? $" · 冷场王 +{sc.BossWeight}" : "") +
-            "\n伤害公式：（攻击＋驻场成长－敌防）× 气氛系数 × 连击系数，她先笑一下暴击 ×1.8" +
-            $"\n\n收进卡册 {names.Count} / {cfg.Cards.Count} 张：{string.Join("、", names)}" +
-            $"\n\n带走：{rewards}" +
-            (Endless
-                ? $"\n这一场守住了 {wavesCleared} 波 · 成长按最佳评级补差额（重复挑战不刷分）"
-                : $"\n成长 +{battleGrowth}（当前阶段《{stageNow.Title}》· 成长值 {playerGrowth}）");
+            reaction +
+            $"\n{diffLine}" +
+            $"\n气氛 {atmosphere} / {maxAtmosphere}" +
+            (bossDown ? " · 冷场王打散了" : "") +
+            (comboTriggered ? " · 本局触发过连携" : "") +
+            $"\n带走：{rewards.Replace("\n", " · ")}" +
+            $"\n{growthLine}";
+        if (DailyMode)
+            settleBody.Text += $"\n今日旁契 {(DailyGoalMetNow() ? "接住了" : "还差一点")}";
+
+        int warmthBonus = NumericData.CombatWarmthBonus(playerGrowth);
+        float critBonus = NumericData.CombatCritBonus(playerGrowth);
+        string formulaBlock =
+            "伤害公式：（攻＋驻场成长－敌防）×气氛系数×连击 · 暴击×1.8" +
+            $"\n成长反哺《{stageNow.Title}》：暖场+{warmthBonus} · 暴击+{critBonus:P0}" +
+            $"\n评分权重：伤×{sc.DamageWeight} · 击破×{sc.KillWeight} · 守波×{sc.WaveClearWeight} · 气氛×{sc.AtmosphereWeight}" +
+            (sc.GradeSRequiresBoss ? " · S 须打散冷场王" : "");
+        bool showcase = GameSettings.Instance?.ShowcaseHints == true;
+        if (settleFormula != null)
+        {
+            settleFormula.Text = formulaBlock;
+            settleFormula.Visible = showcase;
+        }
+
+        string dailyLines = DailyMode
+            ? $"\n今日规矩「{dailyRuleName}」· {dailyRuleDesc}" +
+              $"\n今日旁契「{dailyGoalName}」· {(DailyGoalMetNow() ? "✓ 已达成" : "未达成")}（{DailyGoalProgress()}）"
+            : "";
+        string efficiencyLines = Endless
+            ? $"\n效率 {EfficiencyScore()} · {totalTicks} 拍 · 打散 {cardsLost} 张牌 · 暖场花费 {warmthSpent}"
+            : "";
+        settleDetail.Text =
+            formulaBlock +
+            $"\n\n分数 {total}" +
+            $"\n得分构成：伤害 {damageDealt}×{sc.DamageWeight} · 击破 {killCount}×{sc.KillWeight} · 守波 {wavesCleared}×{sc.WaveClearWeight} · 气氛 {atmosphere}×{sc.AtmosphereWeight}" +
+            (bossDown ? $" · 冷场王 +{sc.BossWeight}" : "") +
+            "\n伤害：（攻击＋驻场成长－敌防）× 气氛系数 × 连击系数，她先笑一下暴击 ×1.8" +
+            $"\n收进卡册 {names.Count} / {cfg.Cards.Count} 张：{string.Join("、", names)}" +
+            dailyLines + efficiencyLines;
+        settleDetail.Visible = false;
+        if (settleDetailButton != null)
+            settleDetailButton.Text = "看这一局怎么算的";
         settlePanel.Visible = true;
         Punch(settleGrade, 1.25f);
+        if (collectLabel != null)
+            Punch(collectLabel, 1.12f);
+        SetShowcaseCue(names.Count > 0
+            ? $"卡册收纳 · 本局带进 {names.Count} 张：{string.Join("、", names)}"
+            : "卡册收纳 · 这一局没有新牌入册");
         Sfx(grade == 0 ? AudioManager.SfxPartyPopper : AudioManager.SfxConfirm, -10f);
+    }
+
+    private void ToggleSettleDetail()
+    {
+        if (settleDetail == null)
+            return;
+        settleDetail.Visible = !settleDetail.Visible;
+        if (settleDetailButton != null)
+            settleDetailButton.Text = settleDetail.Visible ? "收起这一局的算法" : "看这一局怎么算的";
+        Sfx(AudioManager.SfxConfirmSoft, -14f);
     }
 
     private void BuildTutorial()
     {
         tutorialPanel = MakeOverlay(out var box);
-        var title = MakeLabel("冷场保卫战", 30, new Color(0.22f, 0.16f, 0.1f));
+        var title = MakeLabel("冷场保卫战", 30, PaperUi.Ink);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         box.AddChild(title);
 
         var body = MakeLabel(
             "1 · 先看这一波冷场在哪一路。\n" +
             "2 · 点一张手牌，再点格子放下：前排挡，后排攒暖场。\n" +
-            "3 · 点「开始这一波」，你的牌会自己打；每波结束再选一张行动卡。\n" +
-            "4 · 气氛打空也不算输。五波走完，按分数评 S / A / B。",
-            20, new Color(0.25f, 0.18f, 0.12f));
+            "3 · 点「开始这一波」，牌会自己打。\n" +
+            "4 · 中途若亮「可以说一句」，那是插话令：接一句或先听着，每波一次。\n" +
+            "5 · 气氛打空也不算输。五波走完，按分数评 S / A / B。",
+            20, PaperUi.Ink);
         body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         box.AddChild(body);
 
-        var btn = new Button { Text = "知道了，开始布阵", FocusMode = FocusModeEnum.None };
-        btn.AddThemeFontSizeOverride("font_size", 21);
+        var btn = new Button { Text = "知道了，开始布阵" };
+        PaperUi.StylePrimaryButton(btn, 21);
         btn.Pressed += () =>
         {
             tutorialPanel.Visible = false;
@@ -587,15 +952,20 @@ public partial class ColdTable : Control
 
     private HBoxContainer MakeSlotRow(Button[] slots, int rowKind)
     {
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 10);
+        var row = new HBoxContainer
+        {
+            MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+        };
+        row.AddThemeConstantOverride("separation", 12);
         row.Alignment = BoxContainer.AlignmentMode.Center;
         for (int i = 0; i < 3; i++)
         {
             int lane = i;
             var btn = new Button
             {
-                CustomMinimumSize = new Vector2(230, 76),
+                CustomMinimumSize = new Vector2(268, 92),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 FocusMode = FocusModeEnum.None,
                 MouseDefaultCursorShape = CursorShape.PointingHand,
             };
@@ -620,6 +990,28 @@ public partial class ColdTable : Control
             {
                 btn.Disabled = true;
             }
+
+            // 2A：槽底细命条（敌方威胁色 / 我方暖纸）
+            var bar = new ProgressBar
+            {
+                MinValue = 0,
+                MaxValue = 1,
+                Value = 0,
+                ShowPercentage = false,
+                MouseFilter = MouseFilterEnum.Ignore,
+                Visible = false,
+            };
+            bar.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+            bar.OffsetLeft = 12;
+            bar.OffsetRight = -12;
+            bar.OffsetTop = -11;
+            bar.OffsetBottom = -4;
+            PaperUi.StyleHpBar(bar, threat: rowKind < 0);
+            btn.AddChild(bar);
+            if (rowKind < 0) enemyBars[lane] = bar;
+            else if (rowKind == 0) frontBars[lane] = bar;
+            else backBars[lane] = bar;
+
             slots[i] = btn;
             row.AddChild(btn);
         }
@@ -630,15 +1022,28 @@ public partial class ColdTable : Control
 
     private void BuildDeck()
     {
-        var byId = new Dictionary<string, CardDef>();
+        var pool = new List<CardDef>();
         foreach (var c in cfg.Cards)
+            if (CardUnlocked(c.Id))
+                pool.Add(c);
+        if (pool.Count == 0)
+            pool.AddRange(cfg.Cards);
+
+        if (dailyLeanDeck && pool.Count > 10)
+        {
+            Shuffle(pool);
+            pool = pool.GetRange(0, 10);
+        }
+
+        var byId = new Dictionary<string, CardDef>();
+        foreach (var c in pool)
             byId[c.Id] = c;
-        // 起手保底三张：一件旧物、一张拾取、一张能挡的
+        // 起手保底三张：一件旧物、一张拾取、一张能挡的（若已解锁）
         foreach (var id in new[] { "kazoo", "hot_cup", "window" })
             if (byId.TryGetValue(id, out var g))
                 hand.Add(g);
         var rest = new List<CardDef>();
-        foreach (var c in cfg.Cards)
+        foreach (var c in pool)
             if (!hand.Contains(c))
                 rest.Add(c);
         Shuffle(rest);
@@ -647,6 +1052,14 @@ public partial class ColdTable : Control
         // 成长反哺（《开始懂》起）：开局多抽一张——数值线第一次在牌桌上有手感
         if (NumericData.StageIndex(playerGrowth) >= 2)
             DrawCards(1);
+    }
+
+    private int EffectiveCost(CardDef def)
+    {
+        int cost = Math.Max(1, def?.Cost ?? 1);
+        if (dailyLowCost)
+            cost = Math.Max(1, cost - 1);
+        return cost;
     }
 
     private void Shuffle<T>(List<T> list)
@@ -694,7 +1107,9 @@ public partial class ColdTable : Control
                 var inst = slots[lane];
                 slots[lane] = null;
                 hand.Add(inst.Def);
-                warmth += inst.Def.Cost;
+                int refund = EffectiveCost(inst.Def);
+                warmth += refund;
+                warmthSpent = Math.Max(0, warmthSpent - refund);
                 Log($"收回「{inst.Def.Name}」，重新摆。");
                 Sfx(AudioManager.SfxCardFly, -16f, 1.1f);
                 Refresh();
@@ -717,17 +1132,20 @@ public partial class ColdTable : Control
             Refresh();
             return;
         }
-        if (warmth < card.Cost)
+        int cost = EffectiveCost(card);
+        if (warmth < cost)
         {
-            Log($"暖场不够：放「{card.Name}」要 {card.Cost}，现在只有 {warmth}。后排产暖场，下一波会补。");
+            Log($"暖场不够：放「{card.Name}」要 {cost}，现在只有 {warmth}。后排产暖场，下一波会补。");
             Refresh();
             return;
         }
 
-        warmth -= card.Cost;
+        warmth -= cost;
+        warmthSpent += cost;
         hand.RemoveAt(selected);
         selected = -1;
-        slots[lane] = new CardInst { Def = card, Hp = card.Hp };
+        int bonus = dailyThickFront && rowName == "front" ? 2 : 0;
+        slots[lane] = new CardInst { Def = card, BonusHp = bonus, Hp = card.Hp + bonus };
         if (!cardsUsed.Contains(card.Id))
             cardsUsed.Add(card.Id);
         Log($"放下「{card.Name}」（{card.SourceName}）。{card.Text}");
@@ -773,6 +1191,16 @@ public partial class ColdTable : Control
                 Waves = wavesCleared,
                 Easy = EasyMode,
                 Daily = DailyMode,
+                Practice = PracticeMode,
+                DailyRuleId = DailyMode ? DailyRuleIdOf(dailyRule) : "",
+                DailyGoalId = DailyMode ? DailyGoalIdOf(dailyGoal) : "",
+                DailyGoalMet = DailyMode && DailyGoalMetNow(),
+                DailyGoalProgress = DailyMode ? DailyGoalProgress() : "",
+                Ticks = totalTicks,
+                CardsLost = cardsLost,
+                WarmthSpent = warmthSpent,
+                EfficiencyScore = Endless ? EfficiencyScore() : 0,
+                InterruptIds = new List<string>(interruptIds),
                 CardsUsed = new List<string>(cardsUsed),
             });
             return;
@@ -818,6 +1246,25 @@ public partial class ColdTable : Control
             int guard = Mathf.FloorToInt(ec.GuardPerWave * (wave - 1)) + (e.Kind == "boss" ? ec.BossGuardAdd : 0);
             enemies[e.Lane] = new EnemyInst { Name = e.Name, Kind = e.Kind, Atk = atk, Guard = guard, Hp = hp, Max = hp };
         }
+        // 今日规则：催场客日——空车道塞一位催场客
+        if (DailyMode && dailyRule == DailyRuleKind.RusherDay)
+        {
+            for (int lane = 0; lane < 3; lane++)
+            {
+                if (enemies[lane] != null)
+                    continue;
+                float mul = ec.RusherMul;
+                int hp = Math.Max(1, Mathf.RoundToInt((ec.HpBase + ec.HpPerWave * (wave - 1)) * mul));
+                int atk = Math.Max(1, Mathf.RoundToInt((ec.AtkBase + ec.AtkPerWave * (wave - 1)) * ec.RusherAtkMul));
+                if (EasyMode)
+                {
+                    hp = Math.Max(1, Mathf.RoundToInt(hp * 0.75f));
+                    atk = Math.Max(1, Mathf.RoundToInt(atk * 0.8f));
+                }
+                enemies[lane] = new EnemyInst { Name = "催场客", Kind = "rusher", Atk = atk, Guard = 0, Hp = hp, Max = hp };
+                break;
+            }
+        }
     }
 
     private void StartWave()
@@ -829,6 +1276,11 @@ public partial class ColdTable : Control
         shieldWave = nextShield; nextShield = false;
         comboAtkWave = comboCritWave = false;
         combosThisWave.Clear();
+        interruptUsedThisWave = false;
+        interruptCueShownThisWave = false;
+        interruptBackShieldThisTick = false;
+        interruptNextHitReduction = 0;
+        interruptAwait = null;
         CheckCombos(); // 连携套餐：两张对的牌同桌，这一波就多一层味道
         for (int i = 0; i < 3; i++)
         {
@@ -839,6 +1291,7 @@ public partial class ColdTable : Control
         }
         nextEnemyHpCut = 0;
         phase = Phase.Auto;
+        interruptCue.Text = $"第 {wave} 波 · 留一句话的位置";
         Log($"第 {wave} 波 · {def.Title}。{def.Intro}");
         Sfx(AudioManager.SfxCardFly, -14f, 0.95f);
         Refresh();
@@ -861,11 +1314,12 @@ public partial class ColdTable : Control
                 await Pause(0.7f);
                 if (!IsInsideTree() || phase != Phase.Auto)
                     return;
+                totalTicks++;
 
                 // 放置产出：后排 Gen 攒暖场池，4 点回 1 气氛
                 int gen = 0;
                 foreach (var inst in back)
-                    if (inst != null) gen += inst.Def.Gen;
+                    if (inst != null) gen += inst.Def.Gen + (dailyBackBoost ? 1 : 0);
                 bool genHealed = false;
                 if (gen > 0)
                 {
@@ -909,6 +1363,7 @@ public partial class ColdTable : Control
                         FloatText(enemySlots[lane], $"-{real}",
                             crit ? new Color(1f, 0.8f, 0.3f) : new Color(1f, 0.55f, 0.5f),
                             crit ? 30 : 22);
+                        PulseHpBar(enemyBars[lane]);
                         if (crit)
                         {
                             Log($"「{inst.Def.Name}」：她先笑了一下——暴击 {real}。");
@@ -946,6 +1401,25 @@ public partial class ColdTable : Control
                 if (hitLanes.Count > 0)
                     Sfx(AudioManager.SfxMetalTap, -16f, killedLanes.Count > 0 ? 0.9f : 1.05f);
 
+                // 丁 · 冷场插话令：每波一次，正好落在我方出手与冷场反击之间。
+                if (!interruptUsedThisWave && !AllEnemiesGone())
+                {
+                    if (!interruptCueShownThisWave)
+                    {
+                        interruptCueShownThisWave = true;
+                        interruptCue.Text = $"第 {wave} 波 · 话到嘴边了";
+                        Log("先看清桌上的冷场，再接一句。");
+                        Refresh();
+                        Punch(interruptCue, 1.16f);
+                        Flash(interruptCue, new Color(1.42f, 1.18f, 0.78f));
+                        await Pause(0.55f);
+                    }
+                    if (!AllEnemiesGone())
+                        await OfferInterrupt();
+                    if (!IsInsideTree() || phase != Phase.Auto)
+                        return;
+                }
+
                 // 冷场反击：先打前排，没有前排打后排，再没有打气氛。
                 // 例外是催场客：它专挑后排下手——后排不再是绝对安全的地方
                 var hurtButtons = new List<Button>();
@@ -974,7 +1448,17 @@ public partial class ColdTable : Control
                     if (target != null)
                     {
                         hurtButtons.Add(targetBack ? backSlots[lane] : frontSlots[lane]);
-                        target.Hp -= enemy.Atk;
+                        int dmg = enemy.Atk;
+                        if (interruptNextHitReduction > 0)
+                        {
+                            int cut = Math.Min(dmg, interruptNextHitReduction);
+                            dmg -= cut;
+                            interruptNextHitReduction = 0;
+                            Log($"那句插话接住了这一下，伤害 -{cut}。");
+                        }
+                        if (targetBack && interruptBackShieldThisTick)
+                            dmg = (dmg + 1) / 2;
+                        target.Hp -= dmg;
                         if (target.Hp <= 0)
                         {
                             Log($"「{target.Def.Name}」被「{enemy.Name}」打散了。");
@@ -984,16 +1468,29 @@ public partial class ColdTable : Control
                     }
                     else
                     {
-                        int dmg = shieldWave ? (enemy.Atk + 1) / 2 : enemy.Atk;
+                        int dmg = enemy.Atk;
+                        if (interruptNextHitReduction > 0)
+                        {
+                            int cut = Math.Min(dmg, interruptNextHitReduction);
+                            dmg -= cut;
+                            interruptNextHitReduction = 0;
+                            Log($"那句插话接住了这一下，伤害 -{cut}。");
+                        }
+                        if (shieldWave)
+                            dmg = (dmg + 1) / 2;
                         atmosphere = Math.Max(0, atmosphere - dmg);
                         atmosphereHurt = true;
                         FloatText(atmosphereLabel, $"-{dmg}", new Color(1f, 0.5f, 0.45f), 24);
                         Log($"「{enemy.Name}」扑到桌子上，气氛 -{dmg}。");
                     }
                 }
+                interruptBackShieldThisTick = false;
                 Refresh();
                 foreach (var btn in hurtButtons)
+                {
                     Flash(btn, new Color(1.6f, 0.7f, 0.65f));
+                    PulseHpBarOn(btn);
+                }
                 if (hurtButtons.Count > 0)
                     Sfx(AudioManager.SfxMetalTap, -18f, 0.8f);
                 if (atmosphereHurt)
@@ -1002,6 +1499,7 @@ public partial class ColdTable : Control
                     Punch(atmosphereLabel, 1.15f);
                     Sfx(AudioManager.SfxTick, -14f, 0.7f);
                     ShakeBoard(); // 冷场扑上桌那一下，整块牌桌跟着震——伤害要"砸"在眼睛上
+                    watchers?.PulseHit();
                 }
 
                 if (AllEnemiesGone())
@@ -1012,9 +1510,14 @@ public partial class ColdTable : Control
                 return;
             EndWave();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // 切场景时计时器可能落空，战斗面板已经不在了，不用报错
+            // 切场景时计时器可能落空；其它异常要打出来，别让玩家卡在 Auto 黑箱里
+            if (!IsInsideTree())
+                return;
+            GD.PrintErr($"[冷场] 波次异常：{ex.GetType().Name}: {ex.Message}");
+            try { EndWave(); }
+            catch { phase = Phase.Done; }
         }
     }
 
@@ -1024,6 +1527,171 @@ public partial class ColdTable : Control
             if (e != null && e.Hp > 0)
                 return false;
         return true;
+    }
+
+    private readonly List<InterruptDef> interruptChoices = new();
+
+    private async Task OfferInterrupt()
+    {
+        if (phase != Phase.Auto || interruptUsedThisWave || AllEnemiesGone())
+            return;
+
+        interruptChoices.Clear();
+        var pool = new List<InterruptDef>(cfg.Interrupts ?? new List<InterruptDef>());
+        if (pool.Count == 0)
+        {
+            pool.Add(new InterruptDef { Id = "warm_line", Name = "撑一下气氛", Text = "气氛 +2", Effect = "atmo2" });
+            pool.Add(new InterruptDef { Id = "cover_back", Name = "护住后排", Text = "这一拍后排少挨一点", Effect = "backShieldTick" });
+            pool.Add(new InterruptDef { Id = "name_it", Name = "点破尴尬", Text = "下一次反击伤害 -2", Effect = "reduceNextHit2" });
+        }
+        Shuffle(pool);
+        for (int i = 0; i < Math.Min(3, pool.Count); i++)
+            interruptChoices.Add(pool[i]);
+
+        phase = Phase.Interrupt;
+        interruptAwait = new TaskCompletionSource<bool>();
+        interruptCue.Text = "选一句接住这一拍";
+        Log("话到嘴边了。点亮的那几句里选一句，也可以先听着。");
+        var gmTeach = GameManager.Instance;
+        if (gmTeach != null && !gmTeach.HasChoice("ch18_interrupt_taught"))
+        {
+            gmTeach.RecordChoice("ch18_interrupt_taught", 1);
+            DialogueManager.Instance?.ShowMetaToast(
+                "插话令",
+                "战斗中途可以接一句——撑气氛、护后排，或先听着。每波只有一次。");
+        }
+        Refresh();
+        if (interruptCue != null)
+        {
+            Punch(interruptCue, 1.18f);
+            Flash(interruptCue, new Color(1.45f, 1.18f, 0.75f));
+        }
+        if (actionRow != null)
+            Punch(actionRow, 1.04f);
+        watchers?.PulseListen();
+
+        var pending = interruptAwait;
+        try
+        {
+            await pending.Task;
+        }
+        catch (OperationCanceledException)
+        {
+            // 提前收摊或离开场景：等待到这里就轻轻停下。
+        }
+        finally
+        {
+            if (ReferenceEquals(interruptAwait, pending))
+                interruptAwait = null;
+        }
+        // 让插话闪光停一拍，再接敌人反击
+        await Pause(0.3f);
+    }
+
+    private void OnInterruptPressed(InterruptDef interrupt)
+    {
+        if (phase != Phase.Interrupt || interrupt == null)
+            return;
+
+        interruptUsedThisWave = true;
+        interruptIds.Add(interrupt.Id);
+        switch (interrupt.Effect)
+        {
+            case "atmo2":
+                atmosphere = Math.Min(maxAtmosphere, atmosphere + 2);
+                Log($"「{interrupt.Name}」——气氛 +2。");
+                break;
+            case "backShieldTick":
+                interruptBackShieldThisTick = true;
+                Log($"「{interrupt.Name}」——这一拍，后排有人照应。");
+                break;
+            case "reduceNextHit2":
+                interruptNextHitReduction = Math.Max(interruptNextHitReduction, 2);
+                Log($"「{interrupt.Name}」——下一次反击伤害 -2。");
+                break;
+            case "healCards1":
+                foreach (var inst in front) if (inst != null) inst.Hp = Math.Min(inst.MaxHp, inst.Hp + 1);
+                foreach (var inst in back) if (inst != null) inst.Hp = Math.Min(inst.MaxHp, inst.Hp + 1);
+                Log($"「{interrupt.Name}」——桌上的牌都缓回 1 点。");
+                break;
+            default:
+                Log($"「{interrupt.Name}」——话落下了。");
+                break;
+        }
+        // 4A：选中瞬间短闪光 + 桌边旁白飘字
+        if (actionRow != null)
+        {
+            Flash(actionRow, new Color(1.35f, 1.18f, 0.72f));
+            Punch(actionRow, 1.05f);
+            FloatText(actionRow, $"「{interrupt.Name}」", new Color(0.72f, 0.42f, 0.18f), 20);
+        }
+        watchers?.PulseListen();
+        SetShowcaseCue($"插话 · 「{interrupt.Name}」——桌上气氛跟着偏了一点。");
+        DialogueManager.Instance?.ShowMetaToast("插话", $"「{interrupt.Name}」落下去。对面听进去了。");
+        FlashInterruptEffect(interrupt.Effect);
+        CloseInterrupt();
+        Sfx(AudioManager.SfxConfirmSoft, -15f, 1.1f);
+    }
+
+    private void FlashInterruptEffect(string effect)
+    {
+        switch (effect)
+        {
+            case "atmo2":
+                FloatText(atmosphereLabel, "气氛 +2", new Color(0.95f, 0.72f, 0.34f), 21);
+                Flash(atmosphereLabel, new Color(1.45f, 1.28f, 0.78f));
+                Punch(atmosphereLabel, 1.14f);
+                break;
+            case "backShieldTick":
+                for (int lane = 0; lane < back.Length; lane++)
+                    if (back[lane] != null)
+                        Flash(backSlots[lane], new Color(0.78f, 1.12f, 1.45f));
+                break;
+            case "reduceNextHit2":
+                for (int lane = 0; lane < enemies.Length; lane++)
+                    if (enemies[lane] != null)
+                        Flash(enemySlots[lane], new Color(0.82f, 1.05f, 1.42f));
+                break;
+            case "healCards1":
+                for (int lane = 0; lane < front.Length; lane++)
+                {
+                    if (front[lane] != null)
+                    {
+                        Flash(frontSlots[lane], new Color(0.82f, 1.35f, 0.90f));
+                        PulseHpBar(frontBars[lane]);
+                    }
+                    if (back[lane] != null)
+                    {
+                        Flash(backSlots[lane], new Color(0.82f, 1.35f, 0.90f));
+                        PulseHpBar(backBars[lane]);
+                    }
+                }
+                break;
+        }
+    }
+
+    private void SkipInterrupt()
+    {
+        if (phase != Phase.Interrupt)
+            return;
+        if (actionRow != null)
+        {
+            Flash(actionRow, new Color(1.08f, 1.05f, 0.95f));
+            FloatText(actionRow, "先听着", PaperUi.Muted, 18);
+        }
+        interruptUsedThisWave = true;
+        Log("先听着。这一波就听到这儿。");
+        CloseInterrupt();
+        Sfx(AudioManager.SfxClick, -18f);
+    }
+
+    private void CloseInterrupt()
+    {
+        interruptChoices.Clear();
+        actionRow.Visible = false;
+        phase = Phase.Auto;
+        Refresh();
+        interruptAwait?.TrySetResult(true);
     }
 
     private void EndWave()
@@ -1048,6 +1716,8 @@ public partial class ColdTable : Control
             Log($"菜上来了，没打完的冷场散了。气氛 -{left}，不记输。");
         }
         atkBuffWave = shieldWave = false;
+        interruptBackShieldThisTick = false;
+        interruptNextHitReduction = 0;
 
         // 还有没有下一波：剧情模式五波收摊；自由挑战打到气氛见底或上限为止
         bool moreWaves = Endless
@@ -1102,10 +1772,22 @@ public partial class ColdTable : Control
         if (phase == Phase.Done)
             return;
         phase = Phase.Done;
+        interruptAwait?.TrySetCanceled();
+        interruptAwait = null;
+        interruptChoices.Clear();
+        if (actionRow != null)
+            actionRow.Visible = false;
         Log($"提前收摊。守住了 {wavesCleared} 波，评级 {GradeName(Grade())}。");
         mainButton.Text = Endless ? "收好战报" : "收好卡册，回到饭桌";
         Refresh();
         ShowSettlement();
+    }
+
+    public override void _ExitTree()
+    {
+        interruptAwait?.TrySetCanceled();
+        interruptAwait = null;
+        RestoreChapterBgm();
     }
 
     // ==================== 波次间行动卡 ====================
@@ -1174,7 +1856,7 @@ public partial class ColdTable : Control
     {
         int gen = 0;
         foreach (var inst in back)
-            if (inst != null) gen += inst.Def.Gen;
+            if (inst != null) gen += inst.Def.Gen + (dailyBackBoost ? 1 : 0);
         return gen;
     }
 
@@ -1200,6 +1882,72 @@ public partial class ColdTable : Control
         if (total >= s.GradeAScore)
             return 1;
         return 2;
+    }
+
+    private bool DailyGoalMetNow()
+    {
+        if (DailyMode && wavesCleared < 5)
+            return false;
+        return dailyGoal switch
+        {
+            DailyGoalKind.Atmosphere12 => atmosphere >= 12,
+            DailyGoalKind.InterruptThree => interruptIds.Count >= 3,
+            DailyGoalKind.NoCardDeaths => cardsLost == 0,
+            DailyGoalKind.Warmth10 => warmthSpent <= 10,
+            DailyGoalKind.TriggerCombo => comboTriggered,
+            DailyGoalKind.Fast20 => totalTicks <= 20,
+            _ => bossDown && atmosphere >= 10,
+        };
+    }
+
+    private static string DailyRuleIdOf(DailyRuleKind rule) => rule switch
+    {
+        DailyRuleKind.LowCost => "low_cost",
+        DailyRuleKind.BackBoost => "back_boost",
+        DailyRuleKind.RusherDay => "rusher_day",
+        DailyRuleKind.ThickFront => "thick_front",
+        DailyRuleKind.WarmStart => "warm_start",
+        DailyRuleKind.CritDay => "crit_day",
+        _ => "lean_deck",
+    };
+
+    private static string DailyGoalIdOf(DailyGoalKind goal) => goal switch
+    {
+        DailyGoalKind.Atmosphere12 => "atmosphere_12",
+        DailyGoalKind.InterruptThree => "interrupt_3",
+        DailyGoalKind.NoCardDeaths => "no_card_deaths",
+        DailyGoalKind.Warmth10 => "warmth_10",
+        DailyGoalKind.TriggerCombo => "trigger_combo",
+        DailyGoalKind.Fast20 => "finish_20_ticks",
+        _ => "boss_poise",
+    };
+
+    private string DailyGoalProgress()
+    {
+        string progress = dailyGoal switch
+        {
+            DailyGoalKind.Atmosphere12 => $"气氛 {atmosphere} / 12",
+            DailyGoalKind.InterruptThree => $"已接 {interruptIds.Count} / 3 句",
+            DailyGoalKind.NoCardDeaths => cardsLost == 0 ? "还没有牌掉队" : $"已有 {cardsLost} 张牌被打散",
+            DailyGoalKind.Warmth10 => $"已花 {warmthSpent} / 10 暖场",
+            DailyGoalKind.TriggerCombo => comboTriggered ? "连携已经接上" : "还没凑成连携",
+            DailyGoalKind.Fast20 => $"用了 {totalTicks} / 20 拍",
+            _ => $"冷场王{(bossDown ? "已散" : "还在")} · 气氛 {atmosphere} / 10",
+        };
+        return DailyMode && wavesCleared < 5
+            ? $"守住 {wavesCleared} / 5 波 · {progress}"
+            : progress;
+    }
+
+    private int EfficiencyScore()
+    {
+        return Math.Max(0,
+            wavesCleared * 120
+            + atmosphere * 4
+            + (bossDown ? 50 : 0)
+            - totalTicks * 3
+            - cardsLost * 25
+            - warmthSpent * 2);
     }
 
     private static string GradeName(int g) => g switch { 0 => "S", 1 => "A", _ => "B" };
@@ -1228,23 +1976,43 @@ public partial class ColdTable : Control
         waveLabel.Text = Endless
             ? phase == Phase.Done ? "挑战结束" : $"第 {wave} 波 · 自由挑战{threat}"
             : phase == Phase.Done ? "五波打完" : $"第 {wave} / {cfg.Waves.Count} 波{threat}";
+        // 5A：气氛数字旁挂温标，不再单独贴片
+        string vibe = ColdWatchers.VibeWord(atmosphere, maxAtmosphere);
         atmosphereLabel.Text = atmosphere <= 7
-            ? $"气氛 {atmosphere} / {maxAtmosphere}（桌子快凉了）"
-            : $"气氛 {atmosphere} / {maxAtmosphere}";
-        // 气氛告急：数字变警示红，玩家一眼知道该收着打了
+            ? $"气氛 {atmosphere} / {maxAtmosphere} · {vibe}"
+            : $"气氛 {atmosphere} / {maxAtmosphere} · {vibe}";
         atmosphereLabel.AddThemeColorOverride("font_color",
-            atmosphere <= 7 ? new Color(0.78f, 0.16f, 0.12f) : new Color(0.55f, 0.25f, 0.2f));
+            atmosphere <= 7
+                ? new Color(0.78f, 0.16f, 0.12f)
+                : ColdWatchers.VibeColor(atmosphere, maxAtmosphere));
         warmthLabel.Text = $"暖场 {warmth}";
         scoreLabel.Text = comboStreak >= 1
             ? $"分数 {FinalScore()} · 连拍 {comboStreak}（伤害 ×{Math.Min(NumericData.Data.Formula.ComboCap, 1f + comboStreak * NumericData.Data.Formula.ComboStep):0.00}）"
             : $"分数 {FinalScore()}";
         collectLabel.Text = $"卡册 {cardsUsed.Count} / {cfg.Cards.Count}";
+        // 布阵时：差一张就能凑的连携预告（上镜「组合技可读」）
+        if (phase == Phase.Deploy)
+            HintNearCombos();
+        if (dailyHudLabel != null && DailyMode)
+        {
+            string done = phase == Phase.Done && DailyGoalMetNow() ? "✓ " : "";
+            dailyHudLabel.Text =
+                $"今日规则「{dailyRuleName}」· {dailyRuleDesc}　｜　今日旁契「{dailyGoalName}」· {dailyGoalDesc} · {done}{DailyGoalProgress()}";
+        }
+
+        watchers?.Sync(
+            atmosphere,
+            maxAtmosphere,
+            interruptActive: phase == Phase.Interrupt || (interruptCue != null && interruptCue.Visible),
+            comboLit: comboTriggered || comboAtkWave || comboCritWave,
+            justHit: false);
 
         for (int i = 0; i < 3; i++)
         {
-            PaintEnemy(enemySlots[i], enemies[i]);
-            PaintSlot(frontSlots[i], frontIcons[i], front[i], "前排 · 空");
-            PaintSlot(backSlots[i], backIcons[i], back[i], "后排 · 空");
+            PaintEnemy(enemySlots[i], enemyBars[i], enemies[i]);
+            PaintSlot(frontSlots[i], frontIcons[i], frontBars[i], front[i], "前排 · 座位");
+            PaintSlot(backSlots[i], backIcons[i], backBars[i], back[i], "后排 · 座位");
+            PaintLaneThreat(i);
             frontSlots[i].Disabled = phase != Phase.Deploy;
             backSlots[i].Disabled = phase != Phase.Deploy;
         }
@@ -1284,7 +2052,7 @@ public partial class ColdTable : Control
                     };
                     col.AddChild(pic);
                 }
-                var nameLabel = MakeLabel($"{card.Name} · 费{card.Cost}", 15, new Color(0.2f, 0.14f, 0.1f));
+                var nameLabel = MakeLabel($"{card.Name} · 费{EffectiveCost(card)}", 15, new Color(0.2f, 0.14f, 0.1f));
                 nameLabel.HorizontalAlignment = HorizontalAlignment.Center;
                 col.AddChild(nameLabel);
                 var statLabel = MakeLabel($"{card.SourceName} 攻{card.Atk} 命{card.Hp} 暖{card.Gen}", 13, new Color(0.35f, 0.26f, 0.18f));
@@ -1318,6 +2086,7 @@ public partial class ColdTable : Control
 
         foreach (var child in actionRow.GetChildren())
             child.QueueFree();
+        actionRow.Visible = phase == Phase.Intermission || phase == Phase.Interrupt;
         if (phase == Phase.Intermission)
         {
             foreach (var action in actionChoices)
@@ -1330,10 +2099,35 @@ public partial class ColdTable : Control
                     FocusMode = FocusModeEnum.None,
                 };
                 btn.AddThemeFontSizeOverride("font_size", 15);
-                StyleCardButton(btn, new Color(0.72f, 0.55f, 0.62f), false);
+                StyleCardButton(btn, new Color(0.90f, 0.80f, 0.72f), false);
                 btn.Pressed += () => OnActionPressed(a);
                 actionRow.AddChild(btn);
             }
+        }
+        else if (phase == Phase.Interrupt)
+        {
+            foreach (var interrupt in interruptChoices)
+            {
+                var choice = interrupt;
+                var btn = new Button
+                {
+                    Text = $"{choice.Name}\n{choice.Text}",
+                    CustomMinimumSize = new Vector2(228, 88),
+                    FocusMode = FocusModeEnum.None,
+                };
+                PaperUi.StyleInterruptButton(btn, skip: false);
+                btn.Pressed += () => OnInterruptPressed(choice);
+                actionRow.AddChild(btn);
+            }
+            var skip = new Button
+            {
+                Text = "先听着\n这波不接话",
+                CustomMinimumSize = new Vector2(188, 88),
+                FocusMode = FocusModeEnum.None,
+            };
+            PaperUi.StyleInterruptButton(skip, skip: true);
+            skip.Pressed += SkipInterrupt;
+            actionRow.AddChild(skip);
         }
 
         if (quitButton != null)
@@ -1353,19 +2147,75 @@ public partial class ColdTable : Control
         }
         if (difficultyButton != null)
         {
-            // 难度只在自由桌（挑战/每日）开打前能换，剧情桌不掺和
-            difficultyButton.Visible = (Endless || DailyMode) && wave == 1 && phase == Phase.Deploy;
-            difficultyButton.Text = EasyMode ? "难度：轻松（点回标准）" : "难度：标准（点切轻松）";
+            // 自由桌 / 练习桌开打前可换；剧情桌不掺和（练习桌方便录演示）
+            difficultyButton.Visible = (Endless || DailyMode || PracticeMode) && wave == 1 && phase == Phase.Deploy;
+            difficultyButton.Text = EasyMode
+                ? "难度：轻松 · 最佳评级分记（点回标准）"
+                : "难度：标准 · 正式口径（点切轻松）";
         }
-        mainButton.Disabled = phase == Phase.Auto || phase == Phase.Intermission;
+        if (growthStripLabel != null)
+        {
+            bool showStrip = GameSettings.Instance?.ShowcaseHints == true;
+            growthStripLabel.Visible = showStrip;
+            if (showStrip)
+            {
+                var stage = NumericData.StageOf(playerGrowth);
+                int wb = NumericData.CombatWarmthBonus(playerGrowth);
+                float cb = NumericData.CombatCritBonus(playerGrowth);
+                growthStripLabel.Text =
+                    $"成长《{stage.Title}》→ 战斗：暖场 +{wb} · 暴击 +{cb:P0}" +
+                    (NumericData.StageIndex(playerGrowth) >= 2 ? " · 开局多抽 1" : "");
+            }
+        }
+        if (handCaption != null)
+        {
+            handCaption.Text = phase == Phase.Interrupt
+                ? "插话（点亮的一句接住这一拍；先听着也行）"
+                : phase == Phase.Intermission
+                    ? "行动卡（三选一，定下一波节奏）"
+                    : "手牌（先点牌，再点格子；点已放的牌可收回重摆）";
+        }
+        if (interruptCue != null)
+        {
+            interruptCue.Visible = (phase == Phase.Auto && !interruptUsedThisWave && !AllEnemiesGone())
+                || phase == Phase.Interrupt;
+            interruptCue.Text = phase == Phase.Interrupt ? "选一句接住这一拍" : "可以说一句";
+            interruptCue.AddThemeFontSizeOverride("font_size",
+                GameSettings.ScaledFont(phase == Phase.Interrupt ? 20 : 18));
+            interruptCue.AddThemeColorOverride("font_color",
+                phase == Phase.Interrupt
+                    ? new Color(0.72f, 0.38f, 0.16f)
+                    : PaperUi.Accent);
+        }
+        mainButton.Disabled = phase == Phase.Auto || phase == Phase.Interrupt || phase == Phase.Intermission;
         if (phase == Phase.Deploy)
+        {
             mainButton.Text = $"开始第 {wave} 波";
+            SetShowcaseCue($"布阵 · 前排挡冷场，后排产暖场。看清三路再落子。（第 {wave} 波）");
+        }
         else if (phase == Phase.Auto)
             mainButton.Text = "打着呢……";
+        else if (phase == Phase.Interrupt)
+        {
+            mainButton.Text = "选上面一句 · 本钮先不用";
+            SetShowcaseCue("插话令 · 每波一次：撑气氛 / 护后排 / 或先听着。");
+        }
         else if (phase == Phase.Intermission)
+        {
             mainButton.Text = "先选一张行动卡";
+            SetShowcaseCue("波间行动 · 三选一，定下一波节奏。");
+        }
         else if (phase == Phase.Done)
             mainButton.Text = "收好卡册，回到饭桌";
+    }
+
+    /// <summary>上镜短旁白：布阵 / 插话 / 连携时一句，方便口播。</summary>
+    private void SetShowcaseCue(string text)
+    {
+        if (showcaseCue == null)
+            return;
+        showcaseCue.Text = text ?? "";
+        showcaseCue.Visible = !string.IsNullOrEmpty(text);
     }
 
     private Tween shakeTween;
@@ -1421,12 +2271,13 @@ public partial class ColdTable : Control
         }));
     }
 
-    private void PaintEnemy(Button btn, EnemyInst e)
+    private void PaintEnemy(Button btn, ProgressBar bar, EnemyInst e)
     {
         if (e == null)
         {
             btn.Text = "—";
-            StyleCardButton(btn, new Color(0.82f, 0.8f, 0.76f), false);
+            PaperUi.StyleEmptySlot(btn);
+            if (bar != null) bar.Visible = false;
             return;
         }
         // 布阵期标威胁：催场客点名后排；Boss 点名要守气氛
@@ -1444,12 +2295,44 @@ public partial class ColdTable : Control
             ? $"{e.Name}\n攻 {e.Atk}   防 {e.Guard}   命 {e.Hp}/{e.Max}"
             : $"{e.Name}\n攻 {e.Atk}   命 {e.Hp}/{e.Max}";
         btn.Text = body + threat;
-        StyleCardButton(btn, e.Kind == "boss" || e.Name == "冷场王"
-            ? new Color(0.35f, 0.32f, 0.45f)
-            : e.Kind == "rusher" ? new Color(0.62f, 0.40f, 0.38f)
-            : new Color(0.55f, 0.52f, 0.62f), false);
-        btn.AddThemeColorOverride("font_color", Colors.White);
-        btn.AddThemeColorOverride("font_disabled_color", Colors.White);
+        StyleCardButton(btn, PaperUi.EnemyFill(e.Kind, e.Name), false);
+        if (e.Kind == "rusher" || e.Kind == "boss" || e.Name == "冷场王")
+        {
+            btn.AddThemeColorOverride("font_color", PaperUi.Ink);
+            btn.AddThemeColorOverride("font_disabled_color", PaperUi.InkSoft);
+        }
+        if (bar != null)
+        {
+            bar.Visible = true;
+            bar.MaxValue = Math.Max(1, e.Max);
+            bar.Value = Math.Clamp(e.Hp, 0, e.Max);
+            PaperUi.StyleHpBar(bar, threat: true);
+        }
+    }
+
+    /// <summary>A2：命条平时淡，受击/回血时闪一下。</summary>
+    private void PulseHpBar(ProgressBar bar)
+    {
+        if (bar == null || !GodotObject.IsInstanceValid(bar) || !bar.Visible)
+            return;
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            bar.Modulate = new Color(1f, 1f, 1f, 0.55f);
+            return;
+        }
+        bar.Modulate = new Color(1.35f, 1.12f, 0.88f, 1f);
+        var tw = CreateTween();
+        tw.TweenProperty(bar, "modulate", new Color(1f, 1f, 1f, 0.55f), 0.38f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
+
+    private void PulseHpBarOn(Button slot)
+    {
+        if (slot == null)
+            return;
+        foreach (var child in slot.GetChildren())
+            if (child is ProgressBar bar)
+                PulseHpBar(bar);
     }
 
     /// <summary>手牌悬停/点选时：告诉你这张牌和谁能连携（场上已有的优先提示）</summary>
@@ -1494,13 +2377,14 @@ public partial class ColdTable : Control
         return "";
     }
 
-    private void PaintSlot(Button btn, TextureRect icon, CardInst inst, string emptyText)
+    private void PaintSlot(Button btn, TextureRect icon, ProgressBar bar, CardInst inst, string emptyText)
     {
         if (inst == null)
         {
             btn.Text = emptyText;
             if (icon != null) icon.Visible = false;
-            StyleCardButton(btn, new Color(0.9f, 0.86f, 0.78f), false);
+            if (bar != null) bar.Visible = false;
+            PaperUi.StyleEmptySlot(btn);
             return;
         }
         btn.Text = $"      {inst.Def.Name} Lv{inst.Level}\n      攻 {inst.AtkNow}   命 {inst.Hp}/{inst.MaxHp}   暖 {inst.Def.Gen}";
@@ -1510,39 +2394,47 @@ public partial class ColdTable : Control
             icon.Visible = icon.Texture != null;
         }
         StyleCardButton(btn, SourceColor(inst.Def.Source), false);
+        if (bar != null)
+        {
+            bar.Visible = true;
+            bar.MaxValue = Math.Max(1, inst.MaxHp);
+            bar.Value = Math.Clamp(inst.Hp, 0, inst.MaxHp);
+            PaperUi.StyleHpBar(bar, threat: false);
+        }
     }
 
-    private static Color SourceColor(string source) => source switch
+    private void PaintLaneThreat(int lane)
     {
-        "memory" => new Color(0.86f, 0.76f, 0.6f),
-        "pickup" => new Color(0.68f, 0.78f, 0.62f),
-        "menu" => new Color(0.9f, 0.8f, 0.52f),
-        _ => new Color(0.78f, 0.72f, 0.8f),
-    };
+        if (phase != Phase.Deploy)
+            return;
+        var e = enemies[lane];
+        if (e == null)
+            return;
+        if (e.Kind == "rusher")
+        {
+            backSlots[lane].Text += back[lane] == null ? "\n⚠ 催场会先打这里" : "\n⚠ 这一路先护后排";
+            StyleCardButton(backSlots[lane], PaperUi.SlotThreat, false);
+        }
+        else if (e.Kind == "boss")
+        {
+            frontSlots[lane].Text += "\n⚠ 先守这一路气氛";
+        }
+        else if (e.Kind == "heavy" && front[lane] == null)
+        {
+            frontSlots[lane].Text = "前排 · 座位\n⚠ 厚血，最好有人挡";
+            StyleCardButton(frontSlots[lane], PaperUi.SlotThreat, false);
+        }
+    }
+
+    private static Color SourceColor(string source) => PaperUi.SourceFill(source);
 
     private static void StyleCardButton(Button btn, Color bg, bool selected)
-    {
-        var style = new StyleBoxFlat { BgColor = selected ? new Color(0.96f, 0.82f, 0.5f) : bg };
-        style.SetCornerRadiusAll(10);
-        if (selected)
-        {
-            style.BorderColor = new Color(0.5f, 0.34f, 0.16f);
-            style.BorderWidthLeft = 3; style.BorderWidthTop = 3; style.BorderWidthRight = 3; style.BorderWidthBottom = 3;
-        }
-        btn.AddThemeStyleboxOverride("normal", style);
-        btn.AddThemeStyleboxOverride("hover", style);
-        btn.AddThemeStyleboxOverride("pressed", style);
-        btn.AddThemeStyleboxOverride("disabled", style);
-        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        var ink = new Color(0.2f, 0.14f, 0.1f);
-        btn.AddThemeColorOverride("font_color", ink);
-        btn.AddThemeColorOverride("font_disabled_color", ink);
-    }
+        => PaperUi.StyleCardButton(btn, bg, selected);
 
     private void Log(string line)
     {
         logLines.Add(line);
-        while (logLines.Count > 3)
+        while (logLines.Count > 2)
             logLines.RemoveAt(0);
         if (statusLabel != null)
             statusLabel.Text = string.Join("\n", logLines);
@@ -1556,7 +2448,22 @@ public partial class ColdTable : Control
 
     private async Task Pause(float seconds)
     {
-        await ToSignal(GetTree().CreateTimer(seconds / speedMul), SceneTreeTimer.SignalName.Timeout);
+        float left = Math.Max(0.01f, seconds / speedMul);
+        // 收摊确认框打开时战斗停住，避免对话框底下还在挨打
+        while (left > 0f)
+        {
+            if (!IsInsideTree())
+                return;
+            while (ConfirmHost.Instance?.IsActive == true)
+            {
+                if (!IsInsideTree())
+                    return;
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            float step = Math.Min(left, 0.05f);
+            await ToSignal(GetTree().CreateTimer(step), SceneTreeTimer.SignalName.Timeout);
+            left -= step;
+        }
     }
 
     /// <summary>一键收回全部已放的牌（布阵阶段，暖场全额退回，重新摆）</summary>
@@ -1570,7 +2477,9 @@ public partial class ColdTable : Control
                 if (slots[lane] != null)
                 {
                     hand.Add(slots[lane].Def);
-                    warmth += slots[lane].Def.Cost;
+                    int refund = EffectiveCost(slots[lane].Def);
+                    warmth += refund;
+                    warmthSpent = Math.Max(0, warmthSpent - refund);
                     slots[lane] = null;
                     n++;
                 }
@@ -1585,12 +2494,47 @@ public partial class ColdTable : Control
     /// <summary>牌被打散时的钩子：没拆的礼物会在这个时候自己拆开</summary>
     private void OnCardDeath(CardInst inst)
     {
+        cardsLost++;
         if (inst?.Def?.OnDeath == "giftOpen")
         {
             warmth += 2;
             DrawCards(1);
             Log($"「{inst.Def.Name}」拆开了：暖场 +2，又抽了一张牌。");
             Sfx(AudioManager.SfxItemPlace, -12f, 1.15f);
+        }
+    }
+
+    /// <summary>布阵预告：桌上已有连携的一半时，旁白提示还差哪张。</summary>
+    private void HintNearCombos()
+    {
+        if (cfg.Combos == null || cfg.Combos.Count == 0 || showcaseCue == null)
+            return;
+        var onBoard = new HashSet<string>();
+        foreach (var inst in front)
+            if (inst != null) onBoard.Add(inst.Def.Id);
+        foreach (var inst in back)
+            if (inst != null) onBoard.Add(inst.Def.Id);
+        if (onBoard.Count == 0)
+            return;
+
+        foreach (var combo in cfg.Combos)
+        {
+            bool hasA = onBoard.Contains(combo.A);
+            bool hasB = onBoard.Contains(combo.B);
+            if (hasA && hasB)
+            {
+                SetShowcaseCue($"连携就绪 · {combo.Name}——开波即触发：{combo.Text}");
+                return;
+            }
+            if (hasA ^ hasB)
+            {
+                string needId = hasA ? combo.B : combo.A;
+                string needName = needId;
+                foreach (var c in cfg.Cards)
+                    if (c.Id == needId) { needName = c.Name; break; }
+                SetShowcaseCue($"连携差一张 · {combo.Name}：再放下「{needName}」");
+                return;
+            }
         }
     }
 
@@ -1614,6 +2558,8 @@ public partial class ColdTable : Control
             if (combosThisWave.Contains(key) || !onBoard.Contains(combo.A) || !onBoard.Contains(combo.B))
                 continue;
             combosThisWave.Add(key);
+            comboTriggered = true;
+            watchers?.PulseCombo();
             switch (combo.Effect)
             {
                 case "atkWave":
@@ -1637,7 +2583,11 @@ public partial class ColdTable : Control
                     break;
             }
             Log($"连携「{combo.Name}」——{combo.Text}");
-            FloatText(warmthLabel, combo.Name, new Color(1f, 0.85f, 0.45f), 24);
+            SetShowcaseCue($"连携 · {combo.Name}——{combo.Text}");
+            FloatText(warmthLabel, $"连携·{combo.Name}", new Color(1f, 0.85f, 0.45f), 30);
+            if (titleLabel != null)
+                FloatText(titleLabel, combo.Name, new Color(0.85f, 0.55f, 0.18f), 26);
+            DialogueManager.Instance?.ShowMetaToast("连携", $"{combo.Name}——{combo.Text}");
             Sfx(AudioManager.SfxConfirmSoft, -14f, 1.3f);
             // 连携图鉴：第一次打出就入账（Journey / 成就「六味成席」认它）
             string catalogKey = "ch18_combo_" + combo.A + "+" + combo.B;
@@ -1656,10 +2606,13 @@ public partial class ColdTable : Control
         return file?.Combos ?? new List<ComboDef>();
     }
 
-    /// <summary>难度切换（只在自由挑战/今日饭局的第一波布阵时可点）：切完重摆本波预览</summary>
+    /// <summary>难度切换（自由/每日/练习桌第一波布阵可点）：切完重摆本波预览</summary>
     private void ToggleDifficulty()
     {
         EasyMode = !EasyMode;
+        SetShowcaseCue(EasyMode
+            ? "难度 · 轻松：气氛更足，对面收着劲；最佳评级与标准分开记。"
+            : "难度 · 标准：正式口径，评分与成长按主线规则走。");
         if (EasyMode)
         {
             maxAtmosphere = baseMaxAtmosphere + 6;
@@ -1679,14 +2632,15 @@ public partial class ColdTable : Control
     private static Label MakeLabel(string text, int size, Color color)
     {
         var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", size);
+        // 传入的 size 一律当设计字号；已 Scaled 的调用再缩一次也无妨（设置档位通常 ≤1.2）
+        label.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(size));
         label.AddThemeColorOverride("font_color", color);
         return label;
     }
 
     private static Label MakeCaption(string text)
     {
-        var label = MakeLabel(text, 16, new Color(0.45f, 0.36f, 0.26f));
+        var label = MakeLabel(text, 16, PaperUi.Muted);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         return label;
     }

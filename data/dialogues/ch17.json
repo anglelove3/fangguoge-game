@@ -112,6 +112,106 @@
         "portrait": "jie_smile"
       }
     ],
+    "travel_scrapbook_echo": [
+      {
+        "speaker": "",
+        "text": "（合订手账合上。纸边还有一点点潮，像刚从路上带回来。）"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "翻完了？",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "翻完了。原来三程路，能收成这么薄的一本。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "薄没关系。记得的都在里面。",
+        "portrait": "jie_shy"
+      }
+    ],
+    "travel_echo_slow": [
+      {
+        "speaker": "",
+        "text": "（桌角还压着那几张旧车票。手账翻到南昌那一页，纸边已经有点软了。）"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "那一趟南昌，你后来最记得什么？",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "不是哪一站。是我们后来真的没赶。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "嗯。慢一点，也还是回到家了。",
+        "portrait": "jie_shy"
+      }
+    ],
+    "travel_echo_care": [
+      {
+        "speaker": "",
+        "text": "（旧车票压在手账下面。旁边那只补过的包，还留着不太齐的针脚。）"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "那一趟南昌，你后来最记得什么？",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "你每走一段，就回头问我累不累。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "现在也问。只是不用隔着一条街了。",
+        "portrait": "jie_shy"
+      }
+    ],
+    "travel_echo_play": [
+      {
+        "speaker": "",
+        "text": "（桌上的车票被画了两笔。谁画的，已经没人肯认。）"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "那一趟南昌，你后来最记得什么？",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "走岔的那段路。还有你笑得蹲下去。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "那不叫走岔。那条路后来也到家了。",
+        "portrait": "jie_shy"
+      }
+    ],
+    "travel_echo_keepsake": [
+      {
+        "speaker": "",
+        "text": "（桌上还放着从路上带回来的小东西。车票也好，贝壳也好，都没收得太远。）"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "这些还留着啊。",
+        "portrait": "jie_smile"
+      },
+      {
+        "speaker": "我",
+        "text": "路走完了，总得有点东西替它坐一会儿。"
+      },
+      {
+        "speaker": "江晚萤",
+        "text": "那就放着。桌子还够用。",
+        "portrait": "jie_shy"
+      }
+    ],
     "tone_sunny": [
       {
         "speaker": "我",
