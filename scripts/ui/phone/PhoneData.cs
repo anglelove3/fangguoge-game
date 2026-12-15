@@ -26,6 +26,8 @@ public static class PhoneData
         public string Kind { get; set; } = "demo";  // real = 能真的玩；demo = 演示彩蛋
         public bool DarkGlyph { get; set; }         // 浅色图标用深色字
         public List<string> Lines { get; set; } = new(); // 演示版里那几行字
+        /// <summary>进入该章号后才出现在桌面（0=序章起就有；缺省 0）</summary>
+        public int FromChapter { get; set; }
     }
 
     public class SongEntry
@@ -36,6 +38,8 @@ public static class PhoneData
         public string Cover { get; set; } = "";     // 封面图
         public bool Locked { get; set; }
         public string Hint { get; set; } = "";      // 放不出来时的提示
+        /// <summary>进入该章号后才进歌单（缺省 0）</summary>
+        public int AfterChapter { get; set; }
     }
 
     public class PhotoEntry
@@ -43,6 +47,8 @@ public static class PhoneData
         public string Photo { get; set; } = "";
         public string Caption { get; set; } = "";
         public string RequiresChoice { get; set; } = "";
+        /// <summary>进入该章号后才进相册（缺省 0）</summary>
+        public int AfterChapter { get; set; }
     }
 
     public class MailEntry

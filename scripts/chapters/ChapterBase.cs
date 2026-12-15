@@ -329,8 +329,8 @@ public partial class ChapterBase : Control
         // 调用子类的自定义初始化（虚方法，子类可以重写）
         OnChapterReady();
 
-        // 首局上手：进第一章时一次性轻提示（可关：看过就记 onboarding_tips）
-        if (ChapterIndex == 1)
+        // 首局上手：序章或第一章一次性轻提示（可关：看过就记 onboarding_tips）
+        if (ChapterIndex is 0 or 1)
             CallDeferred(nameof(MaybeShowOnboardingTips));
 
         // 薄章闲笔提示：避开分手/晚安/海边等重锤章（4/5/7），只留真·薄场
@@ -353,6 +353,9 @@ public partial class ChapterBase : Control
         string key = $"structure_eyebrow_{ChapterIndex}";
         bool showcase = GameSettings.Instance?.ShowcaseHints == true;
         bool spine = IsDemoSpineChapter(ChapterIndex);
+        // 前三章结构眉题默认收声（分手戏前少一层系统旁白）；作品集演示仍按脊骨规则弹
+        if (!showcase && ChapterIndex <= 3)
+            return;
         // 演示模式：骨架章每次可再弹；非骨架只首次，避免跳章连弹
         if (showcase)
         {
@@ -383,8 +386,8 @@ public partial class ChapterBase : Control
 
     private static string StructureBeatFor(int chapter) => chapter switch
     {
-        3 => "主线对白 → 钥匙组件 → 天平三幕热点 + 闲笔",
-        4 => "校园热点 → 拉扯组件 → 她视角 / 分手抉择",
+        3 => "对白 → 钥匙 → 天平三幕",
+        4 => "校园热点 → 拉扯 → 分手抉择",
         5 => "宿舍对白 → 手机 QQ 空间 → 发现演出 / 睡下",
         6 => "深夜聊天 → 打了又删 → 旧线余波",
         7 => "长亭对白 → 水漂组件 → 放下的那一下",
@@ -410,12 +413,14 @@ public partial class ChapterBase : Control
         if (gm == null || gm.HasChoice("onboarding_tips"))
             return;
         gm.RecordChoice("onboarding_tips", 1);
-        // 错开半秒，别跟章标题抢
+        // 错开半秒，别跟章标题抢；前三章只留一句，密度留给对白
         GetTree().CreateTimer(0.6).Timeout += () =>
         {
             DialogueManager.Instance?.ShowMetaToast(
-                "这一路可以这样走",
-                "手机随时能翻 · H 回想说过的话 · S 跳过已读 · 背包里有捡到的东西。慢慢来就好。");
+                "顺手一点",
+                ChapterIndex == 0
+                    ? "角落可以点一两点。手机在背包里。"
+                    : "手机在背包里 · H 回想 · S 跳过已读。");
         };
     }
 

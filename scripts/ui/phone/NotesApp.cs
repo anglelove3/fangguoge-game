@@ -152,7 +152,7 @@ public partial class NotesAppPage : PhoneAppPage
         {
             var empty = new Label
             {
-                Text = "（没有备忘录）",
+                Text = DataStore.Text("notes.empty"),
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             empty.AddThemeFontSizeOverride("font_size", 24);
@@ -181,7 +181,7 @@ public partial class NotesAppPage : PhoneAppPage
         {
             var empty = new Label
             {
-                Text = "（没有备忘录）",
+                Text = DataStore.Text("notes.empty"),
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             empty.AddThemeFontSizeOverride("font_size", 24);
@@ -265,7 +265,7 @@ public partial class NotesAppPage : PhoneAppPage
         {
             var badge = new Label
             {
-                Text = "草稿",
+                Text = DataStore.Text("notes.draft_badge"),
                 MouseFilter = MouseFilterEnum.Ignore,
                 HorizontalAlignment = HorizontalAlignment.Right,
             };
@@ -346,7 +346,7 @@ public partial class NotesAppPage : PhoneAppPage
 
         var hint = new Label
         {
-            Text = "（点任意处返回）",
+            Text = DataStore.Text("notes.tap_back"),
             MouseFilter = MouseFilterEnum.Ignore,
             HorizontalAlignment = HorizontalAlignment.Center,
         };

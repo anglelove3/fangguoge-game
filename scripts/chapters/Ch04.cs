@@ -8,7 +8,7 @@ using System.Collections.Generic;
 /// 以前分过一次又复合过——这次是真的。
 ///
 /// 【流程】
-/// 开场独白 → 热点探索（喷泉/长椅/灯柱）→ 见她 → 拉扯演出（TugOfWar）→
+/// 开场独白 → 热点探索（喷泉/门楼/灯柱）→ 见她 → 拉扯演出（TugOfWar）→
 /// 心声三选一（再抱一下/问一个问题/看着她走）→ 放手长镜头 → 尾声 → 接《晚安》
 ///
 /// 【拉扯演出】她说要走 → TugOfWar：按住=抓住手腕，追不上=滑脱，松开=主动放手。
@@ -92,7 +92,7 @@ public partial class Ch04 : ChapterBase
                     return;
                 if (foundItems.Count > 0 || !hintLabel.Visible)
                     return;
-                hintLabel.Text = "喷泉、长椅、灯柱——先走一圈，再去见她。";
+                hintLabel.Text = "喷泉、门楼、灯柱——先走一圈，再去见她。";
             };
         }
 

@@ -169,8 +169,8 @@ public partial class Ch03 : ChapterBase
     {
         // 天平三件记忆之前，先过一串钥匙：垫一句手递，避免「放上去吧」后立刻被全屏挡住。
         DialogueManager.Instance?.ShowMetaToast(
-            "组件 · 天平",
-            "关卡组件：钥匙一拍 → 三张记忆上盘 → 可拖实物加码。重量在 numeric 之外的演出层。");
+            "天平",
+            "先处理钥匙，再把三张记忆放上天平。能拖的东西也可以加上去。");
         DialogueManager.Instance.PlayLines(new List<DialogueLine>
         {
             new() { Speaker = "我", Text = "（手边还多出一串钥匙。实验室的、宿舍的，还有心里那把。）" },

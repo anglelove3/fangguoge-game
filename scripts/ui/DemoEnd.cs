@@ -91,6 +91,33 @@ public partial class DemoEnd : Control
         shareEndingName = endingName;
         shareEpilogue = DataStore.Text(endingKey);
 
+        // 结局壁纸：压在纯色底上，和回廊「后来 · ××」同源
+        string wallPath = endingNow switch
+        {
+            EndingType.SunnyDay => "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+            EndingType.SouthWind => "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
+            EndingType.NowIUnderstand => "res://assets/art/backgrounds/ch17_meet_v2.jpg",
+            _ => "res://assets/art/backgrounds/dorm_break_night_v4.jpg",
+        };
+        if (ResourceLoader.Exists(wallPath))
+        {
+            var wall = new TextureRect
+            {
+                Name = "EndingWallpaper",
+                Texture = GD.Load<Texture2D>(wallPath),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                Modulate = new Color(1, 1, 1, 0.38f),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            wall.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(wall);
+            MoveChild(wall, 0);
+            var veil = GetNodeOrNull<ColorRect>("Background");
+            if (veil != null)
+                veil.Color = new Color(0.06f, 0.05f, 0.04f, 0.72f);
+        }
+
         // 收尾曲按结局走：晴天是暖的，南风是释然，寄居蟹回到最静的那首，开始懂了让主题曲回来
         string endBgm = endingNow switch
         {

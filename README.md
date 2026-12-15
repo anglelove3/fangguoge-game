@@ -6,12 +6,12 @@
 
 | 版本 | 内容 | 下载 |
 |---|---|---|
-| **HR / 试玩包 v1.53.0**（与本机同口径） | 全 22 章；解压即玩；选择因果+续玩卖点+社交回声 | [⬇ 点击下载 fangguoge-demo-win64.zip](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) |
+| **HR / 试玩包 v1.56.0**（与本机同口径） | 全 22 章；解压即玩；冷场教学减噪+手机前三章收窄 | [⬇ 点击下载 fangguoge-demo-win64.zip](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) |
 | 试玩 Release 页 | Windows 免安装 · 双击 `fangguoge-demo.exe` | [fangguoge-demo Releases](https://github.com/anglelove3/fangguoge-demo/releases/latest) |
 | 开发仓 | 源码、美术和数据 | [fangguoge-game](https://github.com/anglelove3/fangguoge-game) |
 
 > 试玩版单独放在 **[fangguoge-demo](https://github.com/anglelove3/fangguoge-demo)**（只放发布物）；
-> 本仓库是开发仓。当前 **v1.53.0** 与 [latest 试玩包](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) **同口径**。
+> 本仓库是开发仓。当前 **v1.56.0** 与 [latest 试玩包](https://github.com/anglelove3/fangguoge-demo/releases/latest/download/fangguoge-demo-win64.zip) **同口径**。
 
 > 设计文档：[`docs/设计总案_v1.3.md`](docs/设计总案_v1.3.md)（以实装为准的章节对齐表 + 玩法全景，已更新到 v1.4.0 口径）
 
@@ -62,8 +62,8 @@ Godot 4.7.2（Mono/.NET 8）· C# 3.31 万行（84 个文件）· GDScript 测�
 - `data/` — 剧情/聊天/角色卡/数值等 JSON（93 份）
 - `scenes/` — 场景文件（各章 + UI）
 - `CHANGELOG.md` — 每轮发布说明（日期 + 改动明细 + 回归数字）
-- Releases — 试玩包在 [fangguoge-demo](https://github.com/anglelove3/fangguoge-demo)。`latest` 与本仓 **v1.53.0** 同口径，解压即玩
+- Releases — 试玩包在 [fangguoge-demo](https://github.com/anglelove3/fangguoge-demo)。`latest` 与本仓 **v1.56.0** 同口径，解压即玩
 
 ## 📜 素材说明
 
-水彩背景与立绘由开发者以生成式工具辅助绘制后人工修边入库；BGM 以双主打（前女友 / 现女友小太阳占位）与 Kevin MacLeod（CC-BY）气氛曲为主，菜单辅曲含 Gymnopédie No.1；音效部分为程序合成。详见 `assets/audio/音乐说明.txt`。
+水彩背景与立绘由开发者以生成式工具辅助绘制后人工修边入库；BGM 以双主打（前女友 / 现女友小太阳·成曲待覆盖）与 Kevin MacLeod（CC-BY）气氛曲为主，菜单辅曲含 Gymnopédie No.1；音效部分为程序合成。详见 `assets/audio/音乐说明.txt`。

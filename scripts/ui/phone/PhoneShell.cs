@@ -31,7 +31,19 @@ public static class PhoneWallpaper
     {
         get
         {
-            int ch = GameManager.Instance?.CurrentChapter ?? 0;
+            var gm = GameManager.Instance;
+            // 通关后：按本局后来换壁纸（与回廊结局格同源）
+            if (gm != null && (gm.Cleared || gm.CurrentChapter >= 99))
+            {
+                return gm.GetEndingType() switch
+                {
+                    EndingType.SunnyDay => "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+                    EndingType.SouthWind => Warm,
+                    EndingType.NowIUnderstand => "res://assets/art/backgrounds/ch17_meet_v2.jpg",
+                    _ => Cold,
+                };
+            }
+            int ch = gm?.CurrentChapter ?? 0;
             // 第三章分手 → 第八章放过自己的低谷期：雨窗
             if (ch >= 4 && ch <= 8) return Cold;
             // 第九章三点水（认识江洁）之后：向日葵暖阳——她是个 sunshine girl
@@ -481,9 +493,13 @@ public partial class PhoneDesktop : Control
         grid.AddThemeConstantOverride("v_separation", 22);
         center.AddChild(grid);
 
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         foreach (var app in PhoneData.Data.Apps)
         {
             if (app == null || string.IsNullOrEmpty(app.Id))
+                continue;
+            // 前三章桌面收窄：FromChapter 未到的 App 先不亮
+            if (app.FromChapter > chapter)
                 continue;
             var icon = new AppIcon(app);
             icon.Chosen += id => AppLaunched?.Invoke(id);

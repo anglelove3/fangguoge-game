@@ -515,9 +515,7 @@ public partial class ColdTable : Control
         {
             Texture = ResourceLoader.Exists("res://assets/art/backgrounds/ch18_date_v3.jpg")
                 ? GD.Load<Texture2D>("res://assets/art/backgrounds/ch18_date_v3.jpg")
-                : ResourceLoader.Exists("res://assets/art/backgrounds/ch18_date_v2.jpg")
-                    ? GD.Load<Texture2D>("res://assets/art/backgrounds/ch18_date_v2.jpg")
-                    : null,
+                : null,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore,
@@ -816,16 +814,25 @@ public partial class ColdTable : Control
                 ? $"成长 +{battleGrowth} · 《{stageNow.Title}》"
                 : $"成长 +{battleGrowth} · 距《{next.Title}》还差 {Math.Max(0, next.Min - (GameManager.Instance?.Growth ?? playerGrowth))} 点";
         string diffLine = EasyMode ? "本局难度 · 轻松（最佳评级与标准分开记）" : "本局难度 · 标准";
+        // 默认两行：反应 + 带走；气氛/成长细节进「怎么算的」
         settleBody.Text =
             reaction +
-            $"\n{diffLine}" +
-            $"\n气氛 {atmosphere} / {maxAtmosphere}" +
-            (bossDown ? " · 冷场王打散了" : "") +
-            (comboTriggered ? " · 本局触发过连携" : "") +
-            $"\n带走：{rewards.Replace("\n", " · ")}" +
-            $"\n{growthLine}";
+            $"\n带走：{rewards.Replace("\n", " · ")}";
         if (DailyMode)
             settleBody.Text += $"\n今日旁契 {(DailyGoalMetNow() ? "接住了" : "还差一点")}";
+        if (GameSettings.Instance?.ShowcaseHints == true)
+        {
+            settleBody.Text =
+                reaction +
+                $"\n{diffLine}" +
+                $"\n气氛 {atmosphere} / {maxAtmosphere}" +
+                (bossDown ? " · 冷场王打散了" : "") +
+                (comboTriggered ? " · 本局触发过连携" : "") +
+                $"\n带走：{rewards.Replace("\n", " · ")}" +
+                $"\n{growthLine}";
+            if (DailyMode)
+                settleBody.Text += $"\n今日旁契 {(DailyGoalMetNow() ? "接住了" : "还差一点")}";
+        }
 
         int warmthBonus = NumericData.CombatWarmthBonus(playerGrowth);
         float critBonus = NumericData.CombatCritBonus(playerGrowth);
@@ -849,7 +856,12 @@ public partial class ColdTable : Control
             ? $"\n效率 {EfficiencyScore()} · {totalTicks} 拍 · 打散 {cardsLost} 张牌 · 暖场花费 {warmthSpent}"
             : "";
         settleDetail.Text =
-            formulaBlock +
+            $"{diffLine}" +
+            $"\n气氛 {atmosphere} / {maxAtmosphere}" +
+            (bossDown ? " · 冷场王打散了" : "") +
+            (comboTriggered ? " · 本局触发过连携" : "") +
+            $"\n{growthLine}" +
+            $"\n\n{formulaBlock}" +
             $"\n\n分数 {total}" +
             $"\n得分构成：伤害 {damageDealt}×{sc.DamageWeight} · 击破 {killCount}×{sc.KillWeight} · 守波 {wavesCleared}×{sc.WaveClearWeight} · 气氛 {atmosphere}×{sc.AtmosphereWeight}" +
             (bossDown ? $" · 冷场王 +{sc.BossWeight}" : "") +
@@ -863,9 +875,13 @@ public partial class ColdTable : Control
         Punch(settleGrade, 1.25f);
         if (collectLabel != null)
             Punch(collectLabel, 1.12f);
-        SetShowcaseCue(names.Count > 0
-            ? $"卡册收纳 · 本局带进 {names.Count} 张：{string.Join("、", names)}"
-            : "卡册收纳 · 这一局没有新牌入册");
+        // 卡册旁白只在作品集演示常驻；默认结算两行已够，桌下再叠一句会抢焦
+        if (showcase)
+        {
+            SetShowcaseCue(names.Count > 0
+                ? $"卡册收纳 · 本局带进 {names.Count} 张：{string.Join("、", names)}"
+                : "卡册收纳 · 这一局没有新牌入册");
+        }
         Sfx(grade == 0 ? AudioManager.SfxPartyPopper : AudioManager.SfxConfirm, -10f);
     }
 
@@ -902,6 +918,8 @@ public partial class ColdTable : Control
         {
             tutorialPanel.Visible = false;
             GameManager.Instance?.RecordChoice("ch18_cold_taught", 1);
+            // 首局布阵一句：旗标要到 StartWave 再写，否则下一拍 Refresh 会立刻收掉
+            SetShowcaseCue("前排挡这一路，后排产暖场。摆好再开始第 1 波。");
             Sfx(AudioManager.SfxConfirmSoft);
         };
         box.AddChild(btn);
@@ -1148,6 +1166,9 @@ public partial class ColdTable : Control
         slots[lane] = new CardInst { Def = card, BonusHp = bonus, Hp = card.Hp + bonus };
         if (!cardsUsed.Contains(card.Id))
             cardsUsed.Add(card.Id);
+        // 手牌长说明：首枚落子后再收短，避免教学浮层底下就被烧旗
+        if (GameManager.Instance != null && !GameManager.Instance.HasChoice("ch18_hand_taught"))
+            GameManager.Instance.RecordChoice("ch18_hand_taught", 1);
         Log($"放下「{card.Name}」（{card.SourceName}）。{card.Text}");
         if (card.OnPlace == "heal2")
         {
@@ -1293,6 +1314,9 @@ public partial class ColdTable : Control
         phase = Phase.Auto;
         interruptCue.Text = $"第 {wave} 波 · 留一句话的位置";
         Log($"第 {wave} 波 · {def.Title}。{def.Intro}");
+        // 首波开打：收掉「布阵一次」旁白，后续波留给连携提示
+        if (wave == 1)
+            GameManager.Instance?.RecordChoice("ch18_deploy_taught", 1);
         Sfx(AudioManager.SfxCardFly, -14f, 0.95f);
         Refresh();
         // 冷场入场：每一路冒头时弹一下，Boss 更沉
@@ -1552,10 +1576,10 @@ public partial class ColdTable : Control
         interruptAwait = new TaskCompletionSource<bool>();
         interruptCue.Text = "选一句接住这一拍";
         Log("话到嘴边了。点亮的那几句里选一句，也可以先听着。");
+        // 旗标挪到真正接话/先听着之后写，好让本拍 Refresh 仍能亮首局插话旁白
         var gmTeach = GameManager.Instance;
         if (gmTeach != null && !gmTeach.HasChoice("ch18_interrupt_taught"))
         {
-            gmTeach.RecordChoice("ch18_interrupt_taught", 1);
             DialogueManager.Instance?.ShowMetaToast(
                 "插话令",
                 "战斗中途可以接一句——撑气氛、护后排，或先听着。每波只有一次。");
@@ -1595,6 +1619,8 @@ public partial class ColdTable : Control
 
         interruptUsedThisWave = true;
         interruptIds.Add(interrupt.Id);
+        if (GameManager.Instance != null && !GameManager.Instance.HasChoice("ch18_interrupt_taught"))
+            GameManager.Instance.RecordChoice("ch18_interrupt_taught", 1);
         switch (interrupt.Effect)
         {
             case "atmo2":
@@ -1627,7 +1653,9 @@ public partial class ColdTable : Control
         }
         watchers?.PulseListen();
         SetShowcaseCue($"插话 · 「{interrupt.Name}」——桌上气氛跟着偏了一点。");
-        DialogueManager.Instance?.ShowMetaToast("插话", $"「{interrupt.Name}」落下去。对面听进去了。");
+        // 桌角 FloatText 已反馈；MetaToast 仅作品集演示再弹，减噪音
+        if (GameSettings.Instance?.ShowcaseHints == true)
+            DialogueManager.Instance?.ShowMetaToast("插话", $"「{interrupt.Name}」落下去。对面听进去了。");
         FlashInterruptEffect(interrupt.Effect);
         CloseInterrupt();
         Sfx(AudioManager.SfxConfirmSoft, -15f, 1.1f);
@@ -1680,6 +1708,8 @@ public partial class ColdTable : Control
             FloatText(actionRow, "先听着", PaperUi.Muted, 18);
         }
         interruptUsedThisWave = true;
+        if (GameManager.Instance != null && !GameManager.Instance.HasChoice("ch18_interrupt_taught"))
+            GameManager.Instance.RecordChoice("ch18_interrupt_taught", 1);
         Log("先听着。这一波就听到这儿。");
         CloseInterrupt();
         Sfx(AudioManager.SfxClick, -18f);
@@ -2169,11 +2199,16 @@ public partial class ColdTable : Control
         }
         if (handCaption != null)
         {
+            // 长说明只靠首枚落子（或作品集演示）收短，不在 Refresh 里提前烧旗
+            bool longHand = GameSettings.Instance?.ShowcaseHints == true
+                || GameManager.Instance?.HasChoice("ch18_hand_taught") != true;
             handCaption.Text = phase == Phase.Interrupt
-                ? "插话（点亮的一句接住这一拍；先听着也行）"
+                ? (longHand ? "插话（点亮的一句接住这一拍；先听着也行）" : "插话 · 选一句，或先听着")
                 : phase == Phase.Intermission
-                    ? "行动卡（三选一，定下一波节奏）"
-                    : "手牌（先点牌，再点格子；点已放的牌可收回重摆）";
+                    ? (longHand ? "行动卡（三选一，定下一波节奏）" : "行动卡 · 三选一")
+                    : (longHand
+                        ? "手牌（先点牌，再点格子；点已放的牌可收回重摆）"
+                        : "手牌 · 先点牌，再点格子");
         }
         if (interruptCue != null)
         {
@@ -2188,22 +2223,30 @@ public partial class ColdTable : Control
                     : PaperUi.Accent);
         }
         mainButton.Disabled = phase == Phase.Auto || phase == Phase.Interrupt || phase == Phase.Intermission;
+        bool showcase = GameSettings.Instance?.ShowcaseHints == true;
         if (phase == Phase.Deploy)
         {
             mainButton.Text = $"开始第 {wave} 波";
-            SetShowcaseCue($"布阵 · 前排挡冷场，后排产暖场。看清三路再落子。（第 {wave} 波）");
+            // 首局布阵旁白一次；之后留给「连携差一张」，作品集演示才每波重挂
+            bool firstDeploy = wave == 1
+                && GameManager.Instance?.HasChoice("ch18_deploy_taught") != true;
+            if (showcase || firstDeploy)
+                SetShowcaseCue($"布阵 · 前排挡冷场，后排产暖场。看清三路再落子。（第 {wave} 波）");
         }
         else if (phase == Phase.Auto)
             mainButton.Text = "打着呢……";
         else if (phase == Phase.Interrupt)
         {
             mainButton.Text = "选上面一句 · 本钮先不用";
-            SetShowcaseCue("插话令 · 每波一次：撑气氛 / 护后排 / 或先听着。");
+            bool firstInterrupt = GameManager.Instance?.HasChoice("ch18_interrupt_taught") != true;
+            if (showcase || firstInterrupt)
+                SetShowcaseCue("插话令 · 每波一次：撑气氛 / 护后排 / 或先听着。");
         }
         else if (phase == Phase.Intermission)
         {
             mainButton.Text = "先选一张行动卡";
-            SetShowcaseCue("波间行动 · 三选一，定下一波节奏。");
+            if (showcase)
+                SetShowcaseCue("波间行动 · 三选一，定下一波节奏。");
         }
         else if (phase == Phase.Done)
             mainButton.Text = "收好卡册，回到饭桌";
@@ -2587,7 +2630,8 @@ public partial class ColdTable : Control
             FloatText(warmthLabel, $"连携·{combo.Name}", new Color(1f, 0.85f, 0.45f), 30);
             if (titleLabel != null)
                 FloatText(titleLabel, combo.Name, new Color(0.85f, 0.55f, 0.18f), 26);
-            DialogueManager.Instance?.ShowMetaToast("连携", $"{combo.Name}——{combo.Text}");
+            if (GameSettings.Instance?.ShowcaseHints == true)
+                DialogueManager.Instance?.ShowMetaToast("连携", $"{combo.Name}——{combo.Text}");
             Sfx(AudioManager.SfxConfirmSoft, -14f, 1.3f);
             // 连携图鉴：第一次打出就入账（Journey / 成就「六味成席」认它）
             string catalogKey = "ch18_combo_" + combo.A + "+" + combo.B;

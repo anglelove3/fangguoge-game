@@ -131,6 +131,56 @@
       "bg": "res://assets/art/backgrounds/ch17_meet_v2.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch17.jpg",
       "caption": "谁也没放下自己的事。人还是在这一张桌上。"
+    },
+    {
+      "chapter": 90,
+      "name": "罗曼蒂克的绿台面",
+      "bg": "res://assets/art/backgrounds/ch09_luoman_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch90.jpg",
+      "caption": "系列赛拿下之后，这张绿呢才真正亮起来。",
+      "unlockChoice": "billiard_series_wins",
+      "lockedText": "主菜单「玩法」里打赢台球系列赛，这里会亮一格。",
+      "epigraph": "别急。先趴下来，找你的线。"
+    },
+    {
+      "chapter": 91,
+      "name": "后来 · 晴天",
+      "bg": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch21.jpg",
+      "caption": "阳台不大，刚好放两把椅子。天气晴的时候，她还是会先告诉你。",
+      "unlockChoice": "ending_seen_1",
+      "lockedText": "走到「晴天」那条后来，这里会亮。",
+      "epigraph": "幸好那天，我们都没有躲。"
+    },
+    {
+      "chapter": 92,
+      "name": "后来 · 南风",
+      "bg": "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch20.jpg",
+      "caption": "风换了个方向。慢一点，也走到了。",
+      "unlockChoice": "ending_seen_2",
+      "lockedText": "走到「南风」那条后来，这里会亮。",
+      "epigraph": "有些路，是往南走出来的。"
+    },
+    {
+      "chapter": 93,
+      "name": "后来 · 寄居蟹",
+      "bg": "res://assets/art/backgrounds/dorm_break_night_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch05.jpg",
+      "caption": "壳换了几个。只是后来有个晴天，你破天荒地先开了一次口。",
+      "unlockChoice": "ending_seen_3",
+      "lockedText": "走到「寄居蟹」那条后来，这里会亮。",
+      "epigraph": "躲起来，也是一种过法。"
+    },
+    {
+      "chapter": 94,
+      "name": "后来 · 开始懂了",
+      "bg": "res://assets/art/backgrounds/ch17_meet_v2.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch17.jpg",
+      "caption": "要收好的从来不是东西，是当时没说出口的话。",
+      "unlockChoice": "ending_seen_4",
+      "lockedText": "走到隐藏结局「开始懂了」，这里会亮。",
+      "epigraph": "懂，从来不是算出来的。"
     }
   ]
 }

@@ -56,7 +56,7 @@ public partial class AudioManager : Node
 	// ── 双主打（v1.25）：前女友 / 现女友小太阳；旧 Gym 系降为辅曲，详见 音乐说明.txt
 	public const string BgmExTheme = "res://assets/audio/bgm/bgm_ex_theme_v1.mp3";       // 前女友主打（Reminiscing）
 	public const string BgmExDark = "res://assets/audio/bgm/bgm_ex_dark_v1.mp3";         // 撕裂深夜暗版（Past Sadness）
-	public const string BgmSunTheme = "res://assets/audio/bgm/bgm_sun_theme_v1.mp3";     // 现女友小太阳·占位曲（Happy Alley；成曲覆盖同路径）
+	public const string BgmSunTheme = "res://assets/audio/bgm/bgm_sun_theme_v1.mp3";     // 现女友小太阳（Happy Alley；成曲覆盖同路径）
 	public const string BgmSunDate = "res://assets/audio/bgm/bgm_sun_date_v1.mp3";       // 约会近版（Smoother Move）
 	public const string BgmSunTravel = "res://assets/audio/bgm/bgm_sun_travel_v1.mp3";   // 旅行开阔（Carefree）
 	public const string BgmCombat = "res://assets/audio/bgm/bgm_combat_v1.mp3";           // 冷场独立气氛（Thinking Music）
@@ -93,9 +93,10 @@ public partial class AudioManager : Node
 	{
 		[BgmExTheme] = 4f,
 		[BgmExDark] = 6f,
-		[BgmSunTheme] = 2f,
-		[BgmSunDate] = 1f,
-		[BgmSunTravel] = 0f,
+		// 小太阳系略抬，减轻 ch10→11 / 暗版→现女友线切曲时的掉响
+		[BgmSunTheme] = 4f,
+		[BgmSunDate] = 3f,
+		[BgmSunTravel] = 2f,
 		[BgmCombat] = 1f,
 		[BgmSadTrio] = 12f,
 		[BgmHeartbreaking] = 9f,

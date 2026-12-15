@@ -13,7 +13,7 @@ config_version=5
 [application]
 
 config/name="开始懂了"
-config/version="1.53.0"
+config/version="1.56.0"
 run/main_scene="res://scenes/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.png"

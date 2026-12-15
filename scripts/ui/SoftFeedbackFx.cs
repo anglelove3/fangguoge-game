@@ -136,16 +136,19 @@ public static class SoftFeedbackFx
         tw.TweenCallback(Callable.From(holder.QueueFree));
     }
 
-    /// <summary>无数字的「通向哪条后来」短标。</summary>
+    /// <summary>无数字的「通向哪条后来」短标。微幅加减不标；异号不标，避免回顾指错方向。</summary>
     public static string PathTrail(int aff, int cou)
     {
-        if (aff == 0 && cou == 0)
+        if (Mathf.Abs(aff) + Mathf.Abs(cou) < 3)
+            return "";
+        // 好感与勇气异号时，这一拍本身在拉扯，不替玩家宣称后来
+        if (aff * cou < 0)
             return "";
         if (aff >= 3 && cou >= 2)
             return "→ 往《晴天》靠近";
-        if (aff <= -2 || cou <= -2)
+        if (aff <= -3 || cou <= -3)
             return "→ 往《寄居蟹》靠近";
-        if (aff >= 1 || cou >= 1)
+        if (aff >= 2 || cou >= 2)
             return "→ 往《南风》靠近";
         if (aff < 0 || cou < 0)
             return "→ 往《寄居蟹》靠近";

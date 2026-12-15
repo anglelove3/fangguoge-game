@@ -126,8 +126,8 @@ public partial class MomentsPage : Control
                 if (firstTip)
                     gmOpen.RecordChoice("moments_social_hint", 1);
                 DialogueManager.Instance?.ShowMetaToast(
-                    "朋友圈",
-                    "点个赞、留一句——她也许会回。不在的时候，红点会替你攒着。");
+                    DataStore.Text("moments.hint_title"),
+                    DataStore.Text("moments.hint_body"));
             }
         }
         MouseFilter = MouseFilterEnum.Stop;

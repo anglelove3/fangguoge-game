@@ -87,7 +87,7 @@
     "pityFrontDraws": 3
   },
   "endings": {
-    "_comment": "起点 StatStart=50。晴天双线再抬；南风＝没掉出中位带；寄居蟹＝至少一边掉到阈值下；隐藏＝找齐隐藏物且好感仍低于起点。改表即改判定。",
+    "_comment": "起点 StatStart=50。晴天＝好感≥70 且 勇气≥65；南风＝没掉出中位带；寄居蟹＝至少一边掉到阈值下；隐藏＝找齐隐藏物且好感仍低于起点。改表即改判定。",
     "sunnyAffection": 70,
     "sunnyCourage": 65,
     "southAffection": 50,

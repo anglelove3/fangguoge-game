@@ -342,11 +342,14 @@ public partial class MusicAppPage : PhoneAppPage
         title.OffsetBottom = 802;
         AddChild(title);
 
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         var songs = PhoneData.Data.Music.Songs;
         for (int i = 0; i < songs.Count; i++)
         {
             int idx = i;
             var s = songs[i];
+            if (s.AfterChapter > chapter)
+                continue;
 
             var row = new Button
             {
@@ -477,19 +480,20 @@ public partial class MusicAppPage : PhoneAppPage
         UpdateNowPlaying();
     }
 
-    /// <summary>上一曲 / 下一曲（第十九轮 F6）：跳过锁定的歌，循环列表</summary>
+    /// <summary>上一曲 / 下一曲（第十九轮 F6）：跳过锁定 / 未到章的歌，循环列表</summary>
     private void SkipSong(bool forward)
     {
         var songs = PhoneData.Data.Music.Songs;
         if (songs.Count == 0)
             return;
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         int dir = forward ? 1 : -1;
         int idx = currentIndex < 0 ? 0 : currentIndex;
         // 最多绕一圈：全是锁定歌就原地不动
         for (int i = 0; i < songs.Count; i++)
         {
             idx = (idx + dir + songs.Count) % songs.Count;
-            if (!songs[idx].Locked)
+            if (!songs[idx].Locked && songs[idx].AfterChapter <= chapter)
             {
                 PlaySong(idx);
                 return;
@@ -746,8 +750,11 @@ public partial class AlbumAppPage : PhoneAppPage
         pad.AddChild(grid);
 
         photos.Clear();
+        int chapter = GameManager.Instance?.StoryChapter ?? 0;
         foreach (var photo in PhoneData.Data.Album)
         {
+            if (photo.AfterChapter > chapter)
+                continue;
             if (!string.IsNullOrEmpty(photo.RequiresChoice) &&
                 !(GameManager.Instance?.ChoiceHistory.ContainsKey(photo.RequiresChoice) ?? false))
                 continue;
@@ -1588,7 +1595,7 @@ public partial class SearchAppPage : PhoneAppPage
 
         var head = new Label
         {
-            Text = "搜索历史",
+            Text = DataStore.Text("phone.search_history"),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         head.AddThemeFontSizeOverride("font_size", 24);
@@ -1597,7 +1604,7 @@ public partial class SearchAppPage : PhoneAppPage
 
         if (visible.Count == 0)
         {
-            var empty = new Label { Text = "还没搜过什么。", MouseFilter = MouseFilterEnum.Ignore };
+            var empty = new Label { Text = DataStore.Text("phone.search_empty"), MouseFilter = MouseFilterEnum.Ignore };
             empty.AddThemeFontSizeOverride("font_size", 22);
             empty.AddThemeColorOverride("font_color", InkGrey);
             listBox.AddChild(empty);
@@ -1641,7 +1648,7 @@ public partial class SearchAppPage : PhoneAppPage
 
         var foot = new Label
         {
-            Text = "—— 都是些没说出口之前，先在心里过了一遍的话。",
+            Text = DataStore.Text("phone.search_footer"),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseFilter = MouseFilterEnum.Ignore,
         };
@@ -1915,7 +1922,7 @@ public partial class DemoAppPage : PhoneAppPage
         {
             var openBook = new Button
             {
-                Text = "打开合订手账",
+                Text = DataStore.Text("phone.open_album"),
                 FocusMode = FocusModeEnum.None,
                 MouseDefaultCursorShape = CursorShape.PointingHand,
             };

@@ -10,7 +10,7 @@ public static class Jukebox
     {
         (AudioManager.BgmExTheme, "前女友 · 主打", "回忆里那个人"),
         (AudioManager.BgmExDark, "前女友 · 暗版", "撕裂的深夜"),
-        (AudioManager.BgmSunTheme, "现女友 · 小太阳", "占位曲（Happy Alley / CC BY）。成曲覆盖 bgm_sun_theme_v1.mp3 即可"),
+        (AudioManager.BgmSunTheme, "现女友 · 小太阳", "Happy Alley / CC BY · 成曲覆盖同路径即可"),
         (AudioManager.BgmSunDate, "现女友 · 约会近", "只有两个人"),
         (AudioManager.BgmSunTravel, "现女友 · 旅行开阔", "一起出门"),
         (AudioManager.BgmCombat, "冷场气氛", "桌上那一局"),

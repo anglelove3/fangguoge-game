@@ -67,8 +67,8 @@ public partial class QqSpaceView : PhoneAppPage
         {
             GameManager.Instance.RecordChoice("qq_space_tip", 1);
             DialogueManager.Instance?.ShowMetaToast(
-                "QQ 空间",
-                "往下翻翻。有些动态看起来很正常——有一张，不太正常。");
+                DataStore.Text("qq_space.tip_title"),
+                DataStore.Text("qq_space.tip_body"));
         }
     }
 

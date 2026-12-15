@@ -17,7 +17,7 @@ bgm_ex_dark_v1.mp3
 
 bgm_sun_theme_v1.mp3
   曲目：Happy Alley
-  角色：现女友「小太阳」占位曲（Happy Alley / CC BY）。录视频/试玩可先听；成曲后整曲覆盖 bgm_sun_theme_v1.mp3 即可，代码映射不用改
+  角色：现女友「小太阳」（Happy Alley / CC BY）。录视频/试玩可先听；成曲后整曲覆盖 bgm_sun_theme_v1.mp3 即可，代码映射不用改
 
 bgm_sun_date_v1.mp3
   曲目：Smoother Move

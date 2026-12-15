@@ -7,7 +7,7 @@
       "authorId": "baobao",
       "avatar": "res://assets/art/chat/her_avatar_v1.png",
       "time": "刚刚",
-      "afterChapter": 3,
+      "afterChapter": 4,
       "text": "又走到江边了。这边的风还是那么大，吹得人睁不开眼。",
       "images": [
         "res://assets/art/chat/photo_riverside_v1.png"
@@ -64,7 +64,7 @@
       "authorId": "baobao",
       "avatar": "res://assets/art/chat/her_avatar_v1.png",
       "time": "2小时前",
-      "afterChapter": 3,
+      "afterChapter": 4,
       "text": "",
       "images": [
         "res://assets/art/chat/photo_back_v1.png"
@@ -113,7 +113,7 @@
       "author": "叶冰玉（高中同学）",
       "avatar": "",
       "time": "昨天",
-      "afterChapter": 3,
+      "afterChapter": 4,
       "text": "有些人啊，认识十几年，还是看不懂。……算了，不说了。睡觉。",
       "images": [],
       "likes": [

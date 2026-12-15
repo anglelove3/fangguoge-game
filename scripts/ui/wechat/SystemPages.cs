@@ -181,7 +181,7 @@ public partial class StepsRankingPage : Control
         return row;
     }
 
-    /// <summary>排行里的头像：能对上联系人的用照片，"我"用海绵宝宝，其余首字色块</summary>
+    /// <summary>排行里的头像：能对上联系人的用照片，"我"用 mc_avatar，其余首字色块</summary>
     private static Control MakeStepAvatar(string name, float size)
     {
         if (name == "我")
