@@ -15,7 +15,16 @@
     "spinRight": "右塞",
     "aimHint": "按住屏幕往后拉——拉得越远，劲越大；松手出杆",
     "sheThinks": "她在看线……",
-    "clickContinue": "点一下继续"
+    "clickContinue": "点一下继续",
+    "freeBallMe": "自由球——点台面空位放白球，再瞄准出杆",
+    "herFreeBall": "她把白球摆到了一个好位置……",
+    "suitUndecided": "花色未定 · 第一颗进的就是你的",
+    "suitSolid": "实色（1-7）",
+    "suitStripe": "花条（9-15）",
+    "eightWarn": "你：{0} ｜ 她：{1} ｜ 清完己方再收黑八",
+    "suitLeft": "{0}剩 {1} 颗",
+    "eightGo": "清完了——黑八可以打了！",
+    "herEight": "她的花色清完了，盯着黑八……"
   },
   "comments": {
     "start": [

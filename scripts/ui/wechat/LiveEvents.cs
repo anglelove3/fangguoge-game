@@ -207,13 +207,19 @@ public static class LiveEvents
     /// <summary>把消息落进会话（幂等：同一条 LiveEventId 只落一次）+ 记未读</summary>
     private static void PushMessage(EventDef def)
     {
+        // G6：选择回声进会话——因某次选择才送达的，正文后标一句
+        string body = def.Text ?? "";
+        bool echo = !string.IsNullOrEmpty(def.RequiresChoice);
+        if (echo && !body.Contains("因你说过"))
+            body += "\n（因你说过）";
         var msg = new ChatMessageData
         {
             Sender = "other",
             Type = "text",
-            Text = def.Text,
+            Text = body,
             SenderName = def.Sender,
             LiveEventId = def.Id,
+            IsEcho = echo,
         };
         // 只有"真的落进会话"才算未读——补投递时同一条会去重返回 false，
         // 不拦一下的话每开一次手机红点就 +1，读完也消不掉。

@@ -17,6 +17,82 @@ public static class TimeMachine
         public string RecordText = "";
     }
 
+    /// <summary>玩法轨直开某一组件（可忽略章节解锁，不改剧情账）。</summary>
+    public static void Launch(Control host, string id, bool ignoreUnlock = false)
+    {
+        if (host == null || string.IsNullOrEmpty(id))
+            return;
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        int reached = gm.Cleared || gm.FurthestChapter >= 99 ? 99 : gm.FurthestChapter;
+        var def = DefFor(id, gm);
+        if (def == null)
+            return;
+        if (!ignoreUnlock && reached < 99 && !ChapterJump.IsUnlocked(def.UnlockChapter, reached))
+        {
+            DialogueManager.Instance?.ShowMetaToast("还没走到", $"走到第 {def.UnlockChapter} 章后，时光机里会解锁。");
+            return;
+        }
+        Play(host, def);
+    }
+
+    private static GameDef DefFor(string id, GameManager gm)
+    {
+        foreach (var d in BuildDefs(gm))
+            if (d.Id == id)
+                return d;
+        return null;
+    }
+
+    private static GameDef[] BuildDefs(GameManager gm) => new[]
+    {
+        new GameDef
+        {
+            Id = "fog", Name = "擦亮窗雾", UnlockChapter = 2,
+            Note = "第二章 · 窗上连城",
+            Hint = "从这头的名字按住，拖到那头——雾上会留下一条线。",
+            RecordText = gm.GetChoice("tm_fog_count") > 0 ? $"擦亮过 {gm.GetChoice("tm_fog_count")} 次" : "还没擦过",
+        },
+        new GameDef
+        {
+            Id = "tug", Name = "那只快要滑走的手", UnlockChapter = 4,
+            Note = "第四章 · 抓住或松开",
+            Hint = "按住鼠标追着那只手。松开，是你自己松的；滑脱，是没追上。",
+            RecordText = gm.GetChoice("tm_tug_count") > 0
+                ? $"回去过 {gm.GetChoice("tm_tug_count")} 次 · 主动松开 {gm.GetChoice("tm_tug_release")} 次"
+                : "还没回去过",
+        },
+        new GameDef
+        {
+            Id = "stone", Name = "打水漂", UnlockChapter = 7,
+            Note = "第七章 · 江边下午",
+            Hint = "按住蓄力，松手扔出去。力度落在金色那一段，弹得最远。",
+            RecordText = gm.GetChoice("tm_stone_best") >= 0 ? $"最好的一次 · {gm.GetChoice("tm_stone_best")} 下" : "还没扔过",
+        },
+        new GameDef
+        {
+            Id = "ride", Name = "再骑一程", UnlockChapter = 12,
+            Note = "第十二章 · 公路轻操作",
+            Hint = "←→ / A D 挪车把。电量慢慢掉，撑过这一小段就行。",
+            RecordText = gm.GetChoice("tm_ride_count") > 0 ? $"回去骑过 {gm.GetChoice("tm_ride_count")} 次" : "还没再骑过",
+        },
+        new GameDef
+        {
+            Id = "cold", Name = "再守一桌", UnlockChapter = 18,
+            Note = "约会章 · 练习桌（不刷剧情奖）",
+            Hint = "五波冷场保卫战。成绩可记卡册，不推进约会。",
+            RecordText = gm.GetChoice("tm_cold_count") > 0 ? $"练习过 {gm.GetChoice("tm_cold_count")} 次" : "还没练过",
+        },
+        new GameDef
+        {
+            Id = "montage", Name = "蒙太奇回看", UnlockChapter = 16,
+            Note = "第十六章 · 点屏加速",
+            Hint = "点屏幕加速。六个日子再闪一遍。",
+            RecordText = gm.GetChoice("tm_montage_count") > 0 ? $"回看过 {gm.GetChoice("tm_montage_count")} 次" : "还没回看过",
+        },
+    };
+
     public static void Show(Control host)
     {
         if (host.GetNodeOrNull<Control>("TimeMachineLayer") != null)
@@ -71,53 +147,7 @@ public static class TimeMachine
 
         // 通关后时光机常开；二周目 Furthest 归零不把小游戏锁回去
         int reached = gm.Cleared || gm.FurthestChapter >= 99 ? 99 : gm.FurthestChapter;
-        var games = new[]
-        {
-            new GameDef
-            {
-                Id = "fog", Name = "擦亮窗雾", UnlockChapter = 2,
-                Note = "第二章 · 窗上连城",
-                Hint = "从这头的名字按住，拖到那头——雾上会留下一条线。",
-                RecordText = gm.GetChoice("tm_fog_count") > 0 ? $"擦亮过 {gm.GetChoice("tm_fog_count")} 次" : "还没擦过",
-            },
-            new GameDef
-            {
-                Id = "tug", Name = "那只快要滑走的手", UnlockChapter = 4,
-                Note = "第四章 · 抓住或松开",
-                Hint = "按住鼠标追着那只手。松开，是你自己松的；滑脱，是没追上。",
-                RecordText = gm.GetChoice("tm_tug_count") > 0
-                    ? $"回去过 {gm.GetChoice("tm_tug_count")} 次 · 主动松开 {gm.GetChoice("tm_tug_release")} 次"
-                    : "还没回去过",
-            },
-            new GameDef
-            {
-                Id = "stone", Name = "打水漂", UnlockChapter = 7,
-                Note = "第七章 · 江边下午",
-                Hint = "按住蓄力，松手扔出去。力度落在金色那一段，弹得最远。",
-                RecordText = gm.GetChoice("tm_stone_best") >= 0 ? $"最好的一次 · {gm.GetChoice("tm_stone_best")} 下" : "还没扔过",
-            },
-            new GameDef
-            {
-                Id = "ride", Name = "再骑一程", UnlockChapter = 12,
-                Note = "第十二章 · 公路轻操作",
-                Hint = "←→ / A D 挪车把。电量慢慢掉，撑过这一小段就行。",
-                RecordText = gm.GetChoice("tm_ride_count") > 0 ? $"回去骑过 {gm.GetChoice("tm_ride_count")} 次" : "还没再骑过",
-            },
-            new GameDef
-            {
-                Id = "cold", Name = "再守一桌", UnlockChapter = 18,
-                Note = "约会章 · 练习桌（不刷剧情奖）",
-                Hint = "五波冷场保卫战。成绩可记卡册，不推进约会。",
-                RecordText = gm.GetChoice("tm_cold_count") > 0 ? $"练习过 {gm.GetChoice("tm_cold_count")} 次" : "还没练过",
-            },
-            new GameDef
-            {
-                Id = "montage", Name = "蒙太奇回看", UnlockChapter = 16,
-                Note = "第十六章 · 点屏加速",
-                Hint = "点屏幕加速。六个日子再闪一遍。",
-                RecordText = gm.GetChoice("tm_montage_count") > 0 ? $"回看过 {gm.GetChoice("tm_montage_count")} 次" : "还没回看过",
-            },
-        };
+        var games = BuildDefs(gm);
 
         foreach (var def in games)
         {
@@ -279,6 +309,7 @@ public static class TimeMachine
                 ride.Start(-16f);
                 // SetBattery 按 0~100；旧码传 1f 会被当成 1% 满电出门
                 ride.SetBattery(100f, "满电出门");
+                ride.SetObjective("练习程 · 看电量告急节奏（不改剧情账）");
                 ride.AddSign("服务区 3 km", 2f);
                 ride.AddSign("关卡组件 · 与第十二章同路", 0.35f);
                 ride.AddFlavor("电台里在放很老的歌", 5f);

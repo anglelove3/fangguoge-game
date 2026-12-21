@@ -16,8 +16,9 @@ using System.Collections.Generic;
 ///
 /// 【交互约定】
 ///   - 隐形按钮（和主线热点同一套：悬停柔光、点击星光、没有框）；
-///   - 对话进行中 / 手机开着 → 点了也不响应（和其他热点一致）；
-///   - 发呆 20 秒 → 还没点过的小地方轻轻眨一下光（害羞地提醒你它在这儿）。
+///   - 对白进行中：角落仍会弱闪；点一下先「心声掠过」，不打断主对白（R1·H1）；
+///   - 手机等全屏模态开着 → 仍不响应；
+///   - 发呆 20 秒 → 还没点过的小地方轻轻眨一下光。
 /// </summary>
 public partial class FlavorSpots : Control
 {
@@ -33,7 +34,9 @@ public partial class FlavorSpots : Control
 
     private readonly List<Spot> spots = new();
     private ulong lastActivityMsec;
+    private ulong lastDialoguePulseMsec;
     private const ulong IdleHintDelayMsec = 20000;
+    private const ulong DialoguePulseMsec = 4500;
     private string chapterKey = "";
 
     /// <summary>这一幕里还没点开的"只看一次"小地方（章末错过计数用）</summary>
@@ -127,28 +130,38 @@ public partial class FlavorSpots : Control
     private void OnSpotPressed(Spot spot)
     {
         var dm = DialogueManager.Instance;
-        if (dm == null || dm.IsBusy || dm.IsUiSuppressed)
-            return; // 对话中 / 手机开着：不理
+        if (dm == null || dm.IsUiSuppressed)
+            return; // 手机/背包等全屏模态：不理
         if (spot.Once && spot.Used)
             return;
         if (spot.Lines == null || spot.Lines.Count == 0)
             return;
 
-        spot.Used = true;
-        // 点开过就落账（跨周目不清的 seenPages）：章末"还有几处没看"靠它数
-        if (spot.Once && !string.IsNullOrEmpty(chapterKey))
-            GameManager.Instance?.MarkPageSeen($"flavor_{chapterKey}_{spot.Id}");
         lastActivityMsec = Time.GetTicksMsec();
-
         HotspotGlow.Sparkle(spot.Btn);
         AudioManager.Instance?.PlaySfx(AudioManager.SfxConfirmSoft, -14f, 0.05f);
-
-        // 第三轮 B2：指尖涟漪——点击位置一圈水波散开，身体感（点下去是「碰」，不是「触发」）
         var ripple = new RippleFx
         {
             Position = spot.Btn.GlobalPosition + spot.Btn.Size / 2f,
         };
         GetTree().CurrentScene?.AddChild(ripple);
+
+        // H1：对白进行中不抢主线——心声掠过一句，仍算点过
+        if (dm.IsBusy)
+        {
+            spot.Used = true;
+            if (spot.Once && !string.IsNullOrEmpty(chapterKey))
+                GameManager.Instance?.MarkPageSeen($"flavor_{chapterKey}_{spot.Id}");
+            string whisper = spot.Lines[0]?.Text ?? "";
+            if (whisper.Length > 36)
+                whisper = whisper.Substring(0, 36) + "…";
+            dm.ShowMetaToast("角落还活着", string.IsNullOrEmpty(whisper) ? "对白空档时，角落也能点。" : whisper);
+            return;
+        }
+
+        spot.Used = true;
+        if (spot.Once && !string.IsNullOrEmpty(chapterKey))
+            GameManager.Instance?.MarkPageSeen($"flavor_{chapterKey}_{spot.Id}");
 
         dm.PlayLines(spot.Lines);
     }
@@ -207,13 +220,23 @@ public partial class FlavorSpots : Control
         }
     }
 
-    /// <summary>发呆 20 秒 → 让还没点过的小地方轻轻呼吸（其他热点有自己的 12 秒节拍，各闪各的）</summary>
+    /// <summary>发呆 20 秒 → 未点处呼吸；对白中每 4.5 秒弱闪（H1，不被跳过吃掉）。</summary>
     public override void _Process(double delta)
     {
         var dm = DialogueManager.Instance;
-        if (dm == null || dm.IsBusy || dm.IsUiSuppressed)
+        if (dm == null || dm.IsUiSuppressed)
         {
             lastActivityMsec = Time.GetTicksMsec();
+            return;
+        }
+
+        if (dm.IsBusy)
+        {
+            // 对白/已读跳过时仍提示「角落可点」，不把计时清零吃掉引导
+            if (Time.GetTicksMsec() - lastDialoguePulseMsec < DialoguePulseMsec)
+                return;
+            lastDialoguePulseMsec = Time.GetTicksMsec();
+            PulseUnused(0.25f);
             return;
         }
 
@@ -221,7 +244,11 @@ public partial class FlavorSpots : Control
             return;
 
         lastActivityMsec = Time.GetTicksMsec();
+        PulseUnused(0.35f);
+    }
 
+    private void PulseUnused(float step)
+    {
         float delay = 0f;
         foreach (var spot in spots)
         {
@@ -230,7 +257,7 @@ public partial class FlavorSpots : Control
             if (!GodotObject.IsInstanceValid(spot.Btn) || !spot.Btn.IsVisibleInTree())
                 continue;
             HotspotGlow.Pulse(spot.Glow, delay);
-            delay += 0.35f;
+            delay += step;
         }
     }
 }

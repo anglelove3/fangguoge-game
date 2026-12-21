@@ -44,6 +44,14 @@ public partial class TugOfWar : Control
         DialogueManager.Instance?.ShowMetaToast(
             "组件 · 拉扯",
             "按住不放是抓住；松开是放手。滑脱也会落幕——这一下只改心情，不改结局门。");
+        ChapterObjectives.SetBeat(4, "按住她的手；松开也是一种选择");
+        // G3：发呆几秒仍没按，底部再提一句
+        GetTree().CreateTimer(5.5).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() || resolved || holding)
+                return;
+            DialogueManager.Instance?.ShowMetaToast("点这里", "按住画面上的手，跟着它移。");
+        };
     }
 
     public override void _Input(InputEvent @event)

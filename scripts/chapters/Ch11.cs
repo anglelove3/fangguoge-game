@@ -433,6 +433,7 @@ public partial class Ch11 : ChapterBase
         }
 
         pinDone = true;
+        ChapterObjectives.Complete(11, "pin");
         hintLabel.Visible = false;
         dm.PlaySequence(ChapterId, "pin_done", () =>
         {
@@ -772,6 +773,7 @@ public partial class Ch11 : ChapterBase
         if (finished)
             return;
         finished = true;
+        ChapterObjectives.Complete(11, "night");
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
 

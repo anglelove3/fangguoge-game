@@ -1,0 +1,133 @@
+{
+  "chapters": {
+    "0": {
+      "beat": "听完这首，再走进故事",
+      "goals": [
+        { "id": "listen", "text": "把开场听完", "done_choice": "obj_ch00_listen" }
+      ]
+    },
+    "1": {
+      "beat": "日常选择也会留下痕迹",
+      "goals": [
+        { "id": "talk", "text": "把这一天的话说完", "done_choice": "obj_ch01_talk" },
+        { "id": "flavor", "text": "顺手点一处角落", "done_choice": "obj_ch01_flavor", "optional": true }
+      ]
+    },
+    "2": {
+      "beat": "宿舍里，先点发光的地方",
+      "goals": [
+        { "id": "phone", "text": "翻开枕边的手机", "done_choice": "obj_ch02_phone" },
+        { "id": "window", "text": "走到阳台门边看一眼", "done_choice": "obj_ch02_window" },
+        { "id": "fog", "text": "在窗雾上连起两座城", "done_choice": "obj_ch02_fog", "optional": true }
+      ]
+    },
+    "3": {
+      "beat": "天平三幕：放东西、看倾斜、再做决定",
+      "goals": [
+        { "id": "scale", "text": "完成天平那一幕", "done_choice": "obj_ch03_scale" },
+        { "id": "key", "text": "拿到钥匙相关线索", "done_choice": "obj_ch03_key", "optional": true }
+      ]
+    },
+    "4": {
+      "beat": "先走一圈，再去喷泉边见她",
+      "goals": [
+        { "id": "explore", "text": "看过喷泉 / 门楼 / 灯柱", "done_choice": "ch04_done_explore" },
+        { "id": "meet", "text": "走到她身边", "done_choice": "obj_ch04_meet" },
+        { "id": "tug", "text": "经历那一下拉扯", "done_choice": "obj_ch04_tug" }
+      ]
+    },
+    "5": {
+      "beat": "宿舍对白 → 手机里的发现",
+      "goals": [
+        { "id": "phone", "text": "打开手机看一眼空间", "done_choice": "obj_ch05_phone" },
+        { "id": "sleep", "text": "把这一夜过完", "done_choice": "obj_ch05_sleep" }
+      ]
+    },
+    "6": {
+      "beat": "深夜：旧聊天 → 打了又删 → 余波选择",
+      "goals": [
+        { "id": "phone", "text": "翻开枕边旧聊天", "done_choice": "obj_ch06_phone" },
+        { "id": "night", "text": "做完深夜那一选", "done_choice": "obj_ch06_night" },
+        { "id": "flavor", "text": "点一处角落闲笔", "done_choice": "obj_ch06_flavor", "optional": true }
+      ]
+    },
+    "7": {
+      "beat": "江边下午：对白之外还有水漂",
+      "goals": [
+        { "id": "talk", "text": "把长亭的话说完", "done_choice": "obj_ch07_talk" },
+        { "id": "stone", "text": "打一次水漂", "done_choice": "obj_ch07_stone", "optional": true }
+      ]
+    },
+    "8": {
+      "beat": "河堤：倒酒 / 删除引导 → 碰杯交棒",
+      "goals": [
+        { "id": "pour", "text": "完成倒酒或删除那一拍", "done_choice": "obj_ch08_pour" },
+        { "id": "toast", "text": "走到碰杯交棒", "done_choice": "obj_ch08_toast" }
+      ]
+    },
+    "9": {
+      "beat": "球房里：先点座位 / 台面，再开打",
+      "goals": [
+        { "id": "spot", "text": "在球房里选好落点", "done_choice": "obj_ch09_spot" },
+        { "id": "cue", "text": "打完这一局台球", "done_choice": "obj_ch09_cue" }
+      ]
+    },
+    "10": {
+      "beat": "婚宴：接话节点 → 夜里私聊",
+      "goals": [
+        { "id": "toast", "text": "桌上接住一两句", "done_choice": "obj_ch10_toast" },
+        { "id": "night", "text": "走到夜里私聊", "done_choice": "obj_ch10_night" }
+      ]
+    },
+    "11": {
+      "beat": "实验室：置顶她 → 夜聊收束",
+      "goals": [
+        { "id": "pin", "text": "把她放进置顶相关选择", "done_choice": "obj_ch11_pin" },
+        { "id": "night", "text": "走完夜聊收束", "done_choice": "obj_ch11_night" }
+      ]
+    },
+    "12": {
+      "beat": "准备上路：电量与雨都算事",
+      "goals": [
+        { "id": "pack", "text": "在宿舍点齐要带的", "done_choice": "obj_ch12_pack" },
+        { "id": "ride", "text": "骑完向南这一段", "done_choice": "obj_ch12_ride" }
+      ]
+    },
+    "15": {
+      "beat": "开黑三拍：跟上节奏就好",
+      "goals": [
+        { "id": "qte", "text": "完成开黑节奏", "done_choice": "obj_ch15_qte" },
+        { "id": "rest", "text": "走到靠肩余韵", "done_choice": "obj_ch15_rest" }
+      ]
+    },
+    "18": {
+      "beat": "约会：对白 → 冷场保卫战 → 余韵",
+      "goals": [
+        { "id": "talk", "text": "把饭前的话说完", "done_choice": "obj_ch18_talk" },
+        { "id": "cold", "text": "守住这桌冷场", "done_choice": "ch18_cold" },
+        { "id": "after", "text": "看完评级余韵", "done_choice": "obj_ch18_after", "optional": true }
+      ]
+    },
+    "19": {
+      "beat": "南昌：手势纸笺记下这一程怎么走",
+      "goals": [
+        { "id": "pace", "text": "选好路上的节奏", "done_choice": "travel_pace_19" },
+        { "id": "card", "text": "翻过行程牌", "done_choice": "travel_cards_19", "optional": true }
+      ]
+    },
+    "20": {
+      "beat": "赣江：照顾与合影都算数",
+      "goals": [
+        { "id": "pace", "text": "选好这一夜的节奏", "done_choice": "travel_pace_20" },
+        { "id": "photo", "text": "留下合影相关选择", "done_choice": "ch20_photo", "optional": true }
+      ]
+    },
+    "21": {
+      "beat": "潮水：同框之后，翻开合订",
+      "goals": [
+        { "id": "pace", "text": "走完潮水这一程", "done_choice": "travel_pace_21" },
+        { "id": "scrap", "text": "翻开旅行合订", "done_choice": "travel_scrapbook_opened", "optional": true }
+      ]
+    }
+  }
+}

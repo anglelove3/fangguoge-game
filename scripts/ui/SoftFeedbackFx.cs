@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 /// <summary>
 /// 选择后的软反馈：不飘「好感+3」，用灯色 + 心口低语让选择有重量。
@@ -6,6 +7,43 @@ using Godot;
 /// </summary>
 public static class SoftFeedbackFx
 {
+    /// <summary>
+    /// 选择回声摘要：从 demo_review 清单里挑已做过的，带「后来提起」与 PathTrail。
+    /// 供「这一路」/ 养成面板展示——选择不沉底。
+    /// </summary>
+    public static List<(string Where, string Line)> RecentEchoLines(int max = 6)
+    {
+        var list = new List<(string, string)>();
+        var gm = GameManager.Instance;
+        var dm = DialogueManager.Instance;
+        if (gm == null || max <= 0)
+            return list;
+
+        foreach (var item in DataStore.ReviewItems)
+        {
+            if (!gm.ChoiceHistory.TryGetValue(item.Choice, out int index) || index < 0)
+                continue;
+            string answer = dm != null
+                ? dm.GetChoiceOptionText(item.Chapter, item.GroupId, index)
+                : "";
+            if (string.IsNullOrEmpty(answer))
+                answer = "（已选）";
+            if (LiveEvents.WouldEcho(item.Choice, index))
+                answer += "（后来，她提起过）";
+            if (dm != null)
+            {
+                var (aff, cou) = dm.GetChoiceOptionDeltas(item.Chapter, item.GroupId, index);
+                string trail = PathTrail(aff, cou);
+                if (!string.IsNullOrEmpty(trail))
+                    answer += $"  {trail}";
+            }
+            list.Add((item.Where, answer));
+            if (list.Count >= max)
+                break;
+        }
+        return list;
+    }
+
     public static void Play(Node host, int affectionDelta, int courageDelta)
     {
         if (host == null || !GodotObject.IsInstanceValid(host))

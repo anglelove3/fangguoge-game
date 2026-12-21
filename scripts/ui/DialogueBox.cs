@@ -90,6 +90,7 @@ public partial class DialogueBox : Control
         ApplyTextScale();
         ApplyDialogAlpha();
         ApplyContinueHintInk();
+        KeepPortraitAbovePanel();
 
         Hide(); // 默认隐藏，需要时再显示
     }
@@ -178,6 +179,8 @@ public partial class DialogueBox : Control
             return;
         float h = Mathf.Clamp(panel.GetCombinedMinimumSize().Y, 128f, 420f);
         panel.OffsetTop = -48f - h;
+        panelBasePos = panel.Position;
+        panelBaseCaptured = true;
         // "自动播放中"角标贴着面板上沿走
         autoBadge.OffsetTop = panel.OffsetTop - 42f;
         autoBadge.OffsetBottom = panel.OffsetTop - 8f;
@@ -186,6 +189,29 @@ public partial class DialogueBox : Control
             skipBadge.OffsetTop = autoBadge.OffsetTop;
             skipBadge.OffsetBottom = autoBadge.OffsetBottom;
         }
+        // 面板向上长时，立绘跟着抬，始终停在对话框上方，不压文字
+        KeepPortraitAbovePanel();
+    }
+
+    private void KeepPortraitAbovePanel()
+    {
+        if (portraitRoot == null || !IsInstanceValid(portraitRoot) || panel == null)
+            return;
+        const float portraitH = 248f;
+        const float gap = 22f;
+        // 用面板真实上沿，避免弹出动画改 Position 后 OffsetTop 对不上
+        float panelTop = panel.GetGlobalRect().Position.Y;
+        float parentTop = GetGlobalRect().Position.Y;
+        float bottom = panelTop - parentTop - gap;
+        portraitRoot.AnchorLeft = 0.5f;
+        portraitRoot.AnchorRight = 0.5f;
+        portraitRoot.AnchorTop = 0f;
+        portraitRoot.AnchorBottom = 0f;
+        portraitRoot.OffsetLeft = -700f;
+        portraitRoot.OffsetRight = -436f;
+        portraitRoot.OffsetTop = bottom - portraitH;
+        portraitRoot.OffsetBottom = bottom;
+        portraitRoot.MoveToFront();
     }
 
     private void SetHint(bool on)
@@ -237,12 +263,15 @@ public partial class DialogueBox : Control
         bool wasHidden = !Visible; // 之前藏着吗？（决定要不要播弹出动画）
         Show();
 
+        // 先按内容收高度，再播弹出，避免动画把面板位置打回旧坐标
+        FitPanel();
         if (wasHidden)
             PlayPopIn();
 
         // 立绘在对话框之前处理，这样淡入动画和打字机同时进行
         if (portraitId != null)
             SetPortrait(portraitId);
+        KeepPortraitAbovePanel();
 
         nameLabel.Text = speaker; // 空字符串 = 旁白（没有名字）
 
@@ -339,6 +368,7 @@ public partial class DialogueBox : Control
                         ? PortraitSkeleton.PulseKind.SoftLean
                         : PortraitSkeleton.PulseKind.Nod);
                 }
+                KeepPortraitAbovePanel();
                 FadePortraitIn(fromHidden: !sameWho);
                 return;
             }
@@ -365,6 +395,7 @@ public partial class DialogueBox : Control
         }
 
         portraitRect.Texture = texture;
+        KeepPortraitAbovePanel();
         FadePortraitIn(fromHidden: true);
         // 她/他静帧换脸时轻弹一下圆框（无 Live2D 时也有反馈）
         if (who != CharacterLive2D.Who.None && GameSettings.Instance?.ReduceMotion != true)
@@ -406,6 +437,7 @@ public partial class DialogueBox : Control
         {
             panel.Position = panelBasePos;
             panel.Modulate = Colors.White;
+            KeepPortraitAbovePanel();
             return;
         }
 
@@ -418,6 +450,8 @@ public partial class DialogueBox : Control
             .SetEase(Tween.EaseType.Out)
             .SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(panel, "modulate:a", 1.0f, 0.18f);
+        tween.Chain().TweenCallback(Callable.From(KeepPortraitAbovePanel));
+        KeepPortraitAbovePanel();
     }
 
     /// <summary>
@@ -461,6 +495,9 @@ public partial class DialogueBox : Control
     public override void _Process(double delta)
     {
         if (!Visible) return;
+
+        if (portraitRoot != null && portraitRoot.Visible)
+            KeepPortraitAbovePanel();
 
         if (typing)
         {

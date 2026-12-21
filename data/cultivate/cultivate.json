@@ -1,0 +1,203 @@
+{
+  "_comment": "养成全表（一二三期）：精力、现女五档、前女两本账、任务、活动大池、压力卡、习惯、技能、专场入口。economy 为改表不改代码的消耗对照。",
+  "energyMax": 6,
+  "economy": {
+    "dateEnergy": 2,
+    "nudgeEnergy": 1,
+    "skillUpgradeEnergy": 1,
+    "attentionPenaltyEnergy": 1,
+    "blurb": "精力每日回满；养成耗精力、跳过对白不耗。剧情桌成长只发一次；自由/今日/练习见可刷口说明。"
+  },
+  "jieStages": [
+    { "id": 0, "name": "相识", "needAffection": 0, "blurb": "还只是刚认识的温度" },
+    { "id": 1, "name": "试探", "needAffection": 45, "blurb": "开始试探彼此的边界" },
+    { "id": 2, "name": "确认", "needAffection": 55, "blurb": "愿意把一些事说清楚" },
+    { "id": 3, "name": "摩擦", "needAffection": 62, "blurb": "并肩前也会顶牛" },
+    { "id": 4, "name": "并肩", "needAffection": 72, "blurb": "一起扛一点世俗的压" }
+  ],
+  "exRules": {
+    "shortName": "今晚还好",
+    "longName": "以后怎样",
+    "shortStart": 28,
+    "longStart": 38,
+    "longCap": 55,
+    "fakeFullShort": 90,
+    "fakeFullLongMax": 40,
+    "ruleLines": [
+      "短条可以甜，长条很难涨——涨也有顶。",
+      "短条满 ≠ 能在一起。长条不到线，结局只能是分开。",
+      "前女友任务的奖励是勇气 / 成长 / 真相，没有「在一起」。"
+    ]
+  },
+  "bitterTasks": [
+    {
+      "id": "ex_reread",
+      "title": "把旧聊天又翻了一遍",
+      "blurb": "做完你会更懂，但成不了恋人。",
+      "energy": 1,
+      "reward": "courage",
+      "rewardValue": 2,
+      "exShort": 6,
+      "exLong": -2
+    },
+    {
+      "id": "ex_unsent",
+      "title": "写了一句又删掉",
+      "blurb": "奖励：真相碎片。不是复合券。",
+      "energy": 1,
+      "reward": "growth",
+      "rewardValue": 3,
+      "exShort": 4,
+      "exLong": -1
+    },
+    {
+      "id": "ex_place",
+      "title": "路过曾经一起去的地方",
+      "blurb": "勇气 +2。长账不会因此抬升。",
+      "energy": 1,
+      "reward": "courage",
+      "rewardValue": 2,
+      "exShort": 5,
+      "exLong": -3
+    },
+    {
+      "id": "ex_deleted",
+      "title": "打开已删除的对话备份",
+      "blurb": "真相 + 勇气。短账微涨，长账再裂一点。",
+      "energy": 1,
+      "reward": "courage",
+      "rewardValue": 1,
+      "exShort": 3,
+      "exLong": -2
+    },
+    {
+      "id": "ex_farewell_list",
+      "title": "把告别日程勾掉一项",
+      "blurb": "成长 +4。这是功课，不是复合。",
+      "energy": 1,
+      "reward": "growth",
+      "rewardValue": 4,
+      "exShort": 2,
+      "exLong": -1
+    }
+  ],
+  "dailyPool": [
+    { "id": "d_date", "title": "约她吃一顿 / 守一桌冷场", "line": "jie", "energy": 2, "action": "cold" },
+    { "id": "d_chat", "title": "回她一条认真的消息", "line": "jie", "energy": 1, "action": "jie_chat" },
+    { "id": "d_ex", "title": "前女友线：翻一页回忆", "line": "ex", "energy": 1, "action": "ex_task" },
+    { "id": "d_social", "title": "社交：跟一位朋友刷个存在感", "line": "social", "energy": 1, "action": "social" },
+    { "id": "d_self", "title": "自我：看一眼成长进度", "line": "self", "energy": 1, "action": "growth" },
+    { "id": "d_habit", "title": "自我：完成一项习惯", "line": "self", "energy": 1, "action": "habit" },
+    { "id": "d_ktv", "title": "活动：唱 K", "line": "social", "energy": 2, "action": "act_ktv" },
+    { "id": "d_ride", "title": "活动：骑行", "line": "self", "energy": 2, "action": "act_ride" },
+    { "id": "d_mahjong", "title": "活动：麻将/台球", "line": "social", "energy": 2, "action": "act_table" },
+    { "id": "d_hike", "title": "活动：爬山", "line": "jie", "energy": 2, "action": "act_hike" },
+    { "id": "d_bar", "title": "活动：酒吧", "line": "social", "energy": 2, "action": "act_bar" }
+  ],
+  "activities": [
+    { "id": "act_ktv", "name": "唱 K", "energy": 2, "blurb": "麦递给她还是自己撑场。", "jieShort": 3, "social": 2, "pressureId": "pressure_family" },
+    { "id": "act_ride", "name": "骑行", "energy": 2, "blurb": "风里说两句真心话。", "growth": 3, "courage": 1, "pressureId": "" },
+    { "id": "act_table", "name": "麻将 / 台球局", "energy": 2, "blurb": "熟人局里的面子与站队。", "social": 3, "pressureId": "pressure_gossip" },
+    { "id": "act_hike", "name": "爬山", "energy": 2, "blurb": "半山腰聊未来，气还没顺。", "jieShort": 2, "courage": 1, "pressureId": "pressure_future" },
+    { "id": "act_travel", "name": "短途旅行", "energy": 3, "blurb": "一路上的选择都算数。", "jieShort": 4, "growth": 2, "pressureId": "pressure_money" },
+    { "id": "act_bar", "name": "酒吧", "energy": 2, "blurb": "驻唱或只喝酒——看你怎么站。", "social": 2, "courage": 1, "pressureId": "pressure_ex_shadow" },
+    { "id": "act_gym", "name": "健身", "energy": 2, "blurb": "把自己练明白一点。", "growth": 4, "courage": 1, "pressureId": "" },
+    { "id": "act_charity", "name": "公益活动", "energy": 2, "blurb": "一起发物资，少说话也并肩。", "jieShort": 2, "social": 2, "pressureId": "" },
+    { "id": "act_contest", "name": "一起参赛", "energy": 2, "blurb": "输赢次要，有没有护着她。", "jieShort": 3, "courage": 2, "pressureId": "pressure_gossip" },
+    { "id": "act_karaoke_duo", "name": "双人点歌", "energy": 1, "blurb": "选情歌还是玩笑歌。", "jieShort": 2, "social": 1, "pressureId": "" }
+  ],
+  "pressureCards": [
+    {
+      "id": "pressure_family",
+      "title": "长辈随口一问",
+      "body": "「你们什么时候稳定下来？」桌上人都看着你。",
+      "choices": [
+        { "text": "替她挡一句", "jie": 2, "courage": 2, "energy": 0 },
+        { "text": "打哈哈混过去", "jie": 0, "social": 1, "courage": -1 },
+        { "text": "沉默，让她自己答", "jie": -1, "courage": 1, "exShort": 2 }
+      ]
+    },
+    {
+      "id": "pressure_gossip",
+      "title": "熟人阴阳",
+      "body": "有人笑：「还挺黏的啊。」空气顿了一拍。",
+      "choices": [
+        { "text": "正经回一句护她", "jie": 2, "social": -1, "courage": 2 },
+        { "text": "跟着笑过去", "jie": -1, "social": 2 },
+        { "text": "换话题，拉她离席", "jie": 1, "courage": 1, "energy": 0 }
+      ]
+    },
+    {
+      "id": "pressure_future",
+      "title": "未来规划顶牛",
+      "body": "她问：「你到底想留在哪？」风把话吹散一半。",
+      "choices": [
+        { "text": "诚实说还没想清", "jie": 1, "courage": 2 },
+        { "text": "先答应一个方向", "jie": 2, "courage": -1 },
+        { "text": "反问她的答案", "jie": 0, "courage": 1, "social": 0 }
+      ]
+    },
+    {
+      "id": "pressure_money",
+      "title": "经济面子",
+      "body": "结账时两边都在掏手机。要不要撑场面？",
+      "choices": [
+        { "text": "你来请，别让她尴尬", "jie": 2, "courage": 1 },
+        { "text": "AA，说清楚", "jie": 1, "courage": 2 },
+        { "text": "等她抢着付", "jie": -1, "social": 1 }
+      ]
+    },
+    {
+      "id": "pressure_ex_shadow",
+      "title": "前女友阴影",
+      "body": "有人提起旧名字。她的眼神停了一下。",
+      "choices": [
+        { "text": "当场划清：那是过去", "jie": 2, "courage": 2, "exShort": -3 },
+        { "text": "含糊带过", "jie": -1, "exShort": 2 },
+        { "text": "事后单独跟她说清楚", "jie": 1, "courage": 1 }
+      ]
+    }
+  ],
+  "habits": [
+    { "id": "habit_sleep", "name": "按时睡", "energy": 1, "growth": 2, "courage": 0, "blurb": "把自己照顾好，才有力气对别人好。" },
+    { "id": "habit_practice", "name": "练琴 / 驻唱半小时", "energy": 1, "growth": 3, "courage": 1, "blurb": "声音稳一点，人也会稳一点。" },
+    { "id": "habit_run", "name": "慢跑或拉伸", "energy": 1, "growth": 2, "courage": 1, "blurb": "身体先到，情绪才跟得上。" },
+    { "id": "habit_journal", "name": "写三行日记", "energy": 1, "growth": 2, "courage": 0, "blurb": "写下来，才知道自己在怕什么。" }
+  ],
+  "skills": [
+    { "id": "express", "name": "表达", "max": 3, "blurb": "把话说清楚。等级影响压力卡里的「诚实」收益。", "costGrowth": 8 },
+    { "id": "boundary", "name": "边界", "max": 3, "blurb": "知道什么该拒。等级减轻抢注意力惩罚。", "costGrowth": 8 },
+    { "id": "action", "name": "行动力", "max": 3, "blurb": "少拖。等级让习惯多给 1 点成长。", "costGrowth": 10 }
+  ],
+  "socialContacts": [
+    { "id": "roommate", "name": "室友" },
+    { "id": "lab", "name": "实验室同学" },
+    { "id": "cue_friend", "name": "球友" },
+    { "id": "band", "name": "驻唱搭子" },
+    { "id": "mentor", "name": "师兄/师姐" }
+  ],
+  "softGates": [
+    {
+      "id": "gate_date_stage",
+      "chapter": 18,
+      "needJieStage": 1,
+      "title": "约会章软门",
+      "pass": "阶段已过试探，约会内容更敞亮。",
+      "fail": "阶段还早——约会仍可进，但少一段「并肩」对白余韵（演示口径）。"
+    },
+    {
+      "id": "gate_fake_full",
+      "chapter": 4,
+      "needFakeFull": true,
+      "title": "假满收束",
+      "pass": "可进入前女友假满专场。",
+      "fail": "短账未高或长账未裂——专场入口仍亮，但演出会提示条件不足。"
+    }
+  ],
+  "meterLabels": {
+    "energy": ["透支", "有点空", "还行", "充沛", "满格"],
+    "exShort": ["冷", "淡", "还好", "偏暖", "很近"],
+    "exLong": ["走不远", "裂着", "悬着", "勉强", "（仍到不了在一起）"],
+    "jie": ["疏", "试探", "靠近", "确认中", "并肩"]
+  }
+}

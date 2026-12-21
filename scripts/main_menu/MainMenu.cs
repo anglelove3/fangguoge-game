@@ -129,8 +129,7 @@ public partial class MainMenu : Control
             if (hour >= 23 || hour < 5)
                 GameManager.Instance?.RecordChoice("opened_late_night", 1);
         }
-        // 主菜单收纳：外面只留「开始 / 继续 / 玩法 / 回忆 / 档案 / 设置 / 退出」
-        // 冷场·台球·时光机进玩法；回廊·留声机·这一路进回忆；存档槽进档案
+        // 主菜单收纳：外面只留短标签；10 分钟轨 / 作品集塞进「玩法」抽屉
         {
             var vbox = GetNode<VBoxContainer>("VBoxContainer");
             void AddDrawer(string label, System.Action open)
@@ -150,10 +149,10 @@ public partial class MainMenu : Control
                 WireButtonJuice(btn);
             }
 
-            AddDrawer("玩法 · 再坐一会儿", OpenPlayDrawer);
-            AddDrawer("回忆 · 走过的地方", OpenMemoryDrawer);
-            AddDrawer("档案 · 存档与进度", OpenArchiveDrawer);
-            AddDrawer("作品集 · 120 秒演示轨", OpenDemoReel);
+            AddDrawer("玩法", OpenPlayDrawer);
+            AddDrawer("养成", () => CultivatePanel.Show(this));
+            AddDrawer("回忆", OpenMemoryDrawer);
+            AddDrawer("档案", OpenArchiveDrawer);
         }
 
         // 绑定按钮事件
@@ -345,7 +344,11 @@ public partial class MainMenu : Control
     private void OpenPlayDrawer()
     {
         var gm = GameManager.Instance;
-        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>();
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+        {
+            new() { Text = "10 分钟玩法轨 · 少对白先摸系统", Action = OpenPlayTrack },
+            new() { Text = "作品集 · 90 秒演示轨", Action = OpenDemoReel },
+        };
 
         // 通关后 / 钥匙跨周目带走：二周目开局货架也亮着。跳章越过约会或第九章，也按最远章打开。
         bool coldOpen = gm.HasChoice("ch18_cold") || gm.Cleared
@@ -454,7 +457,7 @@ public partial class MainMenu : Control
         entries.Add(new MenuDrawer.Entry { Text = "时光机 · 再玩一会儿", Action = () => TimeMachine.Show(this) });
 
         MenuDrawer.Show(this, "玩法",
-            "冷场可插话、今日有双契约；台球有残局簿。手痒了就进来坐一会儿。", entries);
+            "练习轨 / 作品集在最上。下面是冷场、台球、时光机——章内也有目标清单。", entries);
     }
 
     private void OpenMemoryDrawer()
@@ -483,7 +486,56 @@ public partial class MainMenu : Control
         MenuDrawer.Show(this, "档案", "继续直进当前章；想重玩某一段，从这里选章。", entries);
     }
 
-    /// <summary>作品集口播脊骨：开演示开关后，按 120 秒分镜跳关键幕。</summary>
+    /// <summary>
+    /// R1·H3：10 分钟玩法轨——少对白，直接摸冷场 / 骑行 / 台球 / 窗雾 / 手机。
+    /// 练习入口可忽略章节锁，不改剧情账。
+    /// </summary>
+    private void OpenPlayTrack()
+    {
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+        {
+            new()
+            {
+                Text = "① 冷场保卫战 · 练习桌（约 3 分钟）",
+                Action = () => ColdPlay.LaunchPractice(this),
+            },
+            new()
+            {
+                Text = "② 公路骑行 · 练习程（约 2 分钟）",
+                Action = () => TimeMachine.Launch(this, "ride", ignoreUnlock: true),
+            },
+            new()
+            {
+                Text = "③ 台球 · 随便打一局",
+                Action = OnCueFreePressed,
+            },
+            new()
+            {
+                Text = "④ 窗雾连城 · 拖一把就懂",
+                Action = () => TimeMachine.Launch(this, "fog", ignoreUnlock: true),
+            },
+            new()
+            {
+                Text = "⑤ 手机社交 · 从背包掏出来",
+                Action = () =>
+                {
+                    var bag = new Backpack();
+                    AddChild(bag);
+                    bag.Open();
+                },
+            },
+            new()
+            {
+                Text = "⑥ 时光机 · 自己挑一段",
+                Action = () => TimeMachine.Show(this),
+            },
+        };
+        MenuDrawer.Show(this, "10 分钟玩法轨",
+            "给面试和试玩：先摸系统，少听对白。练习桌 / 骑行 / 窗雾不改正式剧情进度。",
+            entries);
+    }
+
+    /// <summary>E1：作品集口播脊骨——先 90 秒五步，再展开长分镜。</summary>
     private void OpenDemoReel()
     {
         var gs = GameSettings.Instance;
@@ -511,14 +563,47 @@ public partial class MainMenu : Control
 
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
         {
-            new() { Text = "① QQ 空间发现 · 第五章", Action = () => Jump(5) },
-            new() { Text = "② 台球组件 · 第九章", Action = () => Jump(9) },
-            new() { Text = "③ 公路充电节点 · 第十二章", Action = () => Jump(12) },
-            new() { Text = "④ 开黑三拍 · 第十五章", Action = () => Jump(15) },
-            new() { Text = "⑤ 蒙太奇 · 第十六章", Action = () => Jump(16) },
-            new() { Text = coldLabel, Action = () => Jump(18) },
-            new() { Text = "⑦ 旅行南昌 · 第十九章", Action = () => Jump(19) },
-            new() { Text = "⑧ 潮水 / 合订 · 第二十一章", Action = () => Jump(21) },
+            // —— 90 秒主轨 ——
+            new()
+            {
+                Text = "① 90s · 跳章图例（组件标签）",
+                Action = () =>
+                {
+                    int max = GameManager.Instance?.FurthestChapter ?? 99;
+                    if (max < 0) max = 99;
+                    ChapterJump.ShowPanel(this, max >= 99 ? 99 : Math.Max(max, 18));
+                },
+            },
+            new()
+            {
+                Text = "② 90s · 公路目标条（练习程）",
+                Action = () => TimeMachine.Launch(this, "ride", ignoreUnlock: true),
+            },
+            new()
+            {
+                Text = "③ 90s · 冷场练习桌（分账 / S / 公式）",
+                Action = () => ColdPlay.LaunchPractice(this),
+            },
+            new()
+            {
+                Text = "④ 90s · 这一路（回声 / 今日 / 可刷口）",
+                Action = () => JourneyPanel.Show(this),
+            },
+            new()
+            {
+                Text = "⑤ 90s · 关系养成（今日一屏）",
+                Action = () => CultivatePanel.Show(this),
+            },
+            // —— 长分镜 ——
+            new() { Text = "— 以下为加长分镜 —", Action = () => { }, Enabled = false },
+            new() { Text = "⑥ QQ 空间 · 第五章", Action = () => Jump(5) },
+            new() { Text = "⑦ 台球 · 第九章", Action = () => Jump(9) },
+            new() { Text = "⑧ 公路剧情 · 第十二章", Action = () => Jump(12) },
+            new() { Text = "⑨ 开黑 · 第十五章", Action = () => Jump(15) },
+            new() { Text = "⑩ 蒙太奇 · 第十六章", Action = () => Jump(16) },
+            new() { Text = coldLabel.Replace("⑥", "⑪"), Action = () => Jump(18) },
+            new() { Text = "⑫ 旅行南昌 · 第十九章", Action = () => Jump(19) },
+            new() { Text = "⑬ 潮水 / 合订 · 第二十一章", Action = () => Jump(21) },
             new()
             {
                 Text = TravelScrapbook.HasAnyPage(GameManager.Instance)
@@ -529,12 +614,12 @@ public partial class MainMenu : Control
             },
             new()
             {
-                Text = "设置里可关「作品集演示」旁白",
+                Text = "设置 · 作品集演示开关",
                 Action = () => GameManager.Instance.ChangeSceneWithTransition("res://scenes/ui/settings/settings.tscn"),
             },
         };
-        MenuDrawer.Show(this, "作品集 · 120 秒",
-            "已打开结构/组件旁白。按序点进各幕口播；跳章不改你的正式存档进度逻辑以外的内容——建议录前另开档。",
+        MenuDrawer.Show(this, "作品集 · 90 秒 + 加长",
+            "已打开结构/组件旁白。前五步约 90 秒口播；后面是加长分镜。建议录前另开档。",
             entries);
     }
 
@@ -612,7 +697,7 @@ public partial class MainMenu : Control
                     Text = "重看结局页",
                     Action = () => gm.ChangeSceneWithTransition("res://scenes/ui/demo_end/demo_end.tscn", 99),
                 },
-                new() { Text = "作品集 · 120 秒演示轨", Action = OpenDemoReel },
+                new() { Text = "作品集 · 90 秒演示轨", Action = OpenDemoReel },
             };
             MenuDrawer.Show(this, "这一路已经走到后来",
                 "合订与时光机在上面。也可以重看结局，或按演示轨再走关键段。", entries);
@@ -794,7 +879,7 @@ public partial class MainMenu : Control
         }
 
         MenuDrawer.Show(this, "台球残局簿",
-            "按入门 → 熟悉 → 进阶排列。残局是固定单人解题，不受「对局 AI 手感」影响。", entries);
+            "胜负：限杆内清自己的球再收黑八。可反复刷手感，解完记进簿；不改剧情账。", entries);
     }
 
     private void LaunchPuzzle(BilliardData.Puzzle puzzle)
@@ -861,7 +946,6 @@ public partial class MainMenu : Control
         string text;
         System.Action open;
         bool scrap = TravelScrapbook.HasAnyPage(gm);
-        bool showcase = GameSettings.Instance?.ShowcaseHints == true;
         int ch = gm.CurrentChapter;
         bool cleared = gm.Cleared || ch >= 99;
 
@@ -898,21 +982,27 @@ public partial class MainMenu : Control
         else if (ch >= 12 && ch <= 13)
         {
             text = ch == 12
-                ? "国道还在往南 · 点继续接着骑"
+                ? "国道还在往南 · 章内有目标可勾"
                 : "十里长亭还没说完 · 点继续";
             open = OnContinueGamePressed;
         }
-        // 续玩优先售卖已解锁系统：合订 / 作品集演示，再落到今日饭局与成长
-        else if (scrap || showcase)
+        // 探索向章节：点明「有可点目标」，别被当成纯对白
+        else if (ch is 2 or 3 or 4 or 9)
         {
-            text = scrap && showcase
-                ? "合订可翻 · 作品集演示已开 · 玩法里还能再坐"
-                : scrap
-                    ? "旅行合订可翻 · 玩法里还能再坐一会儿"
-                    : "作品集演示已开 · 跳章看结构眉题";
-            open = scrap
-                ? () => TravelScrapbook.Open(this, markRead: false)
-                : () => GameManager.Instance.ChangeSceneWithTransition("res://scenes/ui/settings/settings.tscn");
+            text = ch switch
+            {
+                2 => "宿舍还有可点的地方 · 目标在左上",
+                3 => "天平那一幕还在等 · 点继续",
+                4 => "星月广场 · 先走一圈再见面",
+                _ => "球房热点还开着 · 点继续",
+            };
+            open = OnContinueGamePressed;
+        }
+        // 合订可翻时给一句；作品集演示不再单占一颗主按钮（已收进「玩法」）
+        else if (scrap)
+        {
+            text = "旅行合订可翻 · 玩法里还能再坐一会儿";
+            open = () => TravelScrapbook.Open(this, markRead: false);
         }
         else if (coldOpen && !gm.HasChoice($"daily_done_{day}"))
         {

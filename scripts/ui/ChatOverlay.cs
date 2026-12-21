@@ -1877,11 +1877,14 @@ public partial class ChatOverlay : Control
                 ? MakeGroupMemberAvatar(msg.SenderName, 84)
                 : MakeContactAvatar(currentContact, 84);
 
+        string bubbleText = msg.Text;
+        if (msg.IsEcho && !string.IsNullOrEmpty(bubbleText) && !bubbleText.Contains("因你说过"))
+            bubbleText += "\n（因你说过）";
         Control bubble = msg.Type == "image"
             ? MakeImageBubble(msg.Image)
             : isSticker
                 ? MakeStickerBubble(msg.Image)
-                : MakeTextBubble(msg.Text, mine);
+                : MakeTextBubble(bubbleText, mine);
 
         // 小尾巴：独立控件，紧贴气泡靠头像那一侧（不能放进气泡容器里，会被拉伸）
         // 表情包没有尾巴（微信大表情也是光秃秃贴着）
@@ -2297,6 +2300,9 @@ public class ChatMessageData
 
     /// <summary>来自哪条"手机活起来"动态事件（非空 = 补投递时用它去重，同一条只落一次）</summary>
     public string LiveEventId { get; set; } = "";
+
+    /// <summary>G6：选择回声消息（会话气泡可再标一次）</summary>
+    public bool IsEcho { get; set; }
 
     /// <summary>
     /// 相对日期分隔线（第十八轮清遗留③）：rel = 往前数几天（0 = 今天），time = "HH:mm" 可选。

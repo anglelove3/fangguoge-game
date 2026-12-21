@@ -104,28 +104,28 @@ public partial class Ch02 : ChapterBase
         }
 
         var dm = DialogueManager.Instance;
-        if (dm != null && dm.IsBusy)
-        {
-            lastActivityMsec = Time.GetTicksMsec();
-            return;
-        }
-
         if (!hotspotsRoot.Visible || foundItems.Count >= 2)
             return;
 
-        if (Time.GetTicksMsec() - lastActivityMsec < IdleHintDelayMsec)
+        // H1/H6：对白/已读跳过时仍按较短间隔弱闪，不把引导清零吃掉
+        bool talking = dm != null && dm.IsBusy;
+        ulong gap = talking ? 4500u : IdleHintDelayMsec;
+        if (Time.GetTicksMsec() - lastActivityMsec < gap)
             return;
-
         lastActivityMsec = Time.GetTicksMsec();
 
         float delay = 0f;
+        Button firstOpen = null;
         foreach (var (itemId, glow) in glows)
         {
             if (foundItems.Contains(itemId))
                 continue;
             HotspotGlow.Pulse(glow, delay);
             delay += 0.4f;
+            firstOpen ??= GetNodeOrNull<Button>(itemId == "phone" ? "Hotspots/PhoneBtn" : "Hotspots/WindowBtn");
         }
+        if (firstOpen != null && !talking)
+            HotspotGlow.ShowIdleArrow(firstOpen);
     }
 
     private void OnIntroFinished()
@@ -134,6 +134,10 @@ public partial class Ch02 : ChapterBase
         hintLabel.Visible = true;
         lastActivityMsec = Time.GetTicksMsec();
         UpdateHint();
+        ChapterObjectives.SetBeat(2, "宿舍里，先点发光的地方");
+        var phoneBtn = GetNodeOrNull<Button>("Hotspots/PhoneBtn");
+        if (phoneBtn != null)
+            HotspotGlow.AttachClickCue(phoneBtn, "click_cue_ch02_phone", "点这里");
     }
 
     private void UpdateHint()
@@ -162,6 +166,7 @@ public partial class Ch02 : ChapterBase
                 // 第一次：走完整流程（引导语 → 聊天 → 感想）
                 phoneUsedOnce = true;
                 foundItems.Add("phone");
+                ChapterObjectives.Complete(2, "phone");
                 UpdateHint();
                 dm.PlaySequence(ChapterId, "explore_phone", OpenPhoneChat);
             }
@@ -178,6 +183,8 @@ public partial class Ch02 : ChapterBase
             return;
 
         foundItems.Add(itemId);
+        if (itemId == "window")
+            ChapterObjectives.Complete(2, "window");
         lastActivityMsec = Time.GetTicksMsec();
 
         // 点中的瞬间：指尖冒出两三颗小星光（"找到了！"的反馈，没有框）

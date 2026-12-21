@@ -808,15 +808,34 @@ public partial class ColdTable : Control
             1 => "冷场没把这晚拿走。她还在对面。",
             _ => "桌面凉了一截，人还坐着。下次可以更早接话。",
         };
-        string growthLine = Endless
-            ? "成长按最佳评级补差额，重复挑战不刷分。"
-            : next == null
-                ? $"成长 +{battleGrowth} · 《{stageNow.Title}》"
-                : $"成长 +{battleGrowth} · 距《{next.Title}》还差 {Math.Max(0, next.Min - (GameManager.Instance?.Growth ?? playerGrowth))} 点";
+        string growthLine = PracticeMode
+            ? "成长 · 练习桌不发剧情成长奖（卡册仍可进）"
+            : Endless
+                ? "成长按最佳评级补差额，重复挑战不刷分。"
+                : next == null
+                    ? $"成长 +{battleGrowth} · 《{stageNow.Title}》"
+                    : $"成长 +{battleGrowth} · 距《{next.Title}》还差 {Math.Max(0, next.Min - (GameManager.Instance?.Growth ?? playerGrowth))} 点";
         string diffLine = EasyMode ? "本局难度 · 轻松（最佳评级与标准分开记）" : "本局难度 · 标准";
-        // 默认两行：反应 + 带走；气氛/成长细节进「怎么算的」
+        // B3：剧情桌 / 练习桌 / 自由 / 今日——结算页写清改了什么、没改什么
+        // C2：正式不刷；练习/自由/今日保留可刷口（卡册·连携·旁契·成长差额）
+        string ledgerLine = PracticeMode
+            ? "本局分账 · 练习桌：不推进约会、不发剧情成长；可刷卡册/连携"
+            : DailyMode
+                ? (EasyMode
+                    ? "本局分账 · 今日饭局·轻松：不计契约；换标准可刷旁契"
+                    : "本局分账 · 今日饭局·标准：可重赴刷旁契；不推进约会剧情")
+                : Endless
+                    ? (EasyMode
+                        ? "本局分账 · 自由·轻松：最佳评级分记；不发成长"
+                        : "本局分账 · 自由·标准：可刷更好评级补成长差额；不推进约会")
+                    : "本局分账 · 剧情桌：评级·卡册·成长·好感只发正式账一次（不可刷）";
+        string sNeed =
+            $"S 条件 · 分≥{sc.GradeSScore} · 气氛≥{sc.GradeSAtmosphere}" +
+            (sc.GradeSRequiresBoss ? " · 须打散冷场王" : "");
+        // 默认：反应 + 分账 + 带走；气氛/成长细节进「怎么算的」
         settleBody.Text =
             reaction +
+            $"\n{ledgerLine}" +
             $"\n带走：{rewards.Replace("\n", " · ")}";
         if (DailyMode)
             settleBody.Text += $"\n今日旁契 {(DailyGoalMetNow() ? "接住了" : "还差一点")}";
@@ -824,12 +843,14 @@ public partial class ColdTable : Control
         {
             settleBody.Text =
                 reaction +
+                $"\n{ledgerLine}" +
                 $"\n{diffLine}" +
                 $"\n气氛 {atmosphere} / {maxAtmosphere}" +
                 (bossDown ? " · 冷场王打散了" : "") +
                 (comboTriggered ? " · 本局触发过连携" : "") +
                 $"\n带走：{rewards.Replace("\n", " · ")}" +
-                $"\n{growthLine}";
+                $"\n{growthLine}" +
+                $"\n{sNeed}";
             if (DailyMode)
                 settleBody.Text += $"\n今日旁契 {(DailyGoalMetNow() ? "接住了" : "还差一点")}";
         }
@@ -840,8 +861,9 @@ public partial class ColdTable : Control
             "伤害公式：（攻＋驻场成长－敌防）×气氛系数×连击 · 暴击×1.8" +
             $"\n成长反哺《{stageNow.Title}》：暖场+{warmthBonus} · 暴击+{critBonus:P0}" +
             $"\n评分权重：伤×{sc.DamageWeight} · 击破×{sc.KillWeight} · 守波×{sc.WaveClearWeight} · 气氛×{sc.AtmosphereWeight}" +
-            (sc.GradeSRequiresBoss ? " · S 须打散冷场王" : "");
+            $"\n{sNeed}";
         bool showcase = GameSettings.Instance?.ShowcaseHints == true;
+        // C1：正式局点「怎么算的」也能展开公式；作品集演示常驻
         if (settleFormula != null)
         {
             settleFormula.Text = formulaBlock;
@@ -856,7 +878,8 @@ public partial class ColdTable : Control
             ? $"\n效率 {EfficiencyScore()} · {totalTicks} 拍 · 打散 {cardsLost} 张牌 · 暖场花费 {warmthSpent}"
             : "";
         settleDetail.Text =
-            $"{diffLine}" +
+            $"{ledgerLine}" +
+            $"\n{diffLine}" +
             $"\n气氛 {atmosphere} / {maxAtmosphere}" +
             (bossDown ? " · 冷场王打散了" : "") +
             (comboTriggered ? " · 本局触发过连携" : "") +
@@ -890,6 +913,9 @@ public partial class ColdTable : Control
         if (settleDetail == null)
             return;
         settleDetail.Visible = !settleDetail.Visible;
+        // C1：展开详情时同步亮公式条（作品集演示本就常驻，不因收起而关）
+        if (settleFormula != null && GameSettings.Instance?.ShowcaseHints != true)
+            settleFormula.Visible = settleDetail.Visible;
         if (settleDetailButton != null)
             settleDetailButton.Text = settleDetail.Visible ? "收起这一局的算法" : "看这一局怎么算的";
         Sfx(AudioManager.SfxConfirmSoft, -14f);
@@ -902,12 +928,15 @@ public partial class ColdTable : Control
         title.HorizontalAlignment = HorizontalAlignment.Center;
         box.AddChild(title);
 
+        var scTut = NumericData.Data.Score;
         var body = MakeLabel(
             "1 · 先看这一波冷场在哪一路。\n" +
             "2 · 点一张手牌，再点格子放下：前排挡，后排攒暖场。\n" +
             "3 · 点「开始这一波」，牌会自己打。\n" +
-            "4 · 中途若亮「可以说一句」，那是插话令：接一句或先听着，每波一次。\n" +
-            "5 · 气氛打空也不算输。五波走完，按分数评 S / A / B。",
+            "4 · 插话令：每波一次——撑气氛 / 护后排减伤 / 或先听着；催场客专打后排，护后排更管用。\n" +
+            "5 · 两张对味的牌同桌会亮连携（开波即触发）。\n" +
+            $"6 · 气氛打空也不算输。S 要分≥{scTut.GradeSScore}、气氛≥{scTut.GradeSAtmosphere}" +
+            (scTut.GradeSRequiresBoss ? "，还须打散冷场王" : "") + "；否则按 A / B。",
             20, PaperUi.Ink);
         body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         box.AddChild(body);
@@ -1483,6 +1512,12 @@ public partial class ColdTable : Control
                         if (targetBack && interruptBackShieldThisTick)
                             dmg = (dmg + 1) / 2;
                         target.Hp -= dmg;
+                        // D1：催场打后排时桌面反馈更响
+                        if (enemy.Kind == "rusher" && targetBack && backSlots[lane] != null)
+                        {
+                            FloatText(backSlots[lane], "催场→后排", new Color(0.82f, 0.32f, 0.22f), 18);
+                            Punch(backSlots[lane], 1.12f);
+                        }
                         if (target.Hp <= 0)
                         {
                             Log($"「{target.Def.Name}」被「{enemy.Name}」打散了。");
@@ -2016,9 +2051,14 @@ public partial class ColdTable : Control
                 ? new Color(0.78f, 0.16f, 0.12f)
                 : ColdWatchers.VibeColor(atmosphere, maxAtmosphere));
         warmthLabel.Text = $"暖场 {warmth}";
+        var scHud = NumericData.Data.Score;
+        string sHud = phase == Phase.Done
+            ? ""
+            : $" · S：分≥{scHud.GradeSScore}/气≥{scHud.GradeSAtmosphere}" +
+              (scHud.GradeSRequiresBoss ? (bossDown ? "/王✓" : "/须打王") : "");
         scoreLabel.Text = comboStreak >= 1
-            ? $"分数 {FinalScore()} · 连拍 {comboStreak}（伤害 ×{Math.Min(NumericData.Data.Formula.ComboCap, 1f + comboStreak * NumericData.Data.Formula.ComboStep):0.00}）"
-            : $"分数 {FinalScore()}";
+            ? $"分数 {FinalScore()} · 连拍 {comboStreak}（伤害 ×{Math.Min(NumericData.Data.Formula.ComboCap, 1f + comboStreak * NumericData.Data.Formula.ComboStep):0.00}）{sHud}"
+            : $"分数 {FinalScore()}{sHud}";
         collectLabel.Text = $"卡册 {cardsUsed.Count} / {cfg.Cards.Count}";
         // 布阵时：差一张就能凑的连携预告（上镜「组合技可读」）
         if (phase == Phase.Deploy)
@@ -2180,22 +2220,19 @@ public partial class ColdTable : Control
             // 自由桌 / 练习桌开打前可换；剧情桌不掺和（练习桌方便录演示）
             difficultyButton.Visible = (Endless || DailyMode || PracticeMode) && wave == 1 && phase == Phase.Deploy;
             difficultyButton.Text = EasyMode
-                ? "难度：轻松 · 最佳评级分记（点回标准）"
-                : "难度：标准 · 正式口径（点切轻松）";
+                ? "难度：轻松 · 最佳分记 · 不计契约/成长（点回标准）"
+                : "难度：标准 · 可刷最佳/旁契（点切轻松）";
         }
         if (growthStripLabel != null)
         {
-            bool showStrip = GameSettings.Instance?.ShowcaseHints == true;
-            growthStripLabel.Visible = showStrip;
-            if (showStrip)
-            {
-                var stage = NumericData.StageOf(playerGrowth);
-                int wb = NumericData.CombatWarmthBonus(playerGrowth);
-                float cb = NumericData.CombatCritBonus(playerGrowth);
-                growthStripLabel.Text =
-                    $"成长《{stage.Title}》→ 战斗：暖场 +{wb} · 暴击 +{cb:P0}" +
-                    (NumericData.StageIndex(playerGrowth) >= 2 ? " · 开局多抽 1" : "");
-            }
+            // C2：成长反哺对照条常驻——战前一眼看见阶段有用
+            var stage = NumericData.StageOf(playerGrowth);
+            int wb = NumericData.CombatWarmthBonus(playerGrowth);
+            float cb = NumericData.CombatCritBonus(playerGrowth);
+            growthStripLabel.Visible = true;
+            growthStripLabel.Text =
+                $"成长《{stage.Title}》→ 战斗：暖场 +{wb} · 暴击 +{cb:P0}" +
+                (NumericData.StageIndex(playerGrowth) >= 2 ? " · 开局多抽 1" : "");
         }
         if (handCaption != null)
         {
@@ -2231,7 +2268,18 @@ public partial class ColdTable : Control
             bool firstDeploy = wave == 1
                 && GameManager.Instance?.HasChoice("ch18_deploy_taught") != true;
             if (showcase || firstDeploy)
-                SetShowcaseCue($"布阵 · 前排挡冷场，后排产暖场。看清三路再落子。（第 {wave} 波）");
+            {
+                bool hasRusher = false;
+                foreach (var e in enemies)
+                    if (e != null && e.Kind == "rusher")
+                    {
+                        hasRusher = true;
+                        break;
+                    }
+                SetShowcaseCue(hasRusher
+                    ? $"布阵 · 催场客专打后排——后排别空着，或插话护后排。（第 {wave} 波）"
+                    : $"布阵 · 前排挡冷场，后排产暖场。看清三路再落子。（第 {wave} 波）");
+            }
         }
         else if (phase == Phase.Auto)
             mainButton.Text = "打着呢……";
@@ -2240,7 +2288,7 @@ public partial class ColdTable : Control
             mainButton.Text = "选上面一句 · 本钮先不用";
             bool firstInterrupt = GameManager.Instance?.HasChoice("ch18_interrupt_taught") != true;
             if (showcase || firstInterrupt)
-                SetShowcaseCue("插话令 · 每波一次：撑气氛 / 护后排 / 或先听着。");
+                SetShowcaseCue("插话令 · 每波一次：撑气氛 / 护后排减伤（克催场）/ 或先听着。");
         }
         else if (phase == Phase.Intermission)
         {
@@ -2629,7 +2677,12 @@ public partial class ColdTable : Control
             SetShowcaseCue($"连携 · {combo.Name}——{combo.Text}");
             FloatText(warmthLabel, $"连携·{combo.Name}", new Color(1f, 0.85f, 0.45f), 30);
             if (titleLabel != null)
+            {
                 FloatText(titleLabel, combo.Name, new Color(0.85f, 0.55f, 0.18f), 26);
+                Punch(titleLabel, 1.08f);
+            }
+            if (atmosphereLabel != null)
+                Flash(atmosphereLabel, new Color(1.4f, 1.2f, 0.7f));
             if (GameSettings.Instance?.ShowcaseHints == true)
                 DialogueManager.Instance?.ShowMetaToast("连携", $"{combo.Name}——{combo.Text}");
             Sfx(AudioManager.SfxConfirmSoft, -14f, 1.3f);

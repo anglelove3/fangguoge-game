@@ -36,6 +36,8 @@ public partial class Prologue : ChapterBase
 
     // 开场钩子：intro_a 说到"循环到了副歌——"就停住，等玩家亲手点桌上的耳机再把歌听完
     private bool introHookPending;
+    private ColorRect lampShade;
+    private bool lampDim;
 
     public override void _Ready()
     {
@@ -60,26 +62,52 @@ public partial class Prologue : ChapterBase
         hintLabel = GetNode<Label>("HintLabel");
         titleCard = GetNode<Control>("TitleCard");
 
-        // 绑定三个物品热点按钮（点击完全隐形，鼠标悬停才发光）
+        // 绑定主线热点 + 台灯 / 口琴小互动
         var computerBtn = GetNode<Button>("Hotspots/ComputerBtn");
         var earphonesBtn = GetNode<Button>("Hotspots/EarphonesBtn");
         var windowBtn = GetNode<Button>("Hotspots/WindowBtn");
+        var lampBtn = GetNode<Button>("Hotspots/LampBtn");
+        var kazooBtn = GetNode<Button>("Hotspots/KazooBtn");
         computerBtn.Pressed += () => OnHotspotPressed("computer", "Hotspots/ComputerBtn");
         earphonesBtn.Pressed += () => OnHotspotPressed("earphones", "Hotspots/EarphonesBtn");
         windowBtn.Pressed += () => OnHotspotPressed("window", "Hotspots/WindowBtn");
+        lampBtn.Pressed += OnLampPressed;
+        kazooBtn.Pressed += OnKazooPressed;
 
-        // 给每个热点挂上隐形微光层（发呆提示用）
         glows["computer"] = HotspotGlow.Attach(computerBtn);
         glows["earphones"] = HotspotGlow.Attach(earphonesBtn);
         glows["window"] = HotspotGlow.Attach(windowBtn);
+        HotspotGlow.Attach(lampBtn);
+        HotspotGlow.Attach(kazooBtn);
 
-        // 第十五轮：热点按"美术图坐标"登记（窗口不成 16:9 时背景会偏移，热点跟着走）
-        ArtAnchor.TrackFraction(computerBtn, new Rect2(0.05f, 0.24f, 0.30f, 0.48f));
-        ArtAnchor.TrackFraction(earphonesBtn, new Rect2(0.28f, 0.64f, 0.18f, 0.14f));
-        ArtAnchor.TrackFraction(windowBtn, new Rect2(0.55f, 0.02f, 0.43f, 0.38f));
+        lampShade = new ColorRect
+        {
+            Name = "LampShade",
+            Color = new Color(0.02f, 0.02f, 0.06f, 0f),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        lampShade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var bg = GetNode<TextureRect>("Background");
+        bg.GetParent().AddChild(lampShade);
+        lampShade.MoveToFront();
+        GetNode<Control>("Vignette")?.MoveToFront();
+        hotspotsRoot.MoveToFront();
+        hintLabel.MoveToFront();
+        titleCard.MoveToFront();
 
-        // "点万物有回应"：墙角、桌面、桌肚……没任务的小地方（data/flavor/prologue.json）
+        // v6：左耳机 · 中灯 · 右打开的笔记本 · 窗外上半
+        ArtAnchor.TrackFraction(earphonesBtn, new Rect2(0.13f, 0.48f, 0.20f, 0.38f));
+        ArtAnchor.TrackFraction(kazooBtn, new Rect2(0.318f, 0.655f, 0.122f, 0.13f));
+        ArtAnchor.TrackFraction(lampBtn, new Rect2(0.30f, 0.00f, 0.23f, 0.52f));
+        ArtAnchor.TrackFraction(computerBtn, new Rect2(0.475f, 0.30f, 0.415f, 0.52f));
+        ArtAnchor.TrackFraction(windowBtn, new Rect2(0.625f, 0.00f, 0.365f, 0.295f));
+
         AddChild(FlavorSpots.Create(hotspotsRoot, "prologue"));
+        lampBtn.MoveToFront();
+        windowBtn.MoveToFront();
+        computerBtn.MoveToFront();
+        earphonesBtn.MoveToFront();
+        kazooBtn.MoveToFront();
 
         // 标题卡：点任意位置开始
         var startOverlay = GetNode<Button>("TitleCard/StartOverlay");
@@ -210,14 +238,20 @@ public partial class Prologue : ChapterBase
         hintLabel.Text = "点一下桌上的耳机，把副歌听完。";
         GetNode<Button>("Hotspots/ComputerBtn").Disabled = true;
         GetNode<Button>("Hotspots/WindowBtn").Disabled = true;
+        GetNode<Button>("Hotspots/LampBtn").Disabled = true;
+        GetNode<Button>("Hotspots/KazooBtn").Disabled = true;
+        HotspotGlow.Breathe(glows["earphones"], true);
         lastActivityMsec = Time.GetTicksMsec();
     }
 
     private void PlayIntroRest()
     {
         introHookPending = false;
+        HotspotGlow.Breathe(glows["earphones"], false);
         GetNode<Button>("Hotspots/ComputerBtn").Disabled = false;
         GetNode<Button>("Hotspots/WindowBtn").Disabled = false;
+        GetNode<Button>("Hotspots/LampBtn").Disabled = false;
+        GetNode<Button>("Hotspots/KazooBtn").Disabled = false;
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
         DialogueManager.Instance.PlaySequence(ChapterId, "intro_b", OnIntroFinished);
@@ -232,9 +266,16 @@ public partial class Prologue : ChapterBase
         hintLabel.Visible = true;
         lastActivityMsec = Time.GetTicksMsec();
         UpdateHint();
+        RefreshExploreGlow();
 
         // "手机活起来"：探索的时候，手机自己震一下（她深夜发来一句）
         LiveEvents.Fire(this, "prologue", "prologue_baobao_night");
+    }
+
+    private void RefreshExploreGlow()
+    {
+        foreach (var id in new[] { "computer", "earphones", "window" })
+            HotspotGlow.Breathe(glows[id], !foundItems.Contains(id));
     }
 
     private void UpdateHint()
@@ -281,6 +322,7 @@ public partial class Prologue : ChapterBase
             if (itemId != "computer")
                 btn.Disabled = true; // 耳机/窗户看过了封上；电脑不封，随时还能再开
             UpdateHint();
+            RefreshExploreGlow();
         }
 
         if (itemId == "computer")
@@ -327,6 +369,8 @@ public partial class Prologue : ChapterBase
 
     private void PlayAllFound()
     {
+        foreach (var glow in glows.Values)
+            HotspotGlow.Breathe(glow, false);
         DialogueManager.Instance.PlaySequence(ChapterId, "all_found", () =>
         {
             DialogueManager.Instance.ShowChoice(ChapterId, "nickname", OnNicknameChosen);
@@ -345,5 +389,26 @@ public partial class Prologue : ChapterBase
                 GoToNextChapter("res://scenes/chapters/ch01/ch01.tscn", 1);
             });
         });
+    }
+
+    private void OnLampPressed()
+    {
+        var dm = DialogueManager.Instance;
+        if (dm == null || dm.IsBusy || dm.IsUiSuppressed || introHookPending)
+            return;
+        lastActivityMsec = Time.GetTicksMsec();
+        lampDim = !lampDim;
+        if (lampShade != null)
+            lampShade.Color = new Color(0.02f, 0.02f, 0.06f, lampDim ? 0.38f : 0f);
+        dm.PlaySequence(ChapterId, lampDim ? "spot_lamp_dim" : "spot_lamp_bright", null);
+    }
+
+    private void OnKazooPressed()
+    {
+        var dm = DialogueManager.Instance;
+        if (dm == null || dm.IsBusy || dm.IsUiSuppressed || introHookPending)
+            return;
+        lastActivityMsec = Time.GetTicksMsec();
+        dm.PlaySequence(ChapterId, "spot_kazoo", null);
     }
 }

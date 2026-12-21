@@ -57,6 +57,21 @@ public static class ChapterJump
         _ => chapter >= 0 && chapter < ChapterNames.Length ? ChapterNames[chapter] : $"第 {chapter} 章",
     };
 
+    /// <summary>E4：一章一类组件标签，跳章列表口播用。</summary>
+    public static string ComponentTag(int chapter) => chapter switch
+    {
+        2 => "窗雾",
+        3 => "天平",
+        4 => "拉扯",
+        9 => "台球",
+        12 => "骑行",
+        15 => "开黑",
+        16 => "蒙太奇",
+        18 => "冷场",
+        19 or 20 or 21 => "旅行纸笺",
+        _ => "",
+    };
+
     /// <summary>章号在叙事顺序里的位置；99 代表故事已经走完。</summary>
     public static int StoryRank(int chapter) =>
         chapter >= 99 ? int.MaxValue : Array.IndexOf(StoryOrder, chapter);
@@ -127,7 +142,7 @@ public static class ChapterJump
         col.AddChild(title);
         var legend = new Label
         {
-            Text = "组件图例 · 骑行 / 天平 / 台球 / 冷场 / 旅行纸笺（手势·同框·行程牌）",
+            Text = "组件图例 · 章旁标注：窗雾 / 天平 / 拉扯 / 台球 / 骑行 / 开黑 / 蒙太奇 / 冷场 / 旅行纸笺",
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -160,11 +175,13 @@ public static class ChapterJump
             bool done = gmDone != null && (gmDone.HasSeenPage($"walked_{chapter}") || ChapterHasPlayTrace(gmDone, chapter));
             int pick = chapter;
             string progress = unlocked ? ChapterCollectHint(pick) : "";
+            string tag = ComponentTag(pick);
+            string tagSuffix = string.IsNullOrEmpty(tag) ? "" : $" · 〔{tag}〕";
             var btn = new Button
             {
-                Text = !unlocked ? $"{DisplayName(pick)} · 还没走到"
-                    : done ? $"✓ {DisplayName(pick)} · 已走完{progress}"
-                    : $"{DisplayName(pick)}{progress}",
+                Text = !unlocked ? $"{DisplayName(pick)}{tagSuffix} · 还没走到"
+                    : done ? $"✓ {DisplayName(pick)}{tagSuffix} · 已走完{progress}"
+                    : $"{DisplayName(pick)}{tagSuffix}{progress}",
                 Alignment = HorizontalAlignment.Left,
                 FocusMode = Control.FocusModeEnum.None,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,

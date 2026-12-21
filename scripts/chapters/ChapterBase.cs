@@ -150,8 +150,10 @@ public partial class ChapterBase : Control
     private void StartChapterAmbience()
     {
         // 空映射也要淡出旧氛围音，避免夜市/风雨垫到下一章或菜单底
+        // 序章 BGM 偏轻，环境音再压一档，避免听成「歌里有杂音」
         string amb = AmbienceFor(ChapterIndex) ?? "";
-        AudioManager.Instance?.PlayAmbience(amb, -27f, string.IsNullOrEmpty(amb) ? 1.2f : 2.5f);
+        float ambDb = ChapterIndex == 0 ? -34f : -27f;
+        AudioManager.Instance?.PlayAmbience(amb, ambDb, string.IsNullOrEmpty(amb) ? 1.2f : 2.5f);
     }
 
     /// <summary>章标题/副标题淡出；减弱动效时直接隐去。可选淡出后再回调（旅行章开场用）。</summary>
@@ -181,7 +183,7 @@ public partial class ChapterBase : Control
     /// <summary>章号 → 环境音（同样抽成 static 给预载用）</summary>
     public static string AmbienceFor(int chapterIndex) => chapterIndex switch
     {
-        0 => AudioManager.AmbStreet,   // 序章·那首歌：傍晚街道
+        0 => AudioManager.AmbNight,    // 序章·那首歌：深夜实验室（勿叠街道环，易像杂音）
         1 => AudioManager.AmbStreet,   // 寄居蟹：白天校园外
         2 => AudioManager.AmbStreet,   // 一千公里：白天→深夜章内切
         3 => AudioManager.AmbNight,    // 天平：深夜
@@ -339,6 +341,33 @@ public partial class ChapterBase : Control
 
         // 上镜：关键章本幕结构眉题（首次弹出，方便口播关卡骨架）
         CallDeferred(nameof(MaybeShowStructureEyebrow));
+
+        // S2：章目标清单 + 本幕眉题常驻（有 JSON 的章才挂）
+        CallDeferred(nameof(AttachChapterObjectives));
+        // 养成软门控提示（不到不卡关，只改余韵口径）
+        CallDeferred(nameof(MaybeCultivateSoftGate));
+    }
+
+    private void MaybeCultivateSoftGate()
+    {
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+        string tip = Cultivate.SoftGateToast(GameManager.Instance, ChapterIndex);
+        if (string.IsNullOrEmpty(tip))
+            return;
+        GetTree().CreateTimer(1.6).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                return;
+            DialogueManager.Instance?.ShowMetaToast("养成软门", tip);
+        };
+    }
+
+    private void AttachChapterObjectives()
+    {
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+        ChapterObjectives.AttachToChapter(this);
     }
 
     /// <summary>关卡骨架一句：只挂演示向关键章，首次进章轻提。</summary>
@@ -413,15 +442,28 @@ public partial class ChapterBase : Control
         if (gm == null || gm.HasChoice("onboarding_tips"))
             return;
         gm.RecordChoice("onboarding_tips", 1);
-        // 错开半秒，别跟章标题抢；前三章只留一句，密度留给对白
+        // E2：新档首进——关系养成 / 玩法轨 / 章目标各指一次（错开，不抢对白）
         GetTree().CreateTimer(0.6).Timeout += () =>
         {
+            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                return;
             DialogueManager.Instance?.ShowMetaToast(
                 "顺手一点",
                 ChapterIndex == 0
-                    ? "角落可以点一两点。手机在背包里。"
-                    : "手机在背包里 · H 回想 · S 跳过已读。");
+                    ? "角落可以点。左上角有章目标；手机在背包里。"
+                    : "手机在背包 · H 回想 · S 跳过已读。");
         };
+        if (ChapterIndex == 0)
+        {
+            GetTree().CreateTimer(3.2).Timeout += () =>
+            {
+                if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                    return;
+                DialogueManager.Instance?.ShowMetaToast(
+                    "主菜单还有两扇门",
+                    "「关系养成」管今日与精力；「10 分钟玩法轨」少对白直接摸系统。");
+            };
+        }
     }
 
     private void MaybeNudgeThinChapterFlavor()
@@ -433,16 +475,22 @@ public partial class ChapterBase : Control
         if (gm.HasChoice(key))
             return;
         FlavorSpots.CountForChapter(ChapterIndex, gm, out int seen, out int total);
-        if (total <= 0 || seen > 0)
+        // G5：中段 6/8/10/11 即使暂无闲笔表，也轻提「左上角目标 / 可点热点」
+        bool midDense = ChapterIndex is 6 or 8 or 10 or 11;
+        if (!midDense && (total <= 0 || seen > 0))
+            return;
+        if (midDense && seen > 0 && total > 0)
             return;
         gm.RecordChoice(key, 1);
-        GetTree().CreateTimer(4.6).Timeout += () =>
+        GetTree().CreateTimer(midDense ? 3.2 : 4.6).Timeout += () =>
         {
             if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
                 return;
             DialogueManager.Instance?.ShowMetaToast(
-                "这一页也能慢慢看",
-                "对白之外，角落里还有几处可以点的小东西。不赶路的时候，顺手点一点。");
+                midDense ? "这一章不只有下一句" : "这一页也能慢慢看",
+                midDense
+                    ? "左上角有本幕目标；发光热点可以点。对白密的地方，先完成勾选项再赶路。"
+                    : "对白之外，角落里还有几处可以点的小东西。不赶路的时候，顺手点一点。");
         };
     }
 
@@ -464,6 +512,13 @@ public partial class ChapterBase : Control
             DialogueManager.UnregisterPriorityControl(backButton);
         if (bagButton != null)
             DialogueManager.UnregisterPriorityControl(bagButton);
+    }
+
+    /// <summary>电脑等全屏交互时藏起「返回菜单」，避免和「起身离开」叠在右下角。</summary>
+    public void SetBackHudVisible(bool visible)
+    {
+        if (backButton != null && GodotObject.IsInstanceValid(backButton))
+            backButton.Visible = visible;
     }
 
     // ========== 背包（第十五轮） ==========

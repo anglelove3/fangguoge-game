@@ -30,7 +30,7 @@ public partial class Backpack : Control
 
     // ---------- 尺寸与排版 ----------
     private const float PanelW = 1180f;
-    private const float PanelH = 700f;
+    private const float PanelH = 740f; // 详情态 icon+记忆+双按钮后，仍要给 footer 留出 Esc 提示
     private const int Columns = 4;
     private const int MinSlots = 8;
 
@@ -123,7 +123,7 @@ public partial class Backpack : Control
             ContentMarginLeft = 34,
             ContentMarginRight = 34,
             ContentMarginTop = 26,
-            ContentMarginBottom = 22,
+            ContentMarginBottom = 36,
             ShadowColor = new Color(0f, 0f, 0f, 0.35f),
             ShadowSize = 18,
             ShadowOffset = new Vector2(0, 8),
@@ -200,8 +200,11 @@ public partial class Backpack : Control
         footerLabel = new Label
         {
             HorizontalAlignment = HorizontalAlignment.Center,
+            CustomMinimumSize = new Vector2(0, 32),
+            ClipText = false,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
         };
-        footerLabel.AddThemeFontSizeOverride("font_size", 20);
+        footerLabel.AddThemeFontSizeOverride("font_size", 18);
         footerLabel.AddThemeColorOverride("font_color", InkFaint);
         column.AddChild(footerLabel);
     }
@@ -225,7 +228,7 @@ public partial class Backpack : Control
 
         detailIcon = new TextureRect
         {
-            CustomMinimumSize = new Vector2(440, 258),
+            CustomMinimumSize = new Vector2(360, 210),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
@@ -234,7 +237,7 @@ public partial class Backpack : Control
         box.AddChild(detailIcon);
 
         detailName = new Label { HorizontalAlignment = HorizontalAlignment.Center };
-        detailName.AddThemeFontSizeOverride("font_size", 40);
+        detailName.AddThemeFontSizeOverride("font_size", 36);
         detailName.AddThemeColorOverride("font_color", InkDark);
         box.AddChild(detailName);
 
@@ -251,10 +254,10 @@ public partial class Backpack : Control
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Word,
-            CustomMinimumSize = new Vector2(660, 64),
+            CustomMinimumSize = new Vector2(660, 48),
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
-        detailDesc.AddThemeFontSizeOverride("font_size", 26);
+        detailDesc.AddThemeFontSizeOverride("font_size", 24);
         detailDesc.AddThemeColorOverride("font_color", InkMid);
         box.AddChild(detailDesc);
 

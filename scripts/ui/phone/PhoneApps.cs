@@ -1757,6 +1757,17 @@ public partial class DemoAppPage : PhoneAppPage
             linesBox.AddChild(l);
         }
 
+        // 「关系」App：一期养成总览（现女/前女/社交/自我 + 今日任务）
+        if (def.Id == "relations")
+        {
+            GameManager.Instance?.MarkPageSeen("relations_app");
+            // 清掉上面的演示文案卡，改挂养成面板
+            foreach (var c in bodyHost.GetChildren())
+                (c as Node)?.QueueFree();
+            CultivatePanel.FillPhoneBody(bodyHost, requestRefresh: () => Open(def));
+            return;
+        }
+
         // 「开始懂了」App：静态文案之外摆真实数据 —— 当前阶段、到下一阶段的进度、逐章曲线点
         if (def.Id == "growth")
         {

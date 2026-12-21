@@ -22,6 +22,8 @@ public static class CharacterLive2D
             return Who.None;
         if (portraitId.StartsWith("jie_"))
             return Who.Jie;
+        if (portraitId == "luxun_round")
+            return Who.None; // 序章圆头像走静帧，避免半身模型再被裁进圆框
         if (portraitId.StartsWith("luxun_"))
             return Who.Luxun;
         return Who.None;

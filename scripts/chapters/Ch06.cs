@@ -168,6 +168,7 @@ public partial class Ch06 : ChapterBase
         if (!phoneSeenOnce)
         {
             phoneSeenOnce = true;
+            ChapterObjectives.Complete(6, "phone");
             UpdateHint();
             dm.PlaySequence(ChapterId, "open_phone", OpenOldChat);
         }
@@ -228,6 +229,7 @@ public partial class Ch06 : ChapterBase
 
         lastActivityMsec = Time.GetTicksMsec();
         HotspotGlow.Sparkle(btn);
+        ChapterObjectives.Complete(6, "flavor");
         ashtrayStage++;
         string seq = ashtrayStage switch
         {
@@ -260,6 +262,7 @@ public partial class Ch06 : ChapterBase
 
     private void OnNightChosen(int index)
     {
+        ChapterObjectives.Complete(6, "night");
         DialogueManager.Instance.PlaySequence(ChapterId, $"night_{index}", PlayOutro);
     }
 

@@ -132,6 +132,18 @@
       "fromChapter": 4
     },
     {
+      "id": "relations",
+      "name": "关系",
+      "glyph": "缘",
+      "color": "#C4785A",
+      "kind": "demo",
+      "lines": [
+        "现女友能养成；前女友看得见养不成。",
+        "精力管今天还能做几次——跳过对白不耗精力。"
+      ],
+      "fromChapter": 1
+    },
+    {
       "id": "growth",
       "name": "开始懂了",
       "glyph": "懂",

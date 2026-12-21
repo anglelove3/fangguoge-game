@@ -33,6 +33,19 @@ public partial class GameManager : Node
     /// <summary>成长值（数值策划线）：打完章节与冷场战斗累积，分阶段（口径在 data/numeric/numeric.json）。老存档没有这个字段 → 0，从当前进度开始积，不补发。</summary>
     public int Growth { get; private set; } = 0;
 
+    // ---------- 一期养成（精力 / 现女阶段 / 前女两本账 / 社交薄好感）----------
+    /// <summary>当日精力；-1 表示尚未按日初始化。</summary>
+    public int Energy { get; private set; } = -1;
+    public string CultivateEnergyDay { get; private set; } = "";
+    public int JieCultivateStage { get; set; }
+    public int ExShort { get; set; }
+    public int ExLong { get; set; }
+    public string DailyTaskDay { get; private set; } = "";
+    public System.Collections.Generic.List<string> DailyTaskIds { get; private set; } = new();
+    private readonly System.Collections.Generic.Dictionary<string, int> socialAff = new();
+    private readonly System.Collections.Generic.HashSet<string> cultivateDone = new();
+    private readonly System.Collections.Generic.Dictionary<string, int> cultivateSkills = new();
+
     /// <summary>当前成长阶段序号与称号</summary>
     public int GrowthStage => NumericData.StageIndex(Growth);
     public string GrowthStageTitle => NumericData.StageOf(Growth).Title;
@@ -153,6 +166,8 @@ public partial class GameManager : Node
 
     /// <summary>元系统提示（成就解锁 / 抉择重写）：GameManager 只发信号，DialogueManager 的浮层负责显示</summary>
     public static event System.Action<string, string> MetaToast;
+    /// <summary>选择入账后广播（章目标 HUD 等订阅刷新）。</summary>
+    public static event System.Action<string, int> ChoiceRecorded;
 
     /// <summary>发一条元系统提示（标题 + 一句正文）</summary>
     public static void RaiseMetaToast(string title, string body) => MetaToast?.Invoke(title, body);
@@ -285,6 +300,51 @@ public partial class GameManager : Node
         GD.Print($"[勇气值] {Courage} ({(value >= 0 ? "+" : "")}{value})");
     }
 
+    public void SetEnergy(int value, string day)
+    {
+        Energy = Mathf.Clamp(value, 0, 99);
+        CultivateEnergyDay = day ?? "";
+    }
+
+    public void SetDailyTasks(string day, System.Collections.Generic.List<string> ids)
+    {
+        DailyTaskDay = day ?? "";
+        DailyTaskIds = ids != null
+            ? new System.Collections.Generic.List<string>(ids)
+            : new System.Collections.Generic.List<string>();
+    }
+
+    public int GetSocialAff(string id) =>
+        string.IsNullOrEmpty(id) ? 0 : (socialAff.TryGetValue(id, out int v) ? v : 0);
+
+    public void SetSocialAff(string id, int value)
+    {
+        if (string.IsNullOrEmpty(id))
+            return;
+        socialAff[id] = Mathf.Clamp(value, 0, 100);
+    }
+
+    public System.Collections.Generic.IReadOnlyDictionary<string, int> SocialAffMap => socialAff;
+
+    public bool HasCultivateDone(string id) =>
+        !string.IsNullOrEmpty(id) && cultivateDone.Contains(id);
+
+    public void MarkCultivateDone(string id)
+    {
+        if (!string.IsNullOrEmpty(id))
+            cultivateDone.Add(id);
+    }
+
+    public int GetCultivateSkill(string id) =>
+        string.IsNullOrEmpty(id) ? 0 : (cultivateSkills.TryGetValue(id, out int v) ? v : 0);
+
+    public void SetCultivateSkill(string id, int value)
+    {
+        if (string.IsNullOrEmpty(id))
+            return;
+        cultivateSkills[id] = Mathf.Clamp(value, 0, 9);
+    }
+
     /// <summary>增加成长值（只涨不跌；调用方自己落档或随后 RecordChoice 带走）</summary>
     public void AddGrowth(int value)
     {
@@ -346,6 +406,7 @@ public partial class GameManager : Node
         SaveGame();
         Achievements.Check(this);
         MaybeToastNewRemember(remembersBefore);
+        ChoiceRecorded?.Invoke(choiceId, optionIndex);
         GD.Print($"[选择记录] {choiceId} = 选项{optionIndex}");
     }
 
@@ -859,6 +920,16 @@ public partial class GameManager : Node
             affection = Affection,
             courage = Courage,
             growth = Growth,
+            energy = Energy,
+            energyDay = CultivateEnergyDay ?? "",
+            jieCultivateStage = JieCultivateStage,
+            exShort = ExShort,
+            exLong = ExLong,
+            dailyTaskDay = DailyTaskDay ?? "",
+            dailyTaskIds = new System.Collections.Generic.List<string>(DailyTaskIds),
+            socialAff = new System.Collections.Generic.Dictionary<string, int>(socialAff),
+            cultivateDone = new System.Collections.Generic.List<string>(cultivateDone),
+            cultivateSkills = new System.Collections.Generic.Dictionary<string, int>(cultivateSkills),
             currentChapter = CurrentChapter,
             furthestChapter = FurthestChapter,
             cleared = Cleared,
@@ -1022,6 +1093,28 @@ public partial class GameManager : Node
             Affection = saveData.affection;
             Courage = saveData.courage;
             Growth = saveData.growth; // 老存档没有 → 0（新系统从当前进度开始积）
+            Energy = saveData.energy; // 老存档没有 → 0，进养成面板会按日回满
+            CultivateEnergyDay = saveData.energyDay ?? "";
+            JieCultivateStage = saveData.jieCultivateStage;
+            ExShort = saveData.exShort;
+            ExLong = saveData.exLong;
+            DailyTaskDay = saveData.dailyTaskDay ?? "";
+            DailyTaskIds = saveData.dailyTaskIds != null
+                ? new System.Collections.Generic.List<string>(saveData.dailyTaskIds)
+                : new System.Collections.Generic.List<string>();
+            socialAff.Clear();
+            if (saveData.socialAff != null)
+                foreach (var kv in saveData.socialAff)
+                    socialAff[kv.Key] = kv.Value;
+            cultivateDone.Clear();
+            if (saveData.cultivateDone != null)
+                foreach (var id in saveData.cultivateDone)
+                    if (!string.IsNullOrEmpty(id))
+                        cultivateDone.Add(id);
+            cultivateSkills.Clear();
+            if (saveData.cultivateSkills != null)
+                foreach (var kv in saveData.cultivateSkills)
+                    cultivateSkills[kv.Key] = kv.Value;
             CurrentChapter = saveData.currentChapter;
             // 最远进度：老存档没有这个字段（读出 0）→ 按当前章补，解锁上限不能比当前还低
             FurthestChapter = FurtherChapter(saveData.furthestChapter, saveData.currentChapter);
@@ -1319,6 +1412,16 @@ public partial class GameManager : Node
         Affection = StatStart;
         Courage = StatStart;
         Growth = 0;
+        Energy = -1;
+        CultivateEnergyDay = "";
+        JieCultivateStage = 0;
+        ExShort = 0;
+        ExLong = 0;
+        DailyTaskDay = "";
+        DailyTaskIds.Clear();
+        socialAff.Clear();
+        cultivateDone.Clear();
+        cultivateSkills.Clear();
         CurrentChapter = 0;
         FurthestChapter = 0;
         HiddenItemsFound = 0;
@@ -1374,6 +1477,17 @@ public class SaveData
     public int courage { get; set; }
     /// <summary>成长值（数值策划线；老存档没有这个字段 → 0）</summary>
     public int growth { get; set; }
+    /// <summary>养成精力（一期；老存档没有 → 0）</summary>
+    public int energy { get; set; }
+    public string energyDay { get; set; }
+    public int jieCultivateStage { get; set; }
+    public int exShort { get; set; }
+    public int exLong { get; set; }
+    public string dailyTaskDay { get; set; }
+    public System.Collections.Generic.List<string> dailyTaskIds { get; set; }
+    public System.Collections.Generic.Dictionary<string, int> socialAff { get; set; }
+    public System.Collections.Generic.List<string> cultivateDone { get; set; }
+    public System.Collections.Generic.Dictionary<string, int> cultivateSkills { get; set; }
     public int currentChapter { get; set; }
     /// <summary>玩到过的最远章节（老存档没有 → 0，读档时按 currentChapter 补）</summary>
     public int furthestChapter { get; set; }

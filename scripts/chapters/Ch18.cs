@@ -149,6 +149,8 @@ public partial class Ch18 : ChapterBase
             DialogueManager.Instance?.SetUiSuppressed(true);
             DialogueManager.Instance?.SetCornerHudHidden(true);
         }
+        ChapterObjectives.Complete(18, "talk");
+        ChapterObjectives.SetBeat(18, "守住这桌：布阵 → 插话 → 连携");
         var cold = new ColdTable { PracticeMode = practice };
         cold.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(cold);
@@ -157,6 +159,7 @@ public partial class Ch18 : ChapterBase
             bool again = cold.WantPractice;
             if (GodotObject.IsInstanceValid(cold))
                 cold.QueueFree();
+            ChapterObjectives.ClearBeatOverride();
             OnColdFinished(result, practice, again);
         };
     }
@@ -187,6 +190,7 @@ public partial class Ch18 : ChapterBase
             DialogueManager.Instance?.HoldMetaToasts(6.5f);
             gm.RecordChoice("ch18_cold", result.Grade);
             gm.RecordChoice(key, result.Grade);
+            ChapterObjectives.Complete(18, "after");
             gm.RecordChoice("ch18_remark_echo", result.Grade);
             gm.RecordRelationshipEvent("jie", "ch18_remark_echo");
             ColdTable.UnlockProgressFromResult(result, storyFirstClear: true);

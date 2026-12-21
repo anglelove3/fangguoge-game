@@ -112,12 +112,16 @@ public partial class DialogueManager : CanvasLayer
 		var tree = GetTree();
 		if (tree == null)
 			return;
-		foreach (var n in new[] { "BagButton", "BackButton" })
+		foreach (var n in new[] { "BagButton", "BackButton", "ChapterObjectiveHud" })
 		{
 			var node = tree.Root.FindChild(n, recursive: true, owned: false);
 			if (node is CanvasItem ci)
 				ci.Visible = visible;
 		}
+		if (!visible)
+			ChapterObjectiveHud.SetVisibleGlobal(false);
+		else
+			ChapterObjectiveHud.SetVisibleGlobal(true);
 	}
 
 	/// <summary>数值飘字（选项之外的地方加了好感/勇气时也能提示玩家）</summary>
@@ -280,6 +284,12 @@ public partial class DialogueManager : CanvasLayer
 		holdTimer = 0;
 		dialogueBox?.SetSkipBadgeVisible(SkipRead);
 		AudioManager.Instance?.PlaySfx(AudioManager.SfxClick, -16f);
+		// H6：提醒跳过对白不等于关掉系统层
+		if (SkipRead && GameManager.Instance?.HasChoice("skip_read_systems_tip") != true)
+		{
+			GameManager.Instance?.RecordChoice("skip_read_systems_tip", 1);
+			ShowMetaToast("系统还在", "已读跳过只快进句子。左上目标、角落可点、背包手机都还在。");
+		}
 		GD.Print($"[对话] 已读跳过：{(SkipRead ? "开" : "关")}");
 	}
 

@@ -9,7 +9,7 @@
       {
         "speaker": "我",
         "text": "（——不对。是我又一次，坐回了这张桌子前。）",
-        "portrait": "luxun_half_prologue"
+        "portrait": "luxun_round"
       },
       {
         "speaker": "",
@@ -27,16 +27,16 @@
     "explore_computer": [
       {
         "speaker": "",
-        "text": "屏幕上，程序跑到一半的光标安安静静地闪着。"
+        "text": "笔记本屏幕还亮着，光标停在半截程序上。"
       },
       {
         "speaker": "我",
         "text": "（这台电脑，陪我熬过的夜比我的床还多。）",
-        "portrait": "luxun_half_prologue"
+        "portrait": "luxun_round"
       },
       {
         "speaker": "",
-        "text": "椅背上还搭着外套。你坐下来，随手晃了晃鼠标——屏幕醒了。"
+        "text": "你坐下来，随手碰了碰触控板——桌面醒了。"
       },
       {
         "speaker": "我",
@@ -62,6 +62,39 @@
         "text": "（……好像是有这么回事。）"
       }
     ],
+    "spot_lamp_dim": [
+      {
+        "speaker": "",
+        "text": "灯暗了一档。桌面只剩笔记本那一块冷光。"
+      },
+      {
+        "speaker": "我",
+        "text": "（这样也好。眼睛没那么烫。）",
+        "portrait": "luxun_round"
+      }
+    ],
+    "spot_lamp_bright": [
+      {
+        "speaker": "",
+        "text": "灯又亮回来了。耳机和口琴重新落进那圈黄里。"
+      },
+      {
+        "speaker": "我",
+        "text": "（还是亮着吧。黑着，更不像有人在。）",
+        "portrait": "luxun_round"
+      }
+    ],
+    "spot_kazoo": [
+      {
+        "speaker": "",
+        "text": "口琴冰凉。你吹了一下，声音细得像怕吵醒整层楼。"
+      },
+      {
+        "speaker": "我",
+        "text": "（以前练过两天。后来就一直搁在这儿，当镇纸。）",
+        "portrait": "luxun_round"
+      }
+    ],
     "explore_window": [
       {
         "speaker": "",
@@ -74,12 +107,12 @@
       {
         "speaker": "我",
         "text": "（风从窗缝里钻进来，凉凉的。）",
-        "portrait": "luxun_half_prologue"
+        "portrait": "luxun_round"
       },
       {
         "speaker": "我",
         "text": "（秋天的晚上，安静得刚刚好。）",
-        "portrait": "luxun_half_prologue"
+        "portrait": "luxun_round"
       }
     ],
     "all_found": [
@@ -208,7 +241,7 @@
     "intro_a": [
       {
         "speaker": "",
-        "text": "深夜十一点半。实验室只剩下你一个人，和一排排发出幽幽蓝光的显示器。"
+        "text": "深夜十一点半。实验室只剩下你一个人，和发出幽幽蓝光的显示器。"
       },
       {
         "speaker": "我",

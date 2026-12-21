@@ -29,6 +29,7 @@ public partial class RideTrack : Control
     private ColorRect darken;          // 压暗层
     private ColorRect tintLayer;       // 天光染色层
     private GpuParticles2D rain;       // 雨幕
+    private bool raining;              // D3：雨天减速用
     private AudioStreamPlayer engine;  // 电机声循环
     private RoadLayer road;            // 伪 3D 公路 + 骑手（第二十二轮重做）
     private Panel banner;              // F19 微信横幅
@@ -42,6 +43,7 @@ public partial class RideTrack : Control
     private ColorRect batteryFill;
     private Label batteryLabel;
     private Label batteryHint;
+    private Label objectiveLabel; // E1：本关目标条
     private Tween batteryLowTw;
     private float batteryPercent = 100f;
 
@@ -223,6 +225,7 @@ public partial class RideTrack : Control
     {
         running = false;
         HoldCornerHud(false);
+        ClearObjective();
         road?.SetMoving(false);
         AudioManager.Instance?.SetBgmDuck(0f);
         if (engine.Playing)
@@ -261,10 +264,15 @@ public partial class RideTrack : Control
 
     public void SetRain(bool on, float fade = 1.2f)
     {
+        raining = on;
         rain.Emitting = on;
         var tw = CreateTween();
         tw.TweenProperty(rain, "amount_ratio", on ? 1.0f : 0.0f, fade);
+        if (on)
+            AddFlavor("雨里路更滑 · 骑慢一点也没关系", 0.35f);
     }
+
+    public bool IsRaining => raining;
 
     public void SetBattery(float percent, string text = "")
     {
@@ -310,6 +318,19 @@ public partial class RideTrack : Control
         batteryHud.Visible = false;
         RefreshBatteryLowPulse(false);
     }
+
+    /// <summary>E1：公路本关目标条（充电 / 雨 / 到站）。空串则隐藏。</summary>
+    public void SetObjective(string text)
+    {
+        if (objectiveLabel == null)
+            return;
+        bool on = !string.IsNullOrEmpty(text);
+        objectiveLabel.Visible = on;
+        if (on)
+            objectiveLabel.Text = text;
+    }
+
+    public void ClearObjective() => SetObjective("");
 
     private void RefreshBatteryLowPulse(bool on)
     {
@@ -660,6 +681,29 @@ public partial class RideTrack : Control
         batteryHint.OffsetTop = -42;
         batteryHint.OffsetBottom = -18;
         batteryHud.AddChild(batteryHint);
+
+        // E1：本关目标条挂在 RideTrack 根上，不跟电量条同显隐
+        objectiveLabel = new Label
+        {
+            Text = "",
+            Visible = false,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        objectiveLabel.AddThemeFontSizeOverride("font_size", 18);
+        objectiveLabel.AddThemeColorOverride("font_color", PaperUi.Ink);
+        objectiveLabel.AddThemeColorOverride("font_outline_color", new Color(0.96f, 0.92f, 0.84f, 0.9f));
+        objectiveLabel.AddThemeConstantOverride("outline_size", 4);
+        objectiveLabel.AnchorLeft = 0.5f;
+        objectiveLabel.AnchorRight = 0.5f;
+        objectiveLabel.AnchorTop = 0f;
+        objectiveLabel.AnchorBottom = 0f;
+        objectiveLabel.OffsetLeft = -280;
+        objectiveLabel.OffsetRight = 280;
+        objectiveLabel.OffsetTop = 18;
+        objectiveLabel.OffsetBottom = 52;
+        AddChild(objectiveLabel);
     }
 
     // ==================== 伪 3D 公路 + 骑手（第二十二轮重做核心） ====================
@@ -723,6 +767,10 @@ public partial class RideTrack : Control
             if (moving)
             {
                 float roll = GameSettings.Instance?.ReduceMotion == true ? 0.58f : 0.78f;
+                // D3：雨天滚慢一点；转向时路面略跟手
+                if (G != null && G.IsRaining)
+                    roll *= 0.72f;
+                roll *= 1f + Mathf.Abs(steer) * 0.08f;
                 scrollT = (scrollT + dt * roll) % 1f;
 
                 // 障碍物：更密一点的路感（约 1.8~3.2 秒）

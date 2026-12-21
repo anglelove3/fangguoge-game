@@ -796,6 +796,7 @@ public partial class Ch10 : ChapterBase
         DialogueManager.Instance.PlaySequence(ChapterId, $"toast_{index}", () =>
         {
             toastChosen = true;
+            ChapterObjectives.Complete(10, "toast");
             toastBtn.Visible = false;
             // 散席：门口那段心声（无数值，只进选择回顾）
             DialogueManager.Instance.PlaySequence(ChapterId, "leave_intro", () =>
@@ -852,6 +853,7 @@ public partial class Ch10 : ChapterBase
         DialogueManager.Instance.PlaySequence(ChapterId, $"where_{index}", () =>
         {
             whereChosen = true;
+            ChapterObjectives.Complete(10, "night");
             DialogueManager.Instance.PlaySequence(ChapterId, "night3_end", () =>
             {
                 bedBtn.Visible = true;

@@ -1,0 +1,71 @@
+{
+  "episodes": [
+    {
+      "id": "ep_jie_pressure",
+      "title": "现女友 · 压力专场",
+      "blurb": "一顿饭局里的世俗压。选完会影响好感与勇气。",
+      "energy": 2,
+      "line": "jie",
+      "pages": [
+        {
+          "body": "饭局中段，长辈笑着问结婚和工作。她看你一眼，没有先开口。",
+          "choices": [
+            { "text": "替她挡：我们按自己的节奏", "jie": 3, "courage": 2 },
+            { "text": "把话题甩给工作成绩", "jie": 1, "courage": 0, "social": 1 },
+            { "text": "沉默太久，她替你圆场", "jie": -2, "courage": -1 }
+          ]
+        },
+        {
+          "body": "散场后她问：「刚才你是不是想逃？」",
+          "choices": [
+            { "text": "承认紧张，但想站在她这边", "jie": 2, "courage": 2 },
+            { "text": "说没事，别想多了", "jie": -1, "courage": 0 },
+            { "text": "问她希望你怎么答", "jie": 1, "courage": 1 }
+          ]
+        },
+        {
+          "body": "专场收束：压力卡会留下来，但你们还在同一边——或裂开一点。",
+          "choices": [
+            { "text": "牵一下她的手（若敢）", "jie": 2, "courage": 1 },
+            { "text": "并肩走一段路不说话", "jie": 1, "courage": 0 },
+            { "text": "先各自回家，微信再说", "jie": 0, "courage": -1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ep_ex_fakefull",
+      "title": "前女友 · 假满收束",
+      "blurb": "短条好像满了。对照长条——然后是放过。",
+      "energy": 2,
+      "line": "ex",
+      "requireFakeFull": true,
+      "pages": [
+        {
+          "body": "今晚还好几乎顶满。消息回得快，语气也软。你几乎以为能回去。",
+          "choices": [
+            { "text": "再加一把火：约见面", "exShort": 5, "exLong": -2, "courage": 1 },
+            { "text": "按住冲动，只回一句晚安", "exShort": 2, "exLong": -1, "courage": 2 },
+            { "text": "把聊天截图存进回忆", "exShort": 1, "growth": 2 }
+          ]
+        },
+        {
+          "body": "系统把两本账摊开：今晚还好很高；以后怎样仍在红线以下。规则早写过——短满 ≠ 能在一起。",
+          "choices": [
+            { "text": "看着长条，承认走不远", "exLong": -3, "courage": 3, "growth": 3 },
+            { "text": "还想再等等", "exShort": 3, "exLong": -1, "courage": -1 },
+            { "text": "去翻告别日程", "growth": 2, "courage": 1 }
+          ]
+        },
+        {
+          "body": "收束：不是突然被骗清空，而是你看见规则后仍沉没过成本。分手/放过——主题落地。苦任务做过的人，会多一段「功课做完」的余韵。",
+          "choices": [
+            { "text": "把短条的甜收下，把长条的裂也收下", "courage": 2, "growth": 4, "exShort": -10 },
+            { "text": "先关掉面板，改天再面对", "courage": 0, "exShort": -2 },
+            { "text": "写进「他记得」：我开始懂了", "growth": 5, "courage": 1 }
+          ]
+        }
+      ]
+    }
+  ]
+}

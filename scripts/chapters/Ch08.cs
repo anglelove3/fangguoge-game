@@ -276,6 +276,7 @@ public partial class Ch08 : ChapterBase
         }
 
         pourBusy = true;
+        ChapterObjectives.Complete(8, "pour");
         lastActivityMsec = Time.GetTicksMsec();
         HotspotGlow.Sparkle(pourBtn);
 
@@ -339,6 +340,7 @@ public partial class Ch08 : ChapterBase
         if (finished)
             return;
         finished = true;
+        ChapterObjectives.Complete(8, "toast");
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
 

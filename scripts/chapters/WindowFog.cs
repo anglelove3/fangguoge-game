@@ -34,6 +34,7 @@ public partial class WindowFog : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsPreset(LayoutPreset.FullRect);
+        ChapterObjectives.SetBeat(2, "按住这座城，拖到另一座");
     }
 
     public override void _Process(double delta)
@@ -158,6 +159,8 @@ public partial class WindowFog : Control
         lineP = 1f;
         retracting = false;
         afterT = 0f;
+        ChapterObjectives.Complete(2, "fog");
+        ChapterObjectives.ClearBeatOverride();
     }
 
     private float FadeAlpha()
@@ -227,12 +230,16 @@ public partial class WindowFog : Control
     private void DrawHint(Vector2 size, Vector2 anchor, float fade)
     {
         drawFont ??= GetThemeDefaultFont();
-        const string hint = "按住，拖到另一座城";
-        var sz = drawFont.GetStringSize(hint, HorizontalAlignment.Left, -1, 20);
+        // 停顿越久字越大、越醒目（G3：不会玩才加强，不会一上来吵）
+        float idleBoost = Mathf.Clamp((t - FogIn * 0.85f - 4.5f) / 3.5f, 0f, 1f);
+        int fontSize = 20 + (int)(6 * idleBoost);
+        string hint = idleBoost > 0.55f ? "▼ 按住这边，拖到另一座城" : "按住，拖到另一座城";
+        float alpha = (0.7f + 0.25f * idleBoost) * fade;
+        var sz = drawFont.GetStringSize(hint, HorizontalAlignment.Left, -1, fontSize);
         var pos = new Vector2(
             Mathf.Clamp(anchor.X - sz.X * 0.5f, 16f, size.X - sz.X - 16f),
             anchor.Y + 62f);
-        DrawString(drawFont, pos, hint, HorizontalAlignment.Left, -1, 20, new Color(1f, 0.96f, 0.88f, 0.7f * fade));
+        DrawString(drawFont, pos, hint, HorizontalAlignment.Left, -1, fontSize, new Color(1f, 0.96f, 0.88f, alpha));
     }
 
     private static bool Reached(Vector2 a, Vector2 b, Vector2 mouse, float radius)

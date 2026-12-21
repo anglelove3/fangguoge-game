@@ -85,7 +85,9 @@ public partial class Ch04 : ChapterBase
             hotspotsRoot.Visible = true;
             hintLabel.Visible = true;
             ShowPlaceGuides();
-            // 重锤章不弹 MetaToast 闲笔；探索若半天不点，hint 再轻提一句
+            ChapterObjectives.SetBeat(4, "先走一圈，再去喷泉边见她");
+            HotspotGlow.AttachClickCue(fountainBtn, "click_cue_ch04_fountain", "点这里");
+            // 重锤章不弹 MetaToast 闲笔；探索若半天不点，hint 再轻提一句 + 弱箭头
             GetTree().CreateTimer(7.5).Timeout += () =>
             {
                 if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
@@ -93,6 +95,7 @@ public partial class Ch04 : ChapterBase
                 if (foundItems.Count > 0 || !hintLabel.Visible)
                     return;
                 hintLabel.Text = "喷泉、门楼、灯柱——先走一圈，再去见她。";
+                HotspotGlow.ShowIdleArrow(fountainBtn);
             };
         }
 
@@ -196,6 +199,8 @@ public partial class Ch04 : ChapterBase
         herBtn.Disabled = false;
         herBtn.MouseFilter = Control.MouseFilterEnum.Stop;
         Guide("her", herBtn, 0f);
+        ChapterObjectives.SetBeat(4, "她在喷泉边——点她走过去");
+        HotspotGlow.AttachClickCue(herBtn, "click_cue_ch04_her", "点她");
     }
 
     /// <summary>见她 → 拉扯演出</summary>
@@ -208,6 +213,8 @@ public partial class Ch04 : ChapterBase
         StopGuide("her");
         herBtn.Visible = false;
         HotspotGlow.Sparkle(herBtn);
+        ChapterObjectives.Complete(4, "meet");
+        ChapterObjectives.SetBeat(4, "抓住或松开——这一下只改心情");
 
         dm.PlaySequence(ChapterId, "meet", () =>
         {
@@ -219,6 +226,8 @@ public partial class Ch04 : ChapterBase
             AddChild(new TugOfWar(released =>
             {
                 tugDone = true;
+                ChapterObjectives.Complete(4, "tug");
+                ChapterObjectives.ClearBeatOverride();
                 // 主动松开勇气 +4（放手的人更勇敢），滑脱 +2
                 GameManager.Instance.AddCourage(released ? 4 : 2);
                 string seq = released ? "tug_release" : "tug_slip";

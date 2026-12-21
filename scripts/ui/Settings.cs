@@ -178,6 +178,19 @@ public partial class Settings : Control
         };
         box.AddChild(showcaseHints);
 
+        // E3：一键开演示旁白（比翻开关更醒目）
+        var demoOn = new Button { Text = "一键开启作品集演示旁白" };
+        PaperUi.StylePrimaryButton(demoOn, 22);
+        demoOn.Pressed += () =>
+        {
+            gs.ShowcaseHints = true;
+            gs.SoftFeedback = true;
+            gs.Save();
+            showcaseHints.ButtonPressed = true;
+            DialogueManager.Instance?.ShowMetaToast("作品集演示", "结构/组件旁白已开。主菜单「90 秒演示轨」可按分镜跳。");
+        };
+        box.AddChild(demoOn);
+
         var charLive2d = new CheckButton
         {
             Text = DataStore.Text("settings.character_live2d"),

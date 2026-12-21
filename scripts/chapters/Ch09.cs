@@ -173,18 +173,14 @@ public partial class Ch09 : ChapterBase
         }
 
         var dm = DialogueManager.Instance;
-        if (dm != null && dm.IsBusy)
-        {
-            lastActivityMsec = Time.GetTicksMsec();
-            return;
-        }
-
         if (!hotspotsRoot.Visible || finished)
             return;
 
-        if (Time.GetTicksMsec() - lastActivityMsec < IdleHintDelayMsec)
+        // H1/H6：对白中仍弱闪主热点
+        bool talking = dm != null && dm.IsBusy;
+        ulong gap = talking ? 4500u : IdleHintDelayMsec;
+        if (Time.GetTicksMsec() - lastActivityMsec < gap)
             return;
-
         lastActivityMsec = Time.GetTicksMsec();
 
         float delay = 0f;
@@ -192,11 +188,15 @@ public partial class Ch09 : ChapterBase
         {
             HotspotGlow.Pulse(phoneGlow, delay);
             delay += 0.4f;
+            if (!talking)
+                HotspotGlow.ShowIdleArrow(phoneBtn);
         }
         else if (phase == Phase.Rmt && !cueDone && tableStarted == false && tableGlow != null)
         {
             HotspotGlow.Pulse(tableGlow, delay);
             delay += 0.4f;
+            if (!talking)
+                HotspotGlow.ShowIdleArrow(tableBtn);
         }
         else if (phase == Phase.Wjy && !seated)
         {
@@ -223,6 +223,8 @@ public partial class Ch09 : ChapterBase
         hintLabel.Visible = true;
         lastActivityMsec = Time.GetTicksMsec();
         UpdateHint();
+        ChapterObjectives.SetBeat(9, "先点手机，再去球房");
+        HotspotGlow.AttachClickCue(phoneBtn, "click_cue_ch09_phone", "点这里");
     }
 
     private void UpdateHint()
@@ -356,6 +358,8 @@ public partial class Ch09 : ChapterBase
         hintLabel.Visible = true;
         lastActivityMsec = Time.GetTicksMsec();
         UpdateHint();
+        ChapterObjectives.SetBeat(9, "球房里，点台面开打");
+        HotspotGlow.AttachClickCue(tableBtn, "click_cue_ch09_table", "点台面");
     }
 
     // ==================== 台球桌 ====================
@@ -369,6 +373,8 @@ public partial class Ch09 : ChapterBase
         tableStarted = true;
         lastActivityMsec = Time.GetTicksMsec();
         HotspotGlow.Sparkle(tableBtn);
+        ChapterObjectives.Complete(9, "spot");
+        ChapterObjectives.SetBeat(9, "这一局台球：打完再走");
         UpdateHint();
         dm.PlaySequence(ChapterId, "table_intro", OnTableIntroDone);
     }
@@ -386,6 +392,8 @@ public partial class Ch09 : ChapterBase
             if (!GodotObject.IsInstanceValid(this))
                 return;
             cueDone = true;
+            ChapterObjectives.Complete(9, "cue");
+            ChapterObjectives.ClearBeatOverride();
             UpdateHint();
             DialogueManager.Instance.PlaySequence(ChapterId, "table_done", () =>
             {

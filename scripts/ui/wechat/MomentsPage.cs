@@ -557,9 +557,13 @@ public partial class MomentsPage : Control
 
         if (!string.IsNullOrEmpty(post.Text))
         {
+            // B4：选择回声进朋友圈——因你的选择才刷出来的，标一句
+            string bodyText = post.Text;
+            if (!string.IsNullOrEmpty(post.RequiresChoice))
+                bodyText += "\n（因你说过 · 选择回声）";
             var text = new Label
             {
-                Text = post.Text,
+                Text = bodyText,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseFilter = MouseFilterEnum.Ignore,
             };

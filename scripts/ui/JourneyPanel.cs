@@ -82,6 +82,35 @@ public static class JourneyPanel
         foreach (var s in NumericData.Data.Growth.Stages)
             box.AddChild(Make(gm.Growth >= s.Min ? $"✓ 《{s.Title}》" : $"· 《{s.Title}》（{s.Min} 点起）", 18, gm.Growth >= s.Min ? got : locked));
 
+        // ---- 今日一屏 + 可刷口（C2：正式不刷，练习/自由/今日可刷） ----
+        box.AddChild(Make("今日与可刷口", 22, gold));
+        box.AddChild(Make(Cultivate.TodayDigest(gm), 18, ink));
+        box.AddChild(Make(
+            "可刷 · 自由挑战补成长差额（更好评级才加）· 今日饭局可重赴旁契 · 练习桌刷卡册/连携 · 习惯与社交每日可点。" +
+            "不可刷 · 剧情桌成长/好感只发一次。",
+            17, sub));
+        box.AddChild(Make("养成数值对照（cultivate.json · economy）", 17, sub));
+        box.AddChild(Make(Cultivate.EconomySheet(), 16, ink));
+
+        // ---- 选择回声（B1：不沉底，总览也能看见） ----
+        var echoes = SoftFeedbackFx.RecentEchoLines(6);
+        if (echoes.Count > 0)
+        {
+            box.AddChild(Make("选择回声", 22, gold));
+            box.AddChild(Make("你说过的话，后来会被提起；数值不大，但方向看得见。", 17, sub));
+            foreach (var (where, line) in echoes)
+                box.AddChild(Make($"· {where}——{line}", 18, ink));
+        }
+
+        // ---- B2：软门结果进回顾 ----
+        var gates = Cultivate.SoftGateHistory(gm);
+        if (gates.Count > 0)
+        {
+            box.AddChild(Make("养成软门", 22, gold));
+            foreach (var (title, passed, detail) in gates)
+                box.AddChild(Make(passed ? $"✓ {title}——{detail}" : $"· {title}——{detail}", 18, passed ? got : locked));
+        }
+
         // ---- 四种后来 ----
         box.AddChild(Make("走到的后来", 22, gold));
         var endings = new (EndingType Type, string Name, string Hint)[]

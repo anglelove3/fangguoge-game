@@ -195,7 +195,7 @@ public partial class Ch12 : ChapterBase
     {
         base._Process(delta);
         var dm = DialogueManager.Instance;
-        if (dm == null || dm.IsBusy || dm.IsUiSuppressed)
+        if (dm == null || dm.IsUiSuppressed)
         {
             lastActivityMsec = Time.GetTicksMsec();
             return;
@@ -204,9 +204,11 @@ public partial class Ch12 : ChapterBase
         if (!hotspotsRoot.Visible || finished)
             return;
 
-        if (Time.GetTicksMsec() - lastActivityMsec < IdleHintDelayMsec)
+        // H1/H6：对白中仍弱闪待点热点
+        bool talking = dm.IsBusy;
+        ulong gap = talking ? 4500u : IdleHintDelayMsec;
+        if (Time.GetTicksMsec() - lastActivityMsec < gap)
             return;
-
         lastActivityMsec = Time.GetTicksMsec();
 
         float delay = 0f;
@@ -402,6 +404,7 @@ public partial class Ch12 : ChapterBase
         // decide 心声挂在 decide 序列里（heartChoice）
         dm.PlaySequence(ChapterId, "decide", () =>
         {
+            ChapterObjectives.Complete(12, "pack");
             dm.PlaySequence(ChapterId, "sleep", StartRoad1);
         });
     }
@@ -414,6 +417,7 @@ public partial class Ch12 : ChapterBase
         hotspotsRoot.Visible = false;
         flavorDorm.Visible = false;
         hintLabel.Visible = false;
+        ChapterObjectives.SetBeat(12, "骑行：看路、看电、看她的消息");
 
         // 骑行层上场：清晨天光 + 出发（0.8s 音画过渡；公路 BGM 接班，宿舍那首交出去）
         bgDorm.Modulate = new Color(1, 1, 1, 0);
@@ -421,6 +425,7 @@ public partial class Ch12 : ChapterBase
         ride.FadeIn();
         ride.SetTint("morning");
         ride.Start();
+        ride.SetObjective("本关目标 · 清晨国道：留意电量，到桩再抉择");
         ride.AddSign("G205 往南", 1.2f);
         ride.AddFlavor("服务区的橘猫睡得四仰八叉", 5.5f);
         ride.AddFlavor("前车货车贴着：离我远点，拉着一车玻璃心", 11f);
@@ -440,6 +445,7 @@ public partial class Ch12 : ChapterBase
             {
                 ride.SetBattery(58f);
                 ride.PauseForChoice();
+                ride.SetObjective("节点 · 充电抉择：稳充满电，或赌一把续航");
                 ride.AddSign("关卡节点 · 充电抉择", 0.15f);
                 ride.AddFlavor("电量见底之前，先选稳一点还是赌一把", 0.4f);
                 SoftFeedbackFx.PlayThought(this, "桩就在前面。稳一点，还是赌一把？");
@@ -570,6 +576,7 @@ public partial class Ch12 : ChapterBase
         ride.SetRain(true);
         ride.SetBattery(chargeIndex == 0 ? 88f : 62f);
         ride.Start();
+        ride.SetObjective("本关目标 · 雨段：续航与躲雨，连锁到第三次充电");
         ride.AddFlavor("FM 96.7：今晚到明晚，沿江地区有雾", 4f);
         ride.AddFlavor("路边小卖部的狗对你摇了摇尾巴", 9f);
 
@@ -583,6 +590,7 @@ public partial class Ch12 : ChapterBase
             ride.ShowBanner(cfg.JieContact, "雨那么大，你敢骑？？？"); // F19：雨天实时横幅
 
             ride.PauseForChoice();
+            ride.SetObjective("节点 · 雨：继续骑 / 桥洞等 / 先问她");
             SoftFeedbackFx.PlayThought(this, "雨砸在头盔上。继续骑，还是先躲一躲？");
             dm.ShowMetaToast("公路 · 雨", "继续骑 / 桥洞等 / 先问她——这一拍也算数。");
             dm.ShowChoice(ChapterId, "rain", OnRainChosen);
@@ -634,6 +642,9 @@ public partial class Ch12 : ChapterBase
         LiveEvents.GiveUnread(cfg.JieContact, 2);
         ride.ShowBanner(cfg.JieContact, "到哪了？天烧起来了。");
 
+        ride.SetObjective(chargeIndex == 0
+            ? "本关目标 · 黄昏临江：电量够，骑到街口"
+            : "本关目标 · 黄昏临江：电量见底，可能要推车");
         ride.AddSign("临江 20km", 0.8f, 1.1f);
         ride.AddSign("临江 5km", 4.5f, 1.0f);
         ride.AddFlavor("远处广场舞的音乐，风里飘过来一半", 3f);
@@ -671,6 +682,8 @@ public partial class Ch12 : ChapterBase
         finished = true;
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
+        ChapterObjectives.Complete(12, "ride");
+        ChapterObjectives.ClearBeatOverride();
 
         DialogueManager.Instance.PlaySequence(ChapterId, "outro", () =>
         {

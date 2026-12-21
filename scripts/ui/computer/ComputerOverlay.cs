@@ -200,8 +200,8 @@ public partial class ComputerOverlay : Control
         leaveBtn.AnchorLeft = 1f; leaveBtn.AnchorRight = 1f;
         leaveBtn.AnchorTop = 1f; leaveBtn.AnchorBottom = 1f;
         leaveBtn.OffsetLeft = -216; leaveBtn.OffsetRight = -44;
-        // 上移避开右下角全局「返回菜单」按钮（其占位 y: H-64..H-20）
-        leaveBtn.OffsetTop = -132; leaveBtn.OffsetBottom = -80;
+        // 打开电脑时会藏掉「返回菜单」，离开键落到右下角即可
+        leaveBtn.OffsetTop = -80; leaveBtn.OffsetBottom = -28;
         leaveBtn.AddThemeFontSizeOverride("font_size", 20);
         leaveBtn.AddThemeColorOverride("font_color", new Color(0.92f, 0.93f, 0.95f));
         leaveBtn.AddThemeColorOverride("font_hover_color", Colors.White);
@@ -1551,6 +1551,7 @@ public partial class ComputerOverlay : Control
 
         suppressing = true;
         DialogueManager.Instance?.SetUiSuppressed(true);
+        SetChapterBackHud(false);
 
         Modulate = new Color(1, 1, 1, 0);
         var tw = CreateTween();
@@ -1583,6 +1584,7 @@ public partial class ComputerOverlay : Control
                 suppressing = false;
                 DialogueManager.Instance?.SetUiSuppressed(false);
             }
+            SetChapterBackHud(true);
             Closed?.Invoke();
             QueueFree();
         }));
@@ -1595,6 +1597,21 @@ public partial class ComputerOverlay : Control
         {
             suppressing = false;
             DialogueManager.Instance?.SetUiSuppressed(false);
+        }
+        SetChapterBackHud(true);
+    }
+
+    private void SetChapterBackHud(bool visible)
+    {
+        Node n = GetParent();
+        while (n != null)
+        {
+            if (n is ChapterBase chapter)
+            {
+                chapter.SetBackHudVisible(visible);
+                return;
+            }
+            n = n.GetParent();
         }
     }
 

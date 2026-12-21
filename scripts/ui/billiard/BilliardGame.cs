@@ -884,6 +884,19 @@ public partial class BilliardGame : Control
             // 合法打八（自己花色全清）且没犯规 → 打八的一方赢；否则抢黑八判负
             bool shooterWins = legallyCleared && !foul;
             bool meWin = lastShooterMe ? shooterWins : !shooterWins;
+            // G2：黑八定生死时桌边一句，避免只剩比分看不懂
+            if (!legallyCleared || foul)
+            {
+                hintLabel.Text = lastShooterMe
+                    ? (foul ? "黑八进了但犯规 · 这局你负" : "花色未清就打黑八 · 抢打判负")
+                    : (foul ? "她黑八进了但犯规 · 这局你胜" : "她抢打黑八 · 这局你胜");
+                hintLabel.Visible = true;
+            }
+            else
+            {
+                hintLabel.Text = meWin ? "合法收黑八 · 你赢了" : "她合法收黑八 · 这局她赢";
+                hintLabel.Visible = true;
+            }
             EndGame(8, meWin);
             return;
         }
@@ -1382,6 +1395,10 @@ public partial class BilliardGame : Control
             "suitSolid" => h.SuitSolid,
             "suitStripe" => h.SuitStripe,
             "eightWarn" => h.EightWarn,
+            // G2：完整八球 HUD 键漏接时会原样显示 eightGo / suitLeft
+            "suitLeft" => h.SuitLeft,
+            "eightGo" => h.EightGo,
+            "herEight" => h.HerEight,
             _ => key,
         };
     }
@@ -1392,15 +1409,23 @@ public partial class BilliardGame : Control
         if (Mode == BilliardMode.Puzzle && activePuzzle != null)
         {
             int left = Math.Max(0, activePuzzle.ShotLimit - myShots);
-            scoreLabel.Text = $"残局簿 · {activePuzzle.Title}";
-            turnLabel.Text = $"还剩 {left} 杆 · 清掉自己的球，再收黑八";
+            // D2：胜负条件一句话常驻
+            string goal = string.IsNullOrEmpty(activePuzzle.GoalPreview)
+                ? "清掉自己的球，再收黑八"
+                : activePuzzle.GoalPreview;
+            scoreLabel.Text = $"残局 · {activePuzzle.Title} · 目标：{goal}";
+            turnLabel.Text = $"还剩 {left} 杆 · {goal}";
             suitLabel.Text = Remaining(mySuit) > 0
                 ? $"桌上还留着 {Remaining(mySuit)} 颗自己的球"
                 : "自己的球清完了 · 黑八可以打";
             return;
         }
 
-        scoreLabel.Text = HudText("scoreMe") + "  " + myScore + " : " + herScore + "  " + HudText("scoreHer");
+        string modeTag = Mode == BilliardMode.Goal ? "目标局 · "
+            : Mode == BilliardMode.Free ? "自由桌 · "
+            : Mode == BilliardMode.Series ? "系列赛 · "
+            : "";
+        scoreLabel.Text = modeTag + HudText("scoreMe") + "  " + myScore + " : " + herScore + "  " + HudText("scoreHer");
 
         // 完整八球（第二十四轮 F30）：不再有杆数上限——显示回合归属 + 双方剩球
         string mine = mySuit == 0 ? HudText("suitSolid") : mySuit == 1 ? HudText("suitStripe") : HudText("suitUndecided");
@@ -1410,7 +1435,8 @@ public partial class BilliardGame : Control
         if (mySuit < 0)
         {
             turnLabel.Text = turn + " · " + HudText("suitUndecided");
-            suitLabel.Text = string.Format(HudText("eightWarn"), mine, hers);
+            suitLabel.Text = string.Format(HudText("eightWarn"), mine, hers)
+                + (Mode == BilliardMode.Goal ? " · 胜负：清己方后收黑八" : "");
             return;
         }
 
@@ -1423,7 +1449,8 @@ public partial class BilliardGame : Control
             ? (myEight ? HudText("eightGo") : string.Format(HudText("suitLeft"), mine, myLeft))
             : (herEight ? HudText("herEight") : string.Format(HudText("suitLeft"), hers, herLeft)));
 
-        suitLabel.Text = string.Format(HudText("eightWarn"), mine, hers);
+        suitLabel.Text = string.Format(HudText("eightWarn"), mine, hers)
+            + (Mode == BilliardMode.Goal ? " · 胜负：清己方后收黑八" : "");
     }
 
     /// <summary>某花色还剩几颗在桌上（不含黑八）</summary>
@@ -1526,7 +1553,7 @@ public partial class BilliardGame : Control
         {
             case GState.Placing:
             {
-                // 自由球：点台面任意合法位置放下白球，然后进入瞄准
+                // 自由球：点台面空位放下白球；叠球时轻挪，仍叠则提示重点
                 Vector2 target = ClampToFelt(pos);
                 var white = balls[0];
                 white.Pos = target;
@@ -1537,6 +1564,13 @@ public partial class BilliardGame : Control
                     target.X = Mathf.Min(target.X, FeltRect.End.X - BallR);
                     white.Pos = target;
                     guard++;
+                }
+                if (BallAt(white.Pos, white))
+                {
+                    hintLabel.Text = "这里挤着球 · 换个空位再点";
+                    hintLabel.Visible = true;
+                    board.QueueRedraw();
+                    break;
                 }
                 white.Pocketed = false;
                 white.Vel = Vector2.Zero;

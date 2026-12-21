@@ -62,6 +62,98 @@ public static class HotspotGlow
     }
 
     /// <summary>
+    /// G1：首次可点浮字「点这里」。点过后记 onceKey，同档不再烦。
+    /// </summary>
+    public static void AttachClickCue(Button button, string onceKey, string text = "点这里")
+    {
+        if (button == null || !GodotObject.IsInstanceValid(button))
+            return;
+        var gm = GameManager.Instance;
+        if (gm != null && !string.IsNullOrEmpty(onceKey) && gm.HasChoice(onceKey))
+            return;
+        if (button.GetNodeOrNull<Label>("ClickCueHint") != null)
+            return;
+
+        var hint = new Label
+        {
+            Name = "ClickCueHint",
+            Text = text,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        hint.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(16));
+        hint.AddThemeColorOverride("font_color", new Color(1f, 0.96f, 0.88f, 0.95f));
+        hint.AddThemeColorOverride("font_outline_color", new Color(0.08f, 0.05f, 0.03f, 0.75f));
+        hint.AddThemeConstantOverride("outline_size", 6);
+        hint.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        hint.OffsetLeft = -48;
+        hint.OffsetRight = 48;
+        hint.OffsetTop = -28;
+        hint.OffsetBottom = -4;
+        button.AddChild(hint);
+
+        if (GameSettings.Instance?.ReduceMotion != true)
+        {
+            var tw = hint.CreateTween().SetLoops();
+            tw.TweenProperty(hint, "modulate:a", 0.55f, 0.9)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            tw.TweenProperty(hint, "modulate:a", 1f, 0.9)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        }
+
+        button.Pressed += () =>
+        {
+            if (!string.IsNullOrEmpty(onceKey))
+                GameManager.Instance?.RecordChoice(onceKey, 1);
+            if (GodotObject.IsInstanceValid(hint))
+                hint.QueueFree();
+        };
+    }
+
+    /// <summary>
+    /// G3：超时弱箭头——指向目标热点，约 2.4 秒后淡出。
+    /// </summary>
+    public static void ShowIdleArrow(Button target)
+    {
+        if (target == null || !GodotObject.IsInstanceValid(target) || !target.IsVisibleInTree())
+            return;
+        if (target.Disabled)
+            return;
+        if (target.GetNodeOrNull<Control>("IdleArrow") != null)
+            return;
+
+        var arrow = new Label
+        {
+            Name = "IdleArrow",
+            Text = "▼",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        arrow.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(22));
+        arrow.AddThemeColorOverride("font_color", new Color(1f, 0.88f, 0.55f, 0.92f));
+        arrow.AddThemeColorOverride("font_outline_color", new Color(0.1f, 0.06f, 0.02f, 0.7f));
+        arrow.AddThemeConstantOverride("outline_size", 5);
+        arrow.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        arrow.OffsetLeft = -20;
+        arrow.OffsetRight = 20;
+        arrow.OffsetTop = -36;
+        arrow.OffsetBottom = -8;
+        target.AddChild(arrow);
+
+        var tw = arrow.CreateTween();
+        if (GameSettings.Instance?.ReduceMotion != true)
+        {
+            tw.TweenProperty(arrow, "position:y", arrow.Position.Y + 6f, 0.45)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            tw.TweenProperty(arrow, "position:y", arrow.Position.Y, 0.45)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            tw.SetLoops(2);
+        }
+        tw.Chain().TweenProperty(arrow, "modulate:a", 0f, 0.5);
+        tw.TweenCallback(Callable.From(arrow.QueueFree));
+    }
+
+    /// <summary>
     /// 发呆提示：让柔光轻轻"呼吸"一下（delay 用来让多个热点错开闪）
     /// </summary>
     public static void Pulse(Control glowRoot, float delay = 0f)
@@ -79,6 +171,34 @@ public static class HotspotGlow
         tween.TweenProperty(glow, "modulate:a", 0.6f, 0.5f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Sine);
         tween.TweenInterval(0.3);
         tween.TweenProperty(glow, "modulate:a", 0f, 0.8f).SetEase(Tween.EaseType.InOut).SetTrans(Tween.TransitionType.Sine);
+        glow.SetMeta("tw", tween);
+    }
+
+    /// <summary>持续微光：开场钩子 / 探索阶段，让玩家一眼看到该点哪里。</summary>
+    public static void Breathe(Control glowRoot, bool on)
+    {
+        if (glowRoot == null || !GodotObject.IsInstanceValid(glowRoot))
+            return;
+        var glow = glowRoot.GetNodeOrNull<TextureRect>("SoftGlow");
+        if (glow == null)
+            return;
+        KillTween(glow);
+        if (!on)
+        {
+            glow.Modulate = new Color(1, 1, 1, 0);
+            return;
+        }
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            glow.Modulate = new Color(1, 1, 1, 0.38f);
+            return;
+        }
+        glow.Modulate = new Color(1, 1, 1, 0.22f);
+        var tween = glow.CreateTween().SetLoops();
+        tween.TweenProperty(glow, "modulate:a", 0.58f, 0.85f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        tween.TweenProperty(glow, "modulate:a", 0.22f, 0.85f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         glow.SetMeta("tw", tween);
     }
 
