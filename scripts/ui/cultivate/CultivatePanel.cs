@@ -135,6 +135,36 @@ public partial class CultivatePanel : Control
         };
         body.AddChild(todayMeal);
 
+        body.AddChild(Make("生活费 · 兼职与小卖部", compact ? 17 : 19, PaperUi.Ink));
+        Economy.EnsureWallet(gm);
+        Economy.GrantDailyStipend(gm);
+        body.AddChild(Make($"{Economy.CurrencyName} {Economy.LivingAllowance} · 书桌 {Economy.DeskProgress().Owned}/{Economy.DeskProgress().Total} · 送礼温度 {Economy.GiftBond}（不改主线好感）",
+            compact ? 13 : 15, PaperUi.InkSoft));
+        var jobsBtn = new Button { Text = "日常兼职 · 花精力换生活费", Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, 40) };
+        PaperUi.StyleDrawerRow(jobsBtn, compact ? 16 : 18);
+        jobsBtn.Pressed += () =>
+        {
+            var host = hostForPlay ?? this;
+            JobsAppPage.Show(host);
+        };
+        body.AddChild(jobsBtn);
+        var shopBtn = new Button { Text = "晚风小卖部 · 礼物 / 卡牌 / 壁纸 / 陈列", Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, 40) };
+        PaperUi.StyleDrawerRow(shopBtn, compact ? 16 : 18);
+        shopBtn.Pressed += () =>
+        {
+            var host = hostForPlay ?? this;
+            ShopAppPage.Show(host);
+        };
+        body.AddChild(shopBtn);
+        var deskBtn = new Button { Text = "书桌陈列柜 · 看看这一路留下的东西", Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, 40) };
+        PaperUi.StyleDrawerRow(deskBtn, compact ? 16 : 18);
+        deskBtn.Pressed += () =>
+        {
+            var host = hostForPlay ?? this;
+            DeskShowcase.Show(host);
+        };
+        body.AddChild(deskBtn);
+
         body.AddChild(Make("今日可做", compact ? 17 : 19, PaperUi.Ink));
         foreach (var d in Cultivate.TodayTasks(gm))
         {

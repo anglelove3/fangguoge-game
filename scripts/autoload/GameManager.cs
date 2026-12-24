@@ -951,6 +951,7 @@ public partial class GameManager : Node
             playSeconds = TotalPlaySeconds,
             momentPublished = new System.Collections.Generic.List<string>(MomentsPage.PublishedGroupIds()),
             momentPosts = MomentsPage.ExportUserPosts(),
+            economy = Economy.Export(),
         };
 
         // 设置 JSON 格式化为可读格式（方便调试）
@@ -1222,6 +1223,8 @@ public partial class GameManager : Node
                 if (!string.IsNullOrEmpty(id))
                     triedChoices.Add(id);
             MomentsPage.ImportPublished(saveData.momentPublished, saveData.momentPosts);
+            // 生活费经济账：老存档没有 economy 字段 → 按空账导入，再补开局生活费
+            Economy.Import(saveData.economy);
             Achievements.SyncSilent(this);
 
             // 本轮游玩时长（老存档没有这个字段 → 0 起算）
@@ -1295,7 +1298,8 @@ public partial class GameManager : Node
 
             // 存档落后于当前格式 → 顺手写回一次，把新字段（关系账）补上，
             // 下次读档就不用再走一遍迁移。
-            if (shifted || recoveredTravelItems || saveData.version < SaveVersion)
+            if (shifted || recoveredTravelItems || saveData.version < SaveVersion
+                || saveData.economy == null || !saveData.economy.walletInited)
                 SaveGame();
 
             GD.Print("[读档] 存档加载成功！");
@@ -1455,6 +1459,7 @@ public partial class GameManager : Node
         PhoneBattery = 100;     // 全新的一局：满电出门（第二十轮 F4）
         pinnedContacts.Clear(); // 全新的一局：谁都没被置顶
         usedItems.Clear();      // 全新的一局：礼花筒还没拉过
+        Economy.Reset();        // 生活费 / 兼职 / 小卖部 / 书桌，跟这一局一起重来
         MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
@@ -1539,6 +1544,9 @@ public class SaveData
 
     /// <summary>玩家发过的朋友圈正文（持久化；老存档没有 → 空）</summary>
     public System.Collections.Generic.List<MomentUserPostSave> momentPosts { get; set; }
+
+    /// <summary>生活费 / 兼职 / 小卖部 / 书桌（老存档没有 → null → 按空账补开局生活费）</summary>
+    public Economy.EconomySave economy { get; set; }
 }
 
 /// <summary>玩家朋友圈存档条目（只留正文与时间，反应下次打开再慢慢补）</summary>

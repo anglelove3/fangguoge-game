@@ -132,6 +132,30 @@
       "fromChapter": 4
     },
     {
+      "id": "jobs",
+      "name": "日常兼职",
+      "glyph": "职",
+      "color": "#8A6239",
+      "kind": "real",
+      "fromChapter": 1
+    },
+    {
+      "id": "shop",
+      "name": "晚风小卖部",
+      "glyph": "店",
+      "color": "#C46A3A",
+      "kind": "real",
+      "fromChapter": 1
+    },
+    {
+      "id": "desk",
+      "name": "书桌",
+      "glyph": "桌",
+      "color": "#6B5344",
+      "kind": "real",
+      "fromChapter": 1
+    },
+    {
       "id": "relations",
       "name": "关系",
       "glyph": "缘",

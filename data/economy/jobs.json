@@ -1,0 +1,99 @@
+{
+  "_comment": "日常兼职与生活费。改报酬/精力只改这张表。jobs 可重复做，等级随次数涨。fromChapter 按故事进度开门。",
+  "currencyName": "生活费",
+  "startAllowance": 48,
+  "dailyStipend": 12,
+  "walletInitKey": "economy_wallet_inited",
+  "jobs": [
+    {
+      "id": "job_campus",
+      "name": "校园兼职",
+      "blurb": "图书馆还书、活动桌签到。活不重，钱也不多，胜在稳。",
+      "energy": 1,
+      "basePay": 22,
+      "payPerLevel": 4,
+      "maxLevel": 5,
+      "xpPerShift": 1,
+      "xpToLevel": 3,
+      "fromChapter": 1,
+      "growth": 1,
+      "lines": [
+        "书一本本归架。还书的人很少说话，你也不用找话。",
+        "签到表勾完最后一格，口袋里多了一张薄薄的工钱。",
+        "闭馆铃响的时候，走廊一下子空了。今天的兼职到此为止。"
+      ]
+    },
+    {
+      "id": "job_write",
+      "name": "写稿",
+      "blurb": "帮人改一段说明、写一则通知。字要清楚，别写成论文。",
+      "energy": 1,
+      "basePay": 26,
+      "payPerLevel": 5,
+      "maxLevel": 5,
+      "xpPerShift": 1,
+      "xpToLevel": 3,
+      "fromChapter": 2,
+      "growth": 1,
+      "lines": [
+        "改到第三遍，句子终于不像说明书了。对方回了一个「收到」。",
+        "你把多余的形容词删掉。留下的那几行，刚好够用。",
+        "稿费到账的提示音很轻。你把手机扣在桌上，去倒了杯水。"
+      ]
+    },
+    {
+      "id": "job_bar",
+      "name": "酒吧驻唱",
+      "blurb": "唱熟的那几首。台下不一定听，唱完仍有一笔驻唱费。",
+      "energy": 2,
+      "basePay": 36,
+      "payPerLevel": 8,
+      "maxLevel": 5,
+      "xpPerShift": 1,
+      "xpToLevel": 3,
+      "fromChapter": 5,
+      "growth": 1,
+      "lines": [
+        "第二首的时候有人抬头。你把尾音收住，没有多看那一眼。",
+        "麦克风有点热。唱完下台，老板把信封推过来，没多问。",
+        "夜风从门缝进来。嗓子有点哑，账上倒是厚了一点。"
+      ]
+    },
+    {
+      "id": "job_lab",
+      "name": "整理实验记录",
+      "blurb": "把散页订好、把日期补齐。导师要的是能翻回去的本子。",
+      "energy": 2,
+      "basePay": 30,
+      "payPerLevel": 6,
+      "maxLevel": 5,
+      "xpPerShift": 1,
+      "xpToLevel": 3,
+      "fromChapter": 7,
+      "growth": 2,
+      "lines": [
+        "有一页咖啡渍挡住了读数。你重描了一遍，没有改数字。",
+        "记录本合上时发出很轻的一声。今天的数据终于能被找到。",
+        "实验室只剩你和那盏灯。你把椅子推进去，关灯出门。"
+      ]
+    },
+    {
+      "id": "job_stall",
+      "name": "夜市帮忙",
+      "blurb": "摊主缺一双手。递碗、找零、把灯绳再绑紧一点。",
+      "energy": 1,
+      "basePay": 24,
+      "payPerLevel": 5,
+      "maxLevel": 5,
+      "xpPerShift": 1,
+      "xpToLevel": 3,
+      "fromChapter": 8,
+      "growth": 1,
+      "lines": [
+        "油烟贴着袖口。你把找零数清楚，摊主点了点头。",
+        "有人问辣不辣。你说微辣，对方还是要了特辣。",
+        "收摊时灯一盏盏灭。工钱是皱的，你把它抚平放好。"
+      ]
+    }
+  ]
+}

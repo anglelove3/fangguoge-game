@@ -151,6 +151,7 @@ public partial class MainMenu : Control
 
             AddDrawer("玩法", OpenPlayDrawer);
             AddDrawer("养成", () => CultivatePanel.Show(this));
+            AddDrawer("生活", OpenLifeDrawer);
             AddDrawer("回忆", OpenMemoryDrawer);
             AddDrawer("档案", OpenArchiveDrawer);
         }
@@ -460,6 +461,23 @@ public partial class MainMenu : Control
             "练习轨 / 作品集在最上。下面是冷场、台球、时光机——章内也有目标清单。", entries);
     }
 
+    private void OpenLifeDrawer()
+    {
+        var gm = GameManager.Instance;
+        if (gm != null && gm.HasSaveFile())
+            gm.LoadGame();
+        Cultivate.EnsureDay(gm);
+        Economy.EnsureWallet(gm);
+        Economy.GrantDailyStipend(gm);
+        var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
+        {
+            new() { Text = $"日常兼职 · {Economy.CurrencyName} {Economy.LivingAllowance}", Action = () => JobsAppPage.Show(this) },
+            new() { Text = "晚风小卖部 · 礼物 / 冷场牌 / 壁纸 / 陈列", Action = () => ShopAppPage.Show(this) },
+            new() { Text = $"书桌陈列柜 · 已收集 {Economy.DeskProgress().Owned} / {Economy.DeskProgress().Total}", Action = () => DeskShowcase.Show(this) },
+        };
+        MenuDrawer.Show(this, "生活", "兼职攒生活费，小卖部把日子过具体，书桌把留下的东西摆好。", entries);
+    }
+
     private void OpenMemoryDrawer()
     {
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
@@ -467,6 +485,7 @@ public partial class MainMenu : Control
             new() { Text = "这一路 · 进度 / 节奏 / 下一步", Action = () => JourneyPanel.Show(this) },
             new() { Text = "回廊 · 走过的画面", Action = () => GalleryPanel.Show(this) },
             new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },
+            new() { Text = "书桌陈列柜 · 纪念物与小卖部收藏", Action = () => DeskShowcase.Show(this) },
         };
         MenuDrawer.Show(this, "回忆", "总览、画廊、歌单——这一路留下的，都在这儿。", entries);
     }

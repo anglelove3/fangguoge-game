@@ -1,0 +1,251 @@
+{
+  "_comment": "书桌陈列柜。narrative 看背包/隐藏物；shop 看已购礼物与陈列品。未收集只给剪影和 hint。",
+  "title": "书桌陈列柜",
+  "counter": "已收集 {0} / {1}",
+  "lockedName": "尚未放上桌",
+  "items": [
+    {
+      "id": "lighter",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "一只蓝色的打火机",
+      "hint": "窗台上好像有过一点火光。",
+      "icon": "res://assets/art/items/icon_lighter.png",
+      "monologue": "窗台上那只会打火的打火机。你拿它点过生日蛋糕上的蜡烛。火很小，那天的愿望倒是说得很清楚。"
+    },
+    {
+      "id": "light_orb",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "一颗很新的光点",
+      "hint": "雨夜的实验室，窗那边亮过一下。",
+      "icon": "res://assets/art/items/icon_orb.png",
+      "monologue": "雨夜实验室里那团光。她隔着窗，对你笑了一下。你后来才明白，有些光不是为了照路，是为了让人知道自己被看见。"
+    },
+    {
+      "id": "earphone",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "只响一边的旧耳机",
+      "hint": "书桌最里面，线已经发黄。",
+      "icon": "res://assets/art/items/icon_earphone.png",
+      "monologue": "只响一边的旧耳机。左边坏的那天她没告诉你，自己听了一整周的杂音。你把能响的那一边递过去时，才开始懂分享不是把完好的那份给出去。"
+    },
+    {
+      "id": "cracker",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "一枚没拉的礼花筒",
+      "hint": "有一晚，桌上放过一个还没拉响的东西。",
+      "icon": "res://assets/art/items/icon_cracker.png",
+      "monologue": "礼花筒。拉响的那一下，她眼睛睁得很圆。纸屑落下来之前，你们都还来得及把想说的话说完。"
+    },
+    {
+      "id": "ticket",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "电影票",
+      "hint": "有两张票，其中一张一直没舍得撕。",
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "monologue": "两张电影票。她那张一直没舍得撕。票根比电影更长，长到后来你还会在某本书里摸到它。"
+    },
+    {
+      "id": "notes",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "便利贴",
+      "hint": "有人用歪歪扭扭的字，叮嘱过吃饭。",
+      "icon": "res://assets/art/cards/card_notes.png",
+      "monologue": "她写给你的便利贴，字歪歪扭扭：今天记得吃饭。你当时觉得这是小事。后来才知道，被记得吃饭，本身就是一件大事。"
+    },
+    {
+      "id": "scarf",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "围巾",
+      "hint": "针脚一边松一边紧的东西，也许还在。",
+      "icon": "res://assets/art/cards/card_scarf.png",
+      "monologue": "她织的。针脚一边松一边紧，她说织到第三遍才敢送你。你围上的时候没有拆穿，只是把松的那边转到里面。"
+    },
+    {
+      "id": "invite",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "婚礼请柬",
+      "hint": "有一封信，让人在楼下站了很久。",
+      "icon": "res://assets/art/items/icon_invite.png",
+      "monologue": "她的婚礼请柬。你收到那天，在楼下站了很久。纸很硬，字很端正。你把它收进抽屉，没有撕，也没有回。"
+    },
+    {
+      "id": "moment_stub",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "约会票根",
+      "hint": "只有两个人的那一晚，也许会留下票根。",
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "monologue": "票根边角被你捏热了。那一桌冷场没有把你们吹散。散场以后，纸还在，人也不用假装只是顺路。"
+    },
+    {
+      "id": "moment_photo",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "玻璃房合照",
+      "hint": "店员也许会拍下一张糊一点的照片。",
+      "icon": "res://assets/art/backgrounds/ch18_date_v3.jpg",
+      "monologue": "Moment 店员拍的。糊了一点，没删。有些清楚的照片适合发，这一张适合留着自己看。"
+    },
+    {
+      "id": "gold_card",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "金卡",
+      "hint": "冷场守到最好的那一桌，桌上会多一张亮的。",
+      "icon": "res://assets/art/items/item_gold_card.jpg",
+      "monologue": "S 级才拆开的那张。它不证明你会说话，只证明那一晚你没有先逃。"
+    },
+    {
+      "id": "train_tickets",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "去南昌的车票",
+      "hint": "有一趟远门，车票会对折放好。",
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "monologue": "他把两张车票夹进她书的最后一页。压平，合上，动作很轻。去南昌这件事，从一张纸开始变得具体。"
+    },
+    {
+      "id": "ganjiang_photo",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "赣江边的合影",
+      "hint": "秋水广场的灯，也许会被留下来。",
+      "icon": "res://assets/art/items/item_ganjiang_photo.jpg",
+      "monologue": "累的时候有没有人先蹲下来——这句话，是在赣江边学会的。照片里灯很多，你记住的却是她脚后跟上那一块红。"
+    },
+    {
+      "id": "shell_pair",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "一对贝壳",
+      "hint": "潮水退后，沙滩上会留下成对的东西。",
+      "icon": "res://assets/art/items/item_shell_pair.jpg",
+      "monologue": "海这么大，它俩还能凑到一块儿。凑一对这件事，得自己找。你把它们放在书桌上，挨着那两张车票。"
+    },
+    {
+      "id": "gift_milktea",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "全糖奶茶",
+      "hint": "小卖部的冷柜里，有一杯全糖去冰。",
+      "icon": "res://assets/art/chat/photo_milktea_v1.png",
+      "monologue": "全糖，去冰。你把这几个字记得比许多公式都牢。杯子空了以后，甜味还会在桌面上停一会儿。"
+    },
+    {
+      "id": "gift_earfoam",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "备用耳塞",
+      "hint": "旧耳机旁边，也许该有一副还能两边都响的。",
+      "icon": "res://assets/art/items/icon_earphone.png",
+      "monologue": "备用的东西平时不起眼。真到只剩一边能听的晚上，你才会庆幸抽屉里还有一副。"
+    },
+    {
+      "id": "gift_notebook",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "空白本子",
+      "hint": "小卖部有封面没有字的本子。",
+      "icon": "res://assets/art/cards/card_notes.png",
+      "monologue": "第一页还空着。你没有急着写漂亮句子。有些话要先在心里过一遍，才配落到纸上。"
+    },
+    {
+      "id": "gift_yarn",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "一团毛线",
+      "hint": "颜色靠近某条围巾的线，小卖部偶尔会进。",
+      "icon": "res://assets/art/cards/card_scarf.png",
+      "monologue": "线是软的。你不会织，也不急着学会。把它放在桌上，像把一件未完成的事暂时安顿好。"
+    },
+    {
+      "id": "gift_sunflower",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "一小束向日葵",
+      "hint": "花店收摊前，会剩下一小束朝阳的花。",
+      "icon": "res://assets/art/backgrounds/wallpaper_warm_v2.png",
+      "monologue": "花不隆重。插进杯子里，书桌就不再只是论文和充电器。你看了很久，没有拍照。"
+    },
+    {
+      "id": "gift_ticketclip",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "空白票夹",
+      "hint": "先把位置留着。票以后会有的。",
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "monologue": "夹子是空的。空着也没关系。有些约定要先有一个能放下的地方，才会真的发生。"
+    },
+    {
+      "id": "desk_mug",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "缺口的杯子",
+      "hint": "杯沿磕掉一小块的杯子，适合放在台灯旁。",
+      "icon": "res://assets/art/cards/cold_hotcup.jpg",
+      "monologue": "缺口对着自己的时候，喝水要小心。你还是留下了它。不是每件东西都要完好，才配待在手边。"
+    },
+    {
+      "id": "desk_pick",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "备用拨片",
+      "hint": "琴盒夹层里，常常缺一枚薄的拨片。",
+      "icon": "res://assets/art/cards/cold_kazoo.jpg",
+      "monologue": "拨片很轻。扫弦的时候它几乎不存在，停下来才发现它还捏在指间。练琴的夜晚，靠这些小东西续上。"
+    },
+    {
+      "id": "desk_cassette",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "空白磁带",
+      "hint": "还有一盘带子，标签上只写了日期。",
+      "icon": "res://assets/art/cards/card_notes.png",
+      "monologue": "空白磁带比录好的更安静。你没有立刻唱。有些声音要等自己愿意听的时候，再按下去。"
+    },
+    {
+      "id": "desk_lampclip",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "夹灯",
+      "hint": "书架边缺一盏只照亮一页纸的灯。",
+      "icon": "res://assets/art/items/icon_orb.png",
+      "monologue": "夹灯的光很小。它不负责照亮整间宿舍，只负责让你看清眼前这一行。够了。"
+    },
+    {
+      "id": "desk_shellbox",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "小铁盒",
+      "hint": "书桌上可以先放一只空铁盒。",
+      "icon": "res://assets/art/items/item_shell_pair.jpg",
+      "monologue": "铁盒先空着。盖子合上的声音很干脆。你忽然觉得，有些东西值得被单独收好，而不是混在抽屉里。"
+    },
+    {
+      "id": "desk_metro",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "旧交通卡",
+      "hint": "卡套里也许还躺着一张余额不多的交通卡。",
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "monologue": "刷卡的声音一直没变。城市很大，这张卡只记得你坐过的那几站。你把它放在车票旁边，像给路留一个座位。"
+    },
+    {
+      "id": "desk_capo",
+      "kind": "shop",
+      "unlock": "shop",
+      "name": "变调夹",
+      "hint": "驻唱之前，琴颈上也许会多一只夹子。",
+      "icon": "res://assets/art/cards/cold_beads.jpg",
+      "monologue": "夹上三品，同一首歌会亮一点。你唱给自己听的时候，也会用它。调高了，有些低声的句子反而更容易出口。"
+    }
+  ]
+}

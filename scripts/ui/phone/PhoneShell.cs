@@ -32,6 +32,9 @@ public static class PhoneWallpaper
         get
         {
             var gm = GameManager.Instance;
+            string custom = Economy.EquippedWallpaperPath();
+            if (!string.IsNullOrEmpty(custom))
+                return custom;
             // 通关后：按本局后来换壁纸（与回廊结局格同源）
             if (gm != null && (gm.Cleared || gm.CurrentChapter >= 99))
             {
@@ -475,18 +478,21 @@ public partial class PhoneDesktop : Control
         // ---- App 图标板（居中摆放，4 列；第十六章起 13 个图标 = 4 行）----
         // 2026-10-21：原来 OffsetBottom=806 的写法在 13 个图标（4 行 794px）时会把最后一行
         // 顶到面板边缘。改成显式上下锚点：状态栏下 96 → 面板底留 12，4 行稳放得下。
+        var scroll = new ScrollContainer { MouseFilter = MouseFilterEnum.Stop };
+        scroll.AnchorLeft = 0f;
+        scroll.AnchorRight = 1f;
+        scroll.AnchorTop = 0f;
+        scroll.AnchorBottom = 1f;
+        scroll.OffsetLeft = 0f;
+        scroll.OffsetRight = 0f;
+        scroll.OffsetTop = 96f;
+        scroll.OffsetBottom = -12f;
+        scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        AddChild(scroll);
+
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
-        center.AnchorLeft = 0f;
-        center.AnchorRight = 1f;
-        center.AnchorTop = 0f;
-        center.AnchorBottom = 1f;
-        center.OffsetLeft = 0f;
-        center.OffsetRight = 0f;
-        center.OffsetTop = 96f;
-        center.OffsetBottom = -12f;
-        center.GrowHorizontal = GrowDirection.Both;
-        center.GrowVertical = GrowDirection.Both;
-        AddChild(center);
+        center.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(center);
 
         var grid = new GridContainer { Columns = 4, MouseFilter = MouseFilterEnum.Ignore };
         grid.AddThemeConstantOverride("h_separation", 26);

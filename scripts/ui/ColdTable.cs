@@ -113,7 +113,16 @@ public partial class ColdTable : Control
     public static List<CardDef> CardCatalog()
     {
         var file = DataStore.LoadJson<ColdFile>("res://data/cards/ch18_cold.json") ?? new ColdFile();
-        return file.Cards ?? new List<CardDef>();
+        var list = file.Cards ?? new List<CardDef>();
+        foreach (var extra in EconomyData.ShopCards)
+        {
+            if (extra == null || string.IsNullOrEmpty(extra.Id))
+                continue;
+            if (list.Exists(c => c.Id == extra.Id))
+                continue;
+            list.Add(extra);
+        }
+        return list;
     }
 
     // ---------- 数据结构（对应 ch18_cold.json） ----------
@@ -292,6 +301,15 @@ public partial class ColdTable : Control
         else
             rng.Randomize();
         cfg = DataStore.LoadJson<ColdFile>("res://data/cards/ch18_cold.json") ?? new ColdFile();
+        cfg.Cards ??= new List<CardDef>();
+        foreach (var extra in EconomyData.ShopCards)
+        {
+            if (extra == null || string.IsNullOrEmpty(extra.Id))
+                continue;
+            if (cfg.Cards.Exists(c => c.Id == extra.Id))
+                continue;
+            cfg.Cards.Add(extra);
+        }
         atmosphere = maxAtmosphere = Math.Max(1, cfg.Atmosphere);
         baseMaxAtmosphere = maxAtmosphere;
         if (EasyMode)
@@ -446,6 +464,9 @@ public partial class ColdTable : Control
         var gm = GameManager.Instance;
         if (gm == null)
             return true;
+        // 小卖部牌只认购买账，不被老档「冷场全开」一并放行
+        if (EconomyData.IsShopCard(id))
+            return Economy.OwnsCard(id) || gm.HasChoice($"ch18_unlock_{id}");
         if (gm.HasChoice($"ch18_unlock_{id}") || gm.HasChoice($"ch18_card_{id}"))
             return true;
         // 老档：打过约会冷场的，默认全开，避免突然缩池

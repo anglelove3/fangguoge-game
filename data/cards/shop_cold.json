@@ -1,0 +1,71 @@
+{
+  "_comment": "晚风小卖部解锁的冷场牌。进 ColdTable 牌库前要先买下。数值刻意错开现有牌，避免被全面碾压。",
+  "cards": [
+    {
+      "id": "shop_thermos",
+      "icon": "res://assets/art/cards/cold_hotcup.jpg",
+      "name": "拧紧的保温杯",
+      "source": "shop",
+      "sourceName": "晚风小卖部",
+      "row": "front",
+      "atk": 0,
+      "hp": 11,
+      "cost": 2,
+      "gen": 1,
+      "text": "盖子拧得很紧。挡在前面，偶尔也能漏出一点热气。"
+    },
+    {
+      "id": "shop_setlist",
+      "icon": "res://assets/art/cards/cold_playlist.jpg",
+      "name": "驻唱小抄",
+      "source": "shop",
+      "sourceName": "晚风小卖部",
+      "row": "back",
+      "atk": 2,
+      "hp": 3,
+      "cost": 1,
+      "gen": 2,
+      "text": "下一首写在掌心。便宜，能打，就是不经夸。"
+    },
+    {
+      "id": "shop_lab_note",
+      "icon": "res://assets/art/cards/cold_receipt.jpg",
+      "name": "订好的记录页",
+      "source": "shop",
+      "sourceName": "晚风小卖部",
+      "row": "any",
+      "atk": 1,
+      "hp": 5,
+      "cost": 1,
+      "gen": 1,
+      "text": "页码是齐的。放下时再抽一张，像翻到下一页。",
+      "onPlace": "draw"
+    },
+    {
+      "id": "shop_night_bus",
+      "icon": "res://assets/art/cards/cold_ticket.jpg",
+      "name": "末班车",
+      "source": "shop",
+      "sourceName": "晚风小卖部",
+      "row": "front",
+      "atk": 4,
+      "hp": 4,
+      "cost": 2,
+      "gen": 0,
+      "text": "再晚就没有了。打得动，也容易被挤下去。"
+    },
+    {
+      "id": "shop_umbrella",
+      "icon": "res://assets/art/cards/cold_window.jpg",
+      "name": "借来的伞",
+      "source": "shop",
+      "sourceName": "晚风小卖部",
+      "row": "back",
+      "atk": 0,
+      "hp": 6,
+      "cost": 2,
+      "gen": 2,
+      "text": "伞面不大，刚好挡住两个人。产暖场，也不催人说话。"
+    }
+  ]
+}

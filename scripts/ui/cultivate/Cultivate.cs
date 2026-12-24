@@ -163,10 +163,14 @@ public static class Cultivate
             return;
         string today = TodayKey();
         if (gm.CultivateEnergyDay == today && gm.Energy >= 0)
+        {
+            Economy.GrantDailyStipend(gm);
             return;
+        }
         bool fresh = gm.CultivateEnergyDay != today;
         gm.SetEnergy(Data.EnergyMax, today);
         RollDailyTasks(gm, today);
+        Economy.GrantDailyStipend(gm);
         // 推送骨架：新的一天首次回满时提示今日任务
         if (fresh && !gm.HasChoice($"cultivate_push_{today}"))
         {
