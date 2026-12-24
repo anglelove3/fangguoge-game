@@ -715,7 +715,7 @@ public partial class SkipGlyph : Control
 
 // ==================== 相册 ====================
 
-/// <summary>相册：九宫格 + 点开看大图（配一句注脚，点任意处返回）</summary>
+/// <summary>纪念相册：按进度解锁的剧情静帧与纪念物，带日期、注脚、进度和大图。</summary>
 public partial class AlbumAppPage : PhoneAppPage
 {
     private static readonly Color HeaderGrey = new(0.16f, 0.17f, 0.20f);
@@ -723,6 +723,9 @@ public partial class AlbumAppPage : PhoneAppPage
     private Control viewer;
     private TextureRect viewerImage;
     private Label viewerCaption;
+    private Label viewerDate;
+    private Label progressLabel;
+    private GridContainer grid;
     private readonly List<PhoneData.PhotoEntry> photos = new();
 
     public override void _Ready()
@@ -733,10 +736,22 @@ public partial class AlbumAppPage : PhoneAppPage
         var (_, box, _) = MakeHeader(HeaderGrey);
         AddBackAndTitle(box, PhoneData.App("album")?.Name ?? DataStore.Text("phone.fallback_album"), Colors.White);
 
+        progressLabel = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        progressLabel.AddThemeFontSizeOverride("font_size", 20);
+        progressLabel.AddThemeColorOverride("font_color", new Color(0.38f, 0.38f, 0.42f));
+        progressLabel.AnchorRight = 1f;
+        progressLabel.OffsetTop = 100;
+        progressLabel.OffsetBottom = 132;
+        AddChild(progressLabel);
+
         var pad = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
         pad.AnchorRight = 1f;
         pad.AnchorBottom = 1f;
-        pad.OffsetTop = 116;
+        pad.OffsetTop = 140;
         pad.OffsetBottom = -18;
         pad.GrowHorizontal = GrowDirection.Both;
         pad.GrowVertical = GrowDirection.Both;
@@ -744,22 +759,37 @@ public partial class AlbumAppPage : PhoneAppPage
         pad.AddThemeConstantOverride("margin_right", 46);
         AddChild(pad);
 
-        var grid = new GridContainer { Columns = 3, MouseFilter = MouseFilterEnum.Ignore };
+        var scroll = new ScrollContainer { MouseFilter = MouseFilterEnum.Stop };
+        scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        pad.AddChild(scroll);
+
+        grid = new GridContainer { Columns = 3, MouseFilter = MouseFilterEnum.Ignore };
         grid.AddThemeConstantOverride("h_separation", 10);
         grid.AddThemeConstantOverride("v_separation", 10);
-        pad.AddChild(grid);
+        scroll.AddChild(grid);
 
+        BuildViewer();
+        Rebuild();
+    }
+
+    public override void OnShown() => Rebuild();
+
+    private void Rebuild()
+    {
+        MemoryAlbum.Backfill();
         photos.Clear();
-        int chapter = GameManager.Instance?.StoryChapter ?? 0;
+        foreach (var child in grid.GetChildren())
+            child.QueueFree();
+
         foreach (var photo in PhoneData.Data.Album)
         {
-            if (photo.AfterChapter > chapter)
-                continue;
-            if (!string.IsNullOrEmpty(photo.RequiresChoice) &&
-                !(GameManager.Instance?.ChoiceHistory.ContainsKey(photo.RequiresChoice) ?? false))
+            if (!MemoryAlbum.IsVisible(photo))
                 continue;
             photos.Add(photo);
         }
+
+        progressLabel.Text = string.Format(DataStore.Text("phone.album.progress"), photos.Count, PhoneData.Data.Album.Count);
+
         for (int i = 0; i < photos.Count; i++)
         {
             int idx = i;
@@ -796,8 +826,6 @@ public partial class AlbumAppPage : PhoneAppPage
             }
             grid.AddChild(tile);
         }
-
-        BuildViewer();
     }
 
     private void BuildViewer()
@@ -858,6 +886,25 @@ public partial class AlbumAppPage : PhoneAppPage
         viewerCaption.GrowVertical = GrowDirection.Begin;
         viewer.AddChild(viewerCaption);
 
+        viewerDate = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        viewerDate.AddThemeFontSizeOverride("font_size", 20);
+        viewerDate.AddThemeColorOverride("font_color", new Color(0.78f, 0.76f, 0.70f));
+        viewerDate.AnchorLeft = 0.5f;
+        viewerDate.AnchorRight = 0.5f;
+        viewerDate.AnchorTop = 1f;
+        viewerDate.AnchorBottom = 1f;
+        viewerDate.OffsetLeft = -320;
+        viewerDate.OffsetRight = 320;
+        viewerDate.OffsetTop = -250;
+        viewerDate.OffsetBottom = -222;
+        viewerDate.GrowHorizontal = GrowDirection.Both;
+        viewerDate.GrowVertical = GrowDirection.Begin;
+        viewer.AddChild(viewerDate);
+
         var hint = new Label
         {
             Text = DataStore.Text("phone.album.viewer_hint"),
@@ -888,6 +935,7 @@ public partial class AlbumAppPage : PhoneAppPage
             ? GD.Load<Texture2D>(p.Photo)
             : null;
         viewerCaption.Text = p.Caption;
+        viewerDate.Text = string.IsNullOrEmpty(p.Date) ? "" : p.Date;
         viewer.Visible = true;
         viewer.Modulate = new Color(1, 1, 1, 0);
         CreateTween().TweenProperty(viewer, "modulate:a", 1f, 0.16);

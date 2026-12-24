@@ -3,7 +3,7 @@
   "_comment": "第十一章《向南》私聊：全程三线分层。钥匙 = ch12_gate_{段落}_{线}（a=告知 / b=套话 / c=保密），由 Ch12 在对应幕开始时按玩家的 why 选择解锁对应一组——同段落三线消息互斥，选哪条线只看得见哪条线。",
   "messages": [
     { "type": "divider", "text": "周六 晚上 9:41", "gateChoice": "ch12_gate_eve" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "到家了。这边好冷，出门全靠走。", "gateChoice": "ch12_gate_eve" },
+    { "sender": "other", "type": "voice", "senderName": "江晚萤", "text": "到家了。这边好冷，出门全靠走。", "transcript": "到家了。这边好冷，出门全靠走。", "duration": 4, "gateChoice": "ch12_gate_eve", "delay": 0.6 },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "[图片]", "gateChoice": "ch12_gate_eve" },
 
     { "sender": "me", "type": "text", "text": "别等开学了。明天我去找你。", "gateChoice": "ch12_gate_eve_a" },

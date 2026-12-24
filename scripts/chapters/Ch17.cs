@@ -4,10 +4,10 @@ using Godot;
 /// 第十七章：后来
 ///
 /// 所有路径都走到同一件事：他靠自己的准备，到了说好的城市；
-/// 几年后是一间有阳台的小屋，一张桌子，两把吉他，一串珠，一只猫。
+/// 几年后是一间有阳台的小屋。抵达之后，四种后来各自走独立终章。
 /// 第十六章那五个字发没发出去，只改她记得的方式。
 /// 桌上剩什么，看第十四章有没有把耳机分出去，以及那句好看有没有发出去。
-/// 好感与勇气只改最后那一句的语气，不改他们有没有见面。
+/// 好感、勇气与隐藏物决定终章走晴天 / 南风 / 寄居蟹 / 开始懂了。
 /// </summary>
 public partial class Ch17 : ChapterBase
 {
@@ -33,6 +33,7 @@ public partial class Ch17 : ChapterBase
         UiSounds.WireAll(this);
         StoryClock.ClearSegment();
         RememberDesk();
+        ApplyEndingHomeArt();
 
         if (TryResumeChapter())
             return;
@@ -112,16 +113,63 @@ public partial class Ch17 : ChapterBase
         _ => "home_desk_quiet",
     };
 
-    private void PlayTone()
+    /// <summary>四种后来换不同的屋里光。缺图时仍用原来的阳台。</summary>
+    private void ApplyEndingHomeArt()
     {
-        string seq = GameManager.Instance.GetEndingType() switch
+        string path = GameManager.Instance.GetEndingType() switch
         {
-            EndingType.SunnyDay => "tone_sunny",
-            EndingType.SouthWind => "tone_south",
-            EndingType.NowIUnderstand => "tone_understand",
-            _ => "tone_slow",
+            EndingType.SunnyDay => "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+            EndingType.SouthWind => "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
+            EndingType.NowIUnderstand => "res://assets/art/backgrounds/ch17_meet_v2.jpg",
+            _ => "res://assets/art/backgrounds/dorm_break_night_v4.jpg",
         };
-        DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayCard);
+        if (home != null && ResourceLoader.Exists(path))
+            home.Texture = GD.Load<Texture2D>(path);
+    }
+
+    private static string EndingKey() => GameManager.Instance.GetEndingType() switch
+    {
+        EndingType.SunnyDay => "sunny",
+        EndingType.SouthWind => "south",
+        EndingType.NowIUnderstand => "hidden",
+        _ => "hermit",
+    };
+
+    private void PlayFinale()
+    {
+        string key = EndingKey();
+        DialogueManager.Instance.PlaySequence(ChapterId, $"finale_{key}_open", PlayKeepsakeEcho);
+    }
+
+    private void PlayKeepsakeEcho()
+    {
+        var gm = GameManager.Instance;
+        bool any = gm.HasHiddenItem("lighter") || gm.HasHiddenItem("light_orb")
+            || gm.HasHiddenItem("earphone") || gm.HasHiddenItem("cracker");
+        if (!any)
+        {
+            PlayRideEcho();
+            return;
+        }
+        DialogueManager.Instance.PlaySequence(ChapterId, $"finale_{EndingKey()}_keepsakes", PlayRideEcho);
+    }
+
+    private void PlayRideEcho()
+    {
+        var gm = GameManager.Instance;
+        if (!gm.HasChoice("ch12_charge1"))
+        {
+            PlayFinaleClose();
+            return;
+        }
+        string ride = gm.GetChoice("ch12_charge1") == 1 ? "ride_gamble" : "ride_safe";
+        DialogueManager.Instance.PlaySequence(ChapterId, $"finale_{EndingKey()}_{ride}", PlayFinaleClose);
+    }
+
+    private void PlayFinaleClose()
+    {
+        string key = EndingKey();
+        DialogueManager.Instance.PlaySequence(ChapterId, $"finale_{key}_close", PlayCard);
     }
 
     /// <summary>
@@ -133,7 +181,7 @@ public partial class Ch17 : ChapterBase
         var gm = GameManager.Instance;
         if (!HasTravelTrace(gm))
         {
-            PlayTone();
+            PlayFinale();
             return;
         }
 
@@ -153,12 +201,12 @@ public partial class Ch17 : ChapterBase
             TravelScrapbook.Open(this, () =>
             {
                 DialogueManager.Instance.PlaySequence(ChapterId, "travel_scrapbook_echo", () =>
-                    DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayTone));
+                    DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayFinale));
             }, markRead: true);
         }
         else
         {
-            DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayTone);
+            DialogueManager.Instance.PlaySequence(ChapterId, seq, PlayFinale);
         }
     }
 
@@ -180,7 +228,7 @@ public partial class Ch17 : ChapterBase
 
     private void PlayCard()
     {
-        DialogueManager.Instance.PlaySequence(ChapterId, "card", FinishChapter);
+        DialogueManager.Instance.PlaySequence(ChapterId, $"card_{EndingKey()}", FinishChapter);
     }
 
     private void FinishChapter()

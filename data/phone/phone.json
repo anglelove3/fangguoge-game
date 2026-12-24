@@ -18,7 +18,7 @@
     },
     {
       "id": "album",
-      "name": "相册",
+      "name": "纪念相册",
       "glyph": "相",
       "color": "#F2A65A",
       "kind": "real",
@@ -270,61 +270,201 @@
   },
   "album": [
     {
+      "id": "prologue_night",
+      "photo": "res://assets/art/backgrounds/prologue_night_v6.jpg",
+      "caption": "深夜的实验室。《开始懂了》循环到副歌。",
+      "date": "研究生以前",
+      "kind": "story",
+      "afterChapter": 0
+    },
+    {
+      "id": "ch01_restaurant",
       "photo": "res://assets/art/backgrounds/ch01_restaurant_v7.jpg",
       "caption": "开学第一顿川菜，辣得直吸气。",
+      "date": "开学那天",
+      "kind": "story",
       "afterChapter": 1
     },
     {
-      "photo": "res://assets/art/backgrounds/ch14_campus_march_v2.jpg",
-      "caption": "下课铃一响，操场就被跑步的人接管了。",
-      "afterChapter": 14
-    },
-    {
-      "photo": "res://assets/art/backgrounds/ch16_lab_storm_v2.jpg",
-      "caption": "第一次值夜班的实验室。灯到后半夜才熄。",
-      "afterChapter": 16
-    },
-    {
+      "id": "ch02_cat",
       "photo": "res://assets/art/chat/photo_cat_v1.png",
       "caption": "楼下那只猫，今天也让摸了。",
+      "date": "研一秋",
+      "kind": "story",
       "afterChapter": 2
     },
     {
+      "id": "ch02_dorm",
       "photo": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
       "caption": "熄灯之后的宿舍，话比白天多。",
+      "date": "研一秋",
+      "kind": "story",
       "afterChapter": 2
     },
     {
+      "id": "ch02_milktea",
       "photo": "res://assets/art/chat/photo_milktea_v1.png",
       "caption": "她爱喝的奶茶，全糖，去冰。",
+      "date": "研一秋",
+      "kind": "story",
       "afterChapter": 2
     },
     {
-      "photo": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
-      "caption": "兰亭的雨。雨点敲在棚子上，像谁在打字。",
-      "afterChapter": 7
+      "id": "ch03_void",
+      "photo": "res://assets/art/backgrounds/ch03_void_v2.jpg",
+      "caption": "天平两端，一边是过去，一边是现在。",
+      "date": "研一冬",
+      "kind": "story",
+      "afterChapter": 3
     },
     {
+      "id": "ch04_river",
       "photo": "res://assets/art/chat/photo_riverside_v1.png",
       "caption": "江边的风，大得能把话吹散。",
+      "date": "研一冬",
+      "kind": "story",
       "afterChapter": 4
     },
     {
+      "id": "ch07_lanting",
+      "photo": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
+      "caption": "兰亭的雨。雨点敲在棚子上，像谁在打字。",
+      "date": "来了就行那天",
+      "kind": "story",
+      "afterChapter": 7
+    },
+    {
+      "id": "ch08_stall",
       "photo": "res://assets/art/backgrounds/ch08_stall_v9.jpg",
       "caption": "路边摊的灯，一盏一盏地亮。",
+      "date": "放过自己那晚",
+      "kind": "story",
       "afterChapter": 8
     },
     {
+      "id": "ch10_wedding",
+      "photo": "res://assets/art/backgrounds/ch10_wedding_v5.jpg",
+      "caption": "婚宴散场。他还想再见。",
+      "date": "还想再见那天",
+      "kind": "story",
+      "afterChapter": 10
+    },
+    {
+      "id": "ch11_river",
+      "photo": "res://assets/art/backgrounds/ch11_river_v4.jpg",
+      "caption": "置顶的那一栏，从此只住一个人。",
+      "date": "置顶之后",
+      "kind": "story",
+      "afterChapter": 11
+    },
+    {
+      "id": "ch12_road",
+      "photo": "res://assets/art/backgrounds/ch12_road_v3.jpg",
+      "caption": "三百八十九公里，一条国道直着往南。",
+      "date": "向南那天",
+      "kind": "story",
+      "afterChapter": 12
+    },
+    {
+      "id": "ch13_street",
+      "photo": "res://assets/art/backgrounds/ch13_old_street_v5.jpg",
+      "caption": "十里长亭。她说，下次。",
+      "date": "见面那天",
+      "kind": "story",
+      "afterChapter": 13
+    },
+    {
+      "id": "ch18_date",
       "photo": "res://assets/art/backgrounds/ch18_date_v3.jpg",
       "caption": "Moment 店员拍的。糊了一点，没删。",
+      "date": "只有两个人那天",
+      "kind": "keepsake",
       "requiresChoice": "ch18_reward_photo",
       "afterChapter": 18
     },
     {
+      "id": "ch14_campus",
+      "photo": "res://assets/art/backgrounds/ch14_campus_march_v2.jpg",
+      "caption": "下课铃一响，操场就被跑步的人接管了。",
+      "date": "三月",
+      "kind": "story",
+      "afterChapter": 14
+    },
+    {
+      "id": "ch15_street",
+      "photo": "res://assets/art/backgrounds/ch15_street_v4.jpg",
+      "caption": "网咖通宵。那束光落在两个人脸上。",
+      "date": "那束光那晚",
+      "kind": "story",
+      "afterChapter": 15
+    },
+    {
+      "id": "ch16_lab",
+      "photo": "res://assets/art/backgrounds/ch16_lab_storm_v2.jpg",
+      "caption": "第一次值夜班的实验室。灯到后半夜才熄。",
+      "date": "台风过境那天",
+      "kind": "story",
+      "afterChapter": 16
+    },
+    {
+      "id": "ch19_station",
+      "photo": "res://assets/art/backgrounds/ch19_station_v4.jpg",
+      "caption": "四个小时的车程，往南昌去。",
+      "date": "去南昌那天",
+      "kind": "story",
+      "afterChapter": 19
+    },
+    {
+      "id": "ch20_plaza",
       "photo": "res://assets/art/backgrounds/plaza_night_v8.jpg",
       "caption": "赣江边，秋水广场。她说这一张别删。",
+      "date": "赣江的夜",
+      "kind": "keepsake",
       "requiresChoice": "ch20_photo",
       "afterChapter": 20
+    },
+    {
+      "id": "ch21_beach",
+      "photo": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "caption": "日子过好了，哪儿都是海边。",
+      "date": "潮水那天",
+      "kind": "story",
+      "afterChapter": 21
+    },
+    {
+      "id": "ch17_meet",
+      "photo": "res://assets/art/backgrounds/ch17_meet_v2.jpg",
+      "caption": "说好的城市。出站口的风是干的。",
+      "date": "后来",
+      "kind": "story",
+      "afterChapter": 17
+    },
+    {
+      "id": "keep_tickets",
+      "photo": "res://assets/art/backgrounds/ch19_station_v4.jpg",
+      "caption": "旧车票还在。路走完了，纸还坐在桌上。",
+      "date": "旅行之后",
+      "kind": "keepsake",
+      "requiresItem": "train_tickets",
+      "afterChapter": 19
+    },
+    {
+      "id": "keep_shells",
+      "photo": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "caption": "一对贝壳。她说这样一回家就能看见海。",
+      "date": "潮水之后",
+      "kind": "keepsake",
+      "requiresItem": "shell_pair",
+      "afterChapter": 21
+    },
+    {
+      "id": "keep_lighter",
+      "photo": "res://assets/art/backgrounds/ch03_void_v2.jpg",
+      "caption": "一只蓝色的打火机。当时没想明白为什么留下。",
+      "date": "天平前后",
+      "kind": "keepsake",
+      "requiresItem": "lighter",
+      "afterChapter": 2
     }
   ],
   "mail": [

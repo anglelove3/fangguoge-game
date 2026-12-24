@@ -19,6 +19,7 @@ def parse_save(payload: dict) -> dict:
         "economy": payload.get("economy"),
         "chapterProgress": payload.get("chapterProgress"),
         "minigames": payload.get("minigames"),
+        "albumUnlocked": payload.get("albumUnlocked"),
     }
 
 
@@ -68,7 +69,17 @@ def main():
         "v6_minigames_missing_ok": parse_save(v6)["minigames"] is None,
         "module1_minigames_missing_ok": parse_save(module1)["minigames"] is None,
         "module2_minigames_missing_ok": parse_save(module2)["minigames"] is None,
+        "v6_album_missing_ok": parse_save(v6)["albumUnlocked"] is None,
+        "module1_album_missing_ok": parse_save(module1)["albumUnlocked"] is None,
+        "module2_album_missing_ok": parse_save(module2)["albumUnlocked"] is None,
     }
+    module3 = dict(module2)
+    module3["minigames"] = {"barBest": 0, "letters": []}
+    results["module3_minigames_ok"] = parse_save(module3)["minigames"]["barBest"] == 0
+    results["module3_album_missing_ok"] = parse_save(module3)["albumUnlocked"] is None
+    module4 = dict(module3)
+    module4["albumUnlocked"] = ["ch01_restaurant", "ch02_cat"]
+    results["module4_album_roundtrip"] = parse_save(module4)["albumUnlocked"] == ["ch01_restaurant", "ch02_cat"]
     results["ok"] = (
         results["v6"] == "chapter_start"
         and results["module1"] == "chapter_start"
@@ -79,6 +90,12 @@ def main():
         and results["v6_minigames_missing_ok"]
         and results["module1_minigames_missing_ok"]
         and results["module2_minigames_missing_ok"]
+        and results["v6_album_missing_ok"]
+        and results["module1_album_missing_ok"]
+        and results["module2_album_missing_ok"]
+        and results["module3_minigames_ok"]
+        and results["module3_album_missing_ok"]
+        and results["module4_album_roundtrip"]
     )
     print(json.dumps(results, ensure_ascii=False, indent=2))
     out = Path("/opt/cursor/artifacts/save_compat_check.json")

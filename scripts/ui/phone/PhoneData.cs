@@ -44,9 +44,13 @@ public static class PhoneData
 
     public class PhotoEntry
     {
+        public string Id { get; set; } = "";
         public string Photo { get; set; } = "";
         public string Caption { get; set; } = "";
+        public string Date { get; set; } = "";
+        public string Kind { get; set; } = "story"; // story / keepsake
         public string RequiresChoice { get; set; } = "";
+        public string RequiresItem { get; set; } = "";
         /// <summary>进入该章号后才进相册（缺省 0）</summary>
         public int AfterChapter { get; set; }
     }

@@ -1,0 +1,39 @@
+{
+  "_comment": "隐藏结局《开始懂了》。找齐隐藏物且好感仍低于隐藏线：不再算分，记得走过的路本身就是回答。",
+  "sequences": {
+    "finale_hidden_open": [
+      { "speaker": "", "text": "（桌上没有摊开的账本。只有几样东西，按遇见它们的顺序排着。）" },
+      { "speaker": "江晚萤", "text": "你今天把它们都拿出来了。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "不是为了核对。是忽然想看看，这一路到底捡了什么。" },
+      { "speaker": "", "text": "（蓝色打火机。很新的光点。只响一边的旧耳机。没拉的礼花筒。）" },
+      { "speaker": "江晚萤", "text": "以前你总想给每一样找个分数。", "portrait": "jie_shy" },
+      { "speaker": "我", "text": "现在不想了。它们不是题目。是我走过的时候，没有躲开的东西。" },
+      { "speaker": "", "text": "（她伸手把礼花筒转正。没有拉响。有些声音，留着比响更好。）" }
+    ],
+    "finale_hidden_keepsakes": [
+      { "speaker": "", "text": "（四样东西都在。少一样，这句话就不会说得这么齐。）" },
+      { "speaker": "江晚萤", "text": "你找齐了。可你看起来并不像赢了什么。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "本来也不是比赛。懂，从来不是算出来的。" }
+    ],
+    "finale_hidden_ride_safe": [
+      { "speaker": "", "text": "（她把一张旧导航截图压在车票旁边。三百八十九，没有被涂掉。）" },
+      { "speaker": "江晚萤", "text": "那次你充满再走。我当时只觉得你疯了。后来才懂，你是在给自己留一条能走完的路。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "路走完了。分数可以不算。" }
+    ],
+    "finale_hidden_ride_gamble": [
+      { "speaker": "", "text": "（她把一张旧导航截图压在车票旁边。三百八十九，没有被涂掉。）" },
+      { "speaker": "江晚萤", "text": "那次你赌电，最后推着车。我当时只觉得你疯了。后来才懂，你是不肯把想见停在半路。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "路走完了。分数可以不算。" }
+    ],
+    "finale_hidden_close": [
+      { "speaker": "", "text": "（阳台的光移到桌面上。没有人再去数它对不对。）", "hold": 1.0 },
+      { "speaker": "江晚萤", "text": "饭在锅里。你先洗手。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "（没有人再算分。他懂的那一点，就放在这张桌上。）" }
+    ],
+    "card_hidden": [
+      { "speaker": "", "text": "第十七章：后来" },
+      { "speaker": "", "text": "开始懂了。记得本身，就是回答。", "hold": 1.2 },
+      { "speaker": "", "text": "—— 第十七章 完 ——" }
+    ]
+  }
+}

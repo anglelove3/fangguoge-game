@@ -315,6 +315,7 @@ public partial class ChapterBase : Control
 
         // 更新章节编号（最远进度只进不退，重玩早期章节不冲掉继续游戏的落点）
         GameManager.Instance.MarkProgress(ChapterIndex);
+        MemoryAlbum.Backfill();
 
         // 手机电量随章节同步（第二十轮 F4）：故事时间推移 = 掉电；剧情充电点回满。
         // 放在 SaveGame 之前，电量跟着章节号一起落盘。
