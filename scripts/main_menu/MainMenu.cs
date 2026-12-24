@@ -474,6 +474,8 @@ public partial class MainMenu : Control
             new() { Text = $"日常兼职 · {Economy.CurrencyName} {Economy.LivingAllowance}", Action = () => JobsAppPage.Show(this) },
             new() { Text = "晚风小卖部 · 礼物 / 冷场牌 / 壁纸 / 陈列", Action = () => ShopAppPage.Show(this) },
             new() { Text = $"书桌陈列柜 · 已收集 {Economy.DeskProgress().Owned} / {Economy.DeskProgress().Total}", Action = () => DeskShowcase.Show(this) },
+            new() { Text = SidePlay.BarOpen ? "酒吧驻唱 · 跟拍上台" : $"酒吧驻唱 · 走到第 {SidePlay.Bar.FromChapter} 章后开门", Action = () => BarSingGame.Show(this), Enabled = SidePlay.BarOpen },
+            new() { Text = SidePlay.LetterOpen ? "深夜听雨写信" : $"深夜听雨写信 · 走到第 {SidePlay.Letter.FromChapter} 章后可写", Action = () => RainLetterGame.Show(this), Enabled = SidePlay.LetterOpen },
         };
         MenuDrawer.Show(this, "生活", "兼职攒生活费，小卖部把日子过具体，书桌把留下的东西摆好。", entries);
     }
@@ -486,6 +488,7 @@ public partial class MainMenu : Control
             new() { Text = "回廊 · 走过的画面", Action = () => GalleryPanel.Show(this) },
             new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },
             new() { Text = "书桌陈列柜 · 纪念物与小卖部收藏", Action = () => DeskShowcase.Show(this) },
+            new() { Text = SidePlay.HasLetter ? "深夜的信 · 再读一遍" : "深夜的信 · 还没有写完的信", Action = () => RainLetterGame.ShowArchive(this) },
         };
         MenuDrawer.Show(this, "回忆", "总览、画廊、歌单——这一路留下的，都在这儿。", entries);
     }

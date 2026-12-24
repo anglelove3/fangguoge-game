@@ -389,7 +389,7 @@ public partial class Ch09 : ChapterBase
         if (!GodotObject.IsInstanceValid(this))
             return;
 
-        var game = new BilliardGame { Name = "BilliardGame" };
+        var game = new BilliardGame { Name = "BilliardGame", Mode = BilliardMode.Story, AiTier = BilliardAiTier.Casual };
         AddChild(game);
         game.Closed += () =>
         {

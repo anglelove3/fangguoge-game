@@ -246,6 +246,24 @@
       "hint": "驻唱之前，琴颈上也许会多一只夹子。",
       "icon": "res://assets/art/cards/cold_beads.jpg",
       "monologue": "夹上三品，同一首歌会亮一点。你唱给自己听的时候，也会用它。调高了，有些低声的句子反而更容易出口。"
+    },
+    {
+      "id": "bar_setlist",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "驻唱歌单边角",
+      "hint": "酒吧那晚之后，琴盒夹层里多了一角纸。",
+      "icon": "res://assets/art/cards/cold_kazoo.jpg",
+      "monologue": "歌单边角被汗浸软了。你把今晚跟过的拍子记在空白处。台下不一定听，你还是把尾音收住了。"
+    },
+    {
+      "id": "rain_letter",
+      "kind": "narrative",
+      "unlock": "item",
+      "name": "一封雨夜里写的信",
+      "hint": "有一晚下雨，桌上多了一页没寄出的信。",
+      "icon": "res://assets/art/cards/card_notes.png",
+      "monologue": "信没有寄出。雨停过几次，纸还在。你把它压在耳机旁边，像给一句没说完的话留了座位。"
     }
   ]
 }

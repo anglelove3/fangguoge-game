@@ -18,6 +18,7 @@ def parse_save(payload: dict) -> dict:
         "currentChapter": payload.get("currentChapter", 0),
         "economy": payload.get("economy"),
         "chapterProgress": payload.get("chapterProgress"),
+        "minigames": payload.get("minigames"),
     }
 
 
@@ -64,6 +65,9 @@ def main():
         "v6_keeps_affection": parse_save(v6)["affection"] == 58,
         "module1_keeps_wallet": parse_save(module1)["economy"]["livingAllowance"] == 80,
         "module2_line": parse_save(module2)["chapterProgress"]["lineIndex"] == 4,
+        "v6_minigames_missing_ok": parse_save(v6)["minigames"] is None,
+        "module1_minigames_missing_ok": parse_save(module1)["minigames"] is None,
+        "module2_minigames_missing_ok": parse_save(module2)["minigames"] is None,
     }
     results["ok"] = (
         results["v6"] == "chapter_start"
@@ -72,6 +76,9 @@ def main():
         and results["v6_keeps_affection"]
         and results["module1_keeps_wallet"]
         and results["module2_line"]
+        and results["v6_minigames_missing_ok"]
+        and results["module1_minigames_missing_ok"]
+        and results["module2_minigames_missing_ok"]
     )
     print(json.dumps(results, ensure_ascii=False, indent=2))
     out = Path("/opt/cursor/artifacts/save_compat_check.json")

@@ -96,6 +96,18 @@
       "nameKey": "bag.item_shell_pair",
       "descKey": "bag.item_shell_pair_desc",
       "icon": "res://assets/art/items/item_shell_pair.jpg"
+    },
+    {
+      "id": "bar_setlist",
+      "nameKey": "bag.item_bar_setlist",
+      "descKey": "bag.item_bar_setlist_desc",
+      "icon": "res://assets/art/cards/cold_kazoo.jpg"
+    },
+    {
+      "id": "rain_letter",
+      "nameKey": "bag.item_rain_letter",
+      "descKey": "bag.item_rain_letter_desc",
+      "icon": "res://assets/art/cards/card_notes.png"
     }
   ]
 }

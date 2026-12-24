@@ -1,0 +1,67 @@
+{
+  "_comment": "酒吧驻唱节拍。charts 是可玩曲目；判定窗口与报酬都在这张表。不改主线好感/勇气。",
+  "title": "酒吧驻唱 · 跟拍",
+  "subtitle": "木吉他先走，人声跟上。台下不一定听，拍子要在。",
+  "fromChapter": 5,
+  "energy": 1,
+  "basePay": 18,
+  "perfectBonus": 10,
+  "goodBonus": 4,
+  "dailyOnce": true,
+  "hitWindow": 0.16,
+  "perfectWindow": 0.07,
+  "approach": 1.35,
+  "keysHint": "空格 / 点击跟拍 · Esc 先下台",
+  "unlockItem": "bar_setlist",
+  "unlockToast": "歌单边角多了一枚拨片。书桌陈列柜里能看见。",
+  "resultPerfect": "今晚拍子贴着弦走。老板把信封推过来，没多问。",
+  "resultGood": "有两拍慢了半寸，你把尾音收回来。钱还是给了。",
+  "resultSoft": "嗓子有点紧，拍子散了几处。唱完仍有一笔驻唱费。",
+  "alreadyPaid": "今晚已经跟拍过一回。想再唱，就当练琴，不另结账。",
+  "charts": [
+    {
+      "id": "chart_old_song",
+      "title": "那首还没改完的歌",
+      "bpm": 76,
+      "bars": [
+        { "t": 1.20, "lane": 0, "lyric": "灯还没亮" },
+        { "t": 1.99, "lane": 1, "lyric": "" },
+        { "t": 2.78, "lane": 0, "lyric": "弦先响" },
+        { "t": 3.57, "lane": 1, "lyric": "" },
+        { "t": 4.36, "lane": 0, "lyric": "你把调" },
+        { "t": 5.15, "lane": 1, "lyric": "放低一点" },
+        { "t": 5.94, "lane": 0, "lyric": "" },
+        { "t": 6.73, "lane": 1, "lyric": "像怕吵醒" },
+        { "t": 7.52, "lane": 0, "lyric": "隔壁的夜" },
+        { "t": 8.31, "lane": 1, "lyric": "" },
+        { "t": 9.10, "lane": 0, "lyric": "第二段" },
+        { "t": 9.89, "lane": 1, "lyric": "有人抬头" },
+        { "t": 10.68, "lane": 0, "lyric": "" },
+        { "t": 11.47, "lane": 1, "lyric": "你没有看" },
+        { "t": 12.26, "lane": 0, "lyric": "那一眼" },
+        { "t": 13.05, "lane": 1, "lyric": "" },
+        { "t": 13.84, "lane": 0, "lyric": "尾音收住" },
+        { "t": 14.63, "lane": 1, "lyric": "店还醒着" }
+      ]
+    },
+    {
+      "id": "chart_rain_bar",
+      "title": "雨天驻唱",
+      "bpm": 68,
+      "bars": [
+        { "t": 1.10, "lane": 0, "lyric": "门外在下雨" },
+        { "t": 1.98, "lane": 1, "lyric": "" },
+        { "t": 2.86, "lane": 0, "lyric": "麦有一点热" },
+        { "t": 3.74, "lane": 1, "lyric": "" },
+        { "t": 4.62, "lane": 0, "lyric": "你唱慢半拍" },
+        { "t": 5.50, "lane": 1, "lyric": "雨也不催" },
+        { "t": 6.38, "lane": 0, "lyric": "" },
+        { "t": 7.26, "lane": 1, "lyric": "有人把伞" },
+        { "t": 8.14, "lane": 0, "lyric": "靠在门边" },
+        { "t": 9.02, "lane": 1, "lyric": "" },
+        { "t": 9.90, "lane": 0, "lyric": "最后一句" },
+        { "t": 10.78, "lane": 1, "lyric": "留给自己" }
+      ]
+    }
+  ]
+}

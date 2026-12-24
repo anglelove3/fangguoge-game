@@ -156,6 +156,22 @@
       "fromChapter": 1
     },
     {
+      "id": "barsing",
+      "name": "驻唱",
+      "glyph": "唱",
+      "color": "#8A4A32",
+      "kind": "real",
+      "fromChapter": 5
+    },
+    {
+      "id": "rainletter",
+      "name": "雨夜信",
+      "glyph": "信",
+      "color": "#3E5870",
+      "kind": "real",
+      "fromChapter": 4
+    },
+    {
       "id": "relations",
       "name": "关系",
       "glyph": "缘",
