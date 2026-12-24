@@ -82,6 +82,9 @@ public partial class Ch02 : ChapterBase
         // 第二十四轮 F32：心声「把两座城市连成线」→ 窗玻璃哈气写字演出
         DialogueManager.Instance.HeartChosen += OnHeartChosen;
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
 

@@ -41,6 +41,23 @@ public partial class DialogueManager : CanvasLayer
 	/// <summary>当前正在播放的章节 id（心声微选择记录用）</summary>
 	private string currentChapterId = "";
 
+	private string currentSequenceId = "";
+	private int currentLineIndex;
+	private string currentChoiceGroupId = "";
+	private ChapterProgressSave resumeCursor;
+	private readonly List<DialogueLine> currentSequenceLines = new();
+
+	public string CurrentSequenceId => currentSequenceId ?? "";
+	public int CurrentLineIndex => currentLineIndex;
+	public string CurrentChoiceGroupId => currentChoiceGroupId ?? "";
+
+	public void ArmResume(ChapterProgressSave progress)
+	{
+		resumeCursor = progress;
+	}
+
+	public bool ResumeArmed => resumeCursor != null;
+
 	/// <summary>当前章节 id 只读暴露（故事时钟 / 内容 gating 用）</summary>
 	public string CurrentChapterId => currentChapterId;
 
@@ -459,6 +476,12 @@ public partial class DialogueManager : CanvasLayer
 	/// <param name="onFinished">播完后要做的事（可省略）</param>
 	public void PlaySequence(string chapterId, string sequenceId, Action onFinished = null)
 	{
+		PlaySequenceFrom(chapterId, sequenceId, 0, onFinished);
+	}
+
+	/// <summary>从指定行接着播。读档续玩与正常开播共用这一条。</summary>
+	public void PlaySequenceFrom(string chapterId, string sequenceId, int startLine, Action onFinished = null)
+	{
 		var data = LoadChapterData(chapterId);
 		if (data == null || !data.Sequences.TryGetValue(sequenceId, out var lines))
 		{
@@ -467,8 +490,27 @@ public partial class DialogueManager : CanvasLayer
 			return;
 		}
 
+		if (TrySkipForResume(chapterId, sequenceId, lines, onFinished))
+			return;
+
 		currentChapterId = chapterId;
-		lineQueue = new Queue<DialogueLine>(lines);
+		currentSequenceId = sequenceId;
+		currentChoiceGroupId = "";
+		currentSequenceLines.Clear();
+		currentSequenceLines.AddRange(lines);
+		int skip = Math.Max(0, startLine);
+		if (resumeCursor != null
+			&& resumeCursor.chapter == ChapterIndexOf(chapterId)
+			&& resumeCursor.sequenceId == sequenceId)
+		{
+			skip = Math.Max(skip, resumeCursor.lineIndex);
+			resumeCursor = null;
+		}
+		currentLineIndex = skip;
+		var remain = new List<DialogueLine>();
+		for (int i = skip; i < lines.Count; i++)
+			remain.Add(lines[i]);
+		lineQueue = new Queue<DialogueLine>(remain);
 		onSequenceFinished = onFinished;
 
 		if (chapterId is "ch10" or "ch11" or "ch12")
@@ -493,6 +535,51 @@ public partial class DialogueManager : CanvasLayer
 		}
 
 		ShowNextLine();
+	}
+
+	private bool TrySkipForResume(string chapterId, string sequenceId, List<DialogueLine> lines, Action onFinished)
+	{
+		if (resumeCursor == null || resumeCursor.chapter != ChapterIndexOf(chapterId))
+			return false;
+		if (resumeCursor.sequenceId == sequenceId)
+			return false;
+		if (string.IsNullOrEmpty(resumeCursor.sequenceId) && string.IsNullOrEmpty(resumeCursor.choiceGroupId))
+			return false;
+		if (!SequenceFullySeen(chapterId, lines))
+			return false;
+		onFinished?.Invoke();
+		return true;
+	}
+
+	private bool SequenceFullySeen(string chapterId, List<DialogueLine> lines)
+	{
+		var gm = GameManager.Instance;
+		if (gm == null || lines == null || lines.Count == 0)
+			return false;
+		foreach (var line in lines)
+		{
+			if (!string.IsNullOrEmpty(line.HeartChoice))
+			{
+				if (!gm.HasChoice($"{chapterId}_heart_{line.HeartChoice}"))
+					return false;
+				continue;
+			}
+			string speaker = WeChatData.ResolveSpeaker(line.Speaker);
+			string key = $"{chapterId}|{speaker}|{line.Text}";
+			if (!gm.IsLineSeen(key))
+				return false;
+		}
+		return true;
+	}
+
+	private static int ChapterIndexOf(string chapterId)
+	{
+		if (chapterId == "prologue")
+			return 0;
+		if (!string.IsNullOrEmpty(chapterId) && chapterId.StartsWith("ch")
+			&& int.TryParse(chapterId.Substring(2), out int n))
+			return n;
+		return -1;
 	}
 
 	/// <summary>
@@ -533,6 +620,27 @@ public partial class DialogueManager : CanvasLayer
 		}
 
 		state = State.WaitingChoice;
+		currentChapterId = chapterId;
+		currentChoiceGroupId = choiceGroupId;
+		currentSequenceId = "";
+
+		string fullChoiceId = $"{chapterId}_{choiceGroupId}";
+		if (resumeCursor != null
+			&& GameManager.Instance?.HasChoice(fullChoiceId) == true
+			&& (resumeCursor.choiceGroupId != choiceGroupId
+				|| !string.IsNullOrEmpty(resumeCursor.sequenceId)))
+		{
+			int picked = GameManager.Instance.GetChoice(fullChoiceId);
+			state = State.Idle;
+			currentChoiceGroupId = "";
+			if (picked == 99)
+				onTimeout?.Invoke();
+			else
+				onSelected?.Invoke(picked);
+			return;
+		}
+		if (resumeCursor != null && resumeCursor.choiceGroupId == choiceGroupId)
+			resumeCursor = null;
 
 		// 第三轮：空等也是一种选择——到点还没动，她自己走 / 河水继续流
 		if (timeoutSec > 0f)
@@ -628,6 +736,10 @@ public partial class DialogueManager : CanvasLayer
 		lineQueue.Clear();
 		onSequenceFinished = null;
 		state = State.Idle;
+		currentSequenceId = "";
+		currentLineIndex = 0;
+		currentChoiceGroupId = "";
+		resumeCursor = null;
 		if (backlogOpen)
 		{
 			backlogOpen = false;
@@ -653,6 +765,9 @@ public partial class DialogueManager : CanvasLayer
 		{
 			state = State.Idle;
 			dialogueBox.HideBox();
+			currentSequenceId = "";
+			currentLineIndex = 0;
+			currentChoiceGroupId = "";
 
 			var callback = onSequenceFinished;
 			onSequenceFinished = null;
@@ -661,6 +776,8 @@ public partial class DialogueManager : CanvasLayer
 		}
 
 		var line = lineQueue.Dequeue();
+		if (currentSequenceLines.Count > 0)
+			currentLineIndex = currentSequenceLines.Count - lineQueue.Count - 1;
 
 		// 心声微选择：这一步不是"一句话"，而是一个小小的岔路口
 		if (!string.IsNullOrEmpty(line.HeartChoice))
@@ -736,6 +853,22 @@ public partial class DialogueManager : CanvasLayer
 		lastPortrait = null;
 		dialogueBox.ShowLine(speaker, heart.Prompt, instant: true);
 		dialogueBox.SetContinueHintVisible(false);
+
+		string heartKey = $"{currentChapterId}_heart_{heartId}";
+		if (resumeCursor != null && GameManager.Instance?.HasChoice(heartKey) == true)
+		{
+			int picked = GameManager.Instance.GetChoice(heartKey);
+			picked = Mathf.Clamp(picked, 0, heart.Options.Count - 1);
+			var option = heart.Options[picked];
+			heartChips.HideAll();
+			HeartChosen?.Invoke(currentChapterId, heartId, picked);
+			var restSkip = lineQueue;
+			lineQueue = new Queue<DialogueLine>(option.Lines ?? new List<DialogueLine>());
+			foreach (var l in restSkip)
+				lineQueue.Enqueue(l);
+			ShowNextLine();
+			return;
+		}
 
 		heartChips.ShowChoices(heart.Options, index =>
 		{

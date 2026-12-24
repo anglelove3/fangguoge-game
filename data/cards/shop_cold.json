@@ -21,11 +21,11 @@
       "source": "shop",
       "sourceName": "晚风小卖部",
       "row": "back",
-      "atk": 2,
+      "atk": 3,
       "hp": 3,
       "cost": 1,
-      "gen": 2,
-      "text": "下一首写在掌心。便宜，能打，就是不经夸。"
+      "gen": 1,
+      "text": "下一首写在掌心。催场用的，暖场让给卡祖笛。"
     },
     {
       "id": "shop_lab_note",
@@ -34,11 +34,11 @@
       "source": "shop",
       "sourceName": "晚风小卖部",
       "row": "any",
-      "atk": 1,
-      "hp": 5,
+      "atk": 2,
+      "hp": 4,
       "cost": 1,
-      "gen": 1,
-      "text": "页码是齐的。放下时再抽一张，像翻到下一页。",
+      "gen": 0,
+      "text": "页码是齐的。放下时再抽一张，桌上先把账算清。",
       "onPlace": "draw"
     },
     {

@@ -142,6 +142,15 @@ public static class ReplyEngine
     /// <summary>各联系人"发了消息还没等到回复"的条数（催促彩蛋用）</summary>
     private static readonly Dictionary<string, int> sentSinceReply = new();
 
+    public static void ResetSessionState()
+    {
+        lastMsgAt.Clear();
+        lastPlayerAt.Clear();
+        usedLines.Clear();
+        teaseCounts.Clear();
+        sentSinceReply.Clear();
+    }
+
     private static ReplyData GetData()
     {
         if (data != null)

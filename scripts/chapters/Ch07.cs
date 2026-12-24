@@ -129,6 +129,9 @@ public partial class Ch07 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", SeaSideMoment);
     }
 

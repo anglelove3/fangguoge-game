@@ -80,6 +80,8 @@ public partial class Ch20 : ChapterBase
         // 回声：拌粉的辣度，她记着呢（没去南昌就不会来）
         LiveEvents.Fire(this, "ch20", "echo_ch20_jie_powder");
 
+        if (TryResumeChapter())
+            return;
         FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartDay);
     }
 

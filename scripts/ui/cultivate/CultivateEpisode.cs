@@ -117,9 +117,13 @@ public static class CultivateEpisodes
         void ApplyChoice(ChoiceDef ch)
         {
             if (ch.Jie != 0)
-                gm.AddAffection(ch.Jie);
+            {
+                Cultivate.EnsureJieStage(gm);
+                if (ch.Jie > 0 && gm.JieCultivateStage < 4)
+                    gm.JieCultivateStage = Math.Min(4, gm.JieCultivateStage + 1);
+            }
             if (ch.Courage != 0)
-                gm.AddCourage(ch.Courage);
+                gm.AddGrowth(Math.Max(0, ch.Courage));
             if (ch.Growth != 0)
                 gm.AddGrowth(ch.Growth);
             if (ch.ExShort != 0 || ch.ExLong != 0)

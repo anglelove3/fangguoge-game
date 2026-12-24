@@ -162,6 +162,9 @@ public partial class Ch12 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
 
@@ -187,6 +190,7 @@ public partial class Ch12 : ChapterBase
     public override void _ExitTree()
     {
         StoryClock.ClearSegment();
+        base._ExitTree();
     }
 
     // ==================== 发呆提示 ====================
@@ -706,4 +710,97 @@ public partial class Ch12 : ChapterBase
         tw.TweenProperty(layer, "modulate:a", 1.0f, seconds)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
     }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["whyIndex"] = whyIndex,
+        ["packed"] = packed,
+        ["chargeIndex"] = chargeIndex,
+        ["shopMsgDone"] = shopMsgDone ? 1 : 0,
+        ["rainIndex"] = rainIndex,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        if (progress?.flags != null)
+        {
+            whyIndex = progress.flags.TryGetValue("whyIndex", out int w) ? w : -1;
+            packed = progress.flags.TryGetValue("packed", out int p) ? p : 0;
+            chargeIndex = progress.flags.TryGetValue("chargeIndex", out int c) ? c : -1;
+            shopMsgDone = Flag(progress, "shopMsgDone");
+            rainIndex = progress.flags.TryGetValue("rainIndex", out int r) ? r : -1;
+        }
+        if (whyIndex < 0 && GameManager.Instance.HasChoice("ch12_why"))
+            whyIndex = GameManager.Instance.GetChoice("ch12_why");
+        if (chargeIndex < 0 && GameManager.Instance.HasChoice("ch12_charge1"))
+            chargeIndex = GameManager.Instance.GetChoice("ch12_charge1");
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Eve && whyIndex < 0)
+            return false;
+
+        switch (phase)
+        {
+            case Phase.Road1:
+                RestoreRoad("morning", false, chargeIndex == 0 ? 100f : 18f);
+                if (string.IsNullOrEmpty(progress.sequenceId) && string.IsNullOrEmpty(progress.choiceGroupId))
+                    DialogueManager.Instance.ShowChoice(ChapterId, "charge1", OnCharge1Chosen);
+                break;
+            case Phase.Shop:
+                ride.Visible = false;
+                bgDorm.Modulate = new Color(1, 1, 1, 0);
+                bgShop.Modulate = new Color(1, 1, 1, 1);
+                StoryClock.UseSegment("road_noon");
+                hotspotsRoot.Visible = true;
+                flavorShop.Visible = true;
+                shopPhoneBtn.Visible = true;
+                if (shopMsgDone) shopExitBtn.Visible = true;
+                UpdateHint();
+                break;
+            case Phase.Road2:
+                RestoreRoad("rain", true, chargeIndex == 0 ? 88f : 62f);
+                StoryClock.UseSegment("road_rain");
+                if (string.IsNullOrEmpty(progress.sequenceId) && rainIndex < 0)
+                    DialogueManager.Instance.ShowChoice(ChapterId, "rain", OnRainChosen);
+                break;
+            case Phase.Road3:
+                RestoreRoad("dusk", false, chargeIndex == 0 ? 100f : 80f);
+                break;
+            default:
+                hotspotsRoot.Visible = true;
+                flavorDorm.Visible = true;
+                phoneBtn.Visible = true;
+                if (whyIndex >= 0)
+                {
+                    chargerBtn.Visible = packed < 2;
+                    raincoatBtn.Visible = packed < 2;
+                    if (packed >= 1) { chargerBtn.Visible = false; raincoatBtn.Visible = packed < 2; }
+                    if (packed >= 2) bedBtn.Visible = true;
+                }
+                else
+                    DialogueManager.Instance.ShowChoice(ChapterId, "why", OnWhyChosen);
+                UpdateHint();
+                break;
+        }
+        return true;
+    }
+
+    private void RestoreRoad(string tint, bool rain, float battery)
+    {
+        hotspotsRoot.Visible = false;
+        flavorDorm.Visible = false;
+        flavorShop.Visible = false;
+        bgDorm.Modulate = new Color(1, 1, 1, 0);
+        bgShop.Modulate = new Color(1, 1, 1, 0);
+        ride.Visible = true;
+        ride.FadeIn();
+        ride.SetTint(tint);
+        ride.SetRain(rain);
+        ride.SetBattery(battery);
+        ride.Start();
+    }
+
+    private static bool Flag(ChapterProgressSave progress, string key) =>
+        progress.flags != null && progress.flags.TryGetValue(key, out int v) && v != 0;
 }

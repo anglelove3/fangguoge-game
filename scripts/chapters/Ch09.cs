@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 /// <summary>
 /// 第九章：三点水
@@ -130,6 +131,9 @@ public partial class Ch09 : ChapterBase
         flavorWjy.Visible = false;
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
+
+        if (TryResumeChapter())
+            return;
 
         var dm = DialogueManager.Instance;
         var gm = GameManager.Instance;
@@ -509,4 +513,63 @@ public partial class Ch09 : ChapterBase
         var tw = CreateTween();
         tw.TweenProperty(mahjongPlayer, "volume_db", toDb, seconds);
     }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["phoneSeenOnce"] = phoneSeenOnce ? 1 : 0,
+        ["chatSeenBefore"] = chatSeenBefore ? 1 : 0,
+        ["rmtStarted"] = rmtStarted ? 1 : 0,
+        ["tableStarted"] = tableStarted ? 1 : 0,
+        ["cueDone"] = cueDone ? 1 : 0,
+        ["seated"] = seated ? 1 : 0,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        if (progress?.flags != null)
+        {
+            phoneSeenOnce = Flag(progress, "phoneSeenOnce");
+            chatSeenBefore = Flag(progress, "chatSeenBefore");
+            rmtStarted = Flag(progress, "rmtStarted");
+            tableStarted = Flag(progress, "tableStarted");
+            cueDone = Flag(progress, "cueDone");
+            seated = Flag(progress, "seated");
+        }
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Dorm && !phoneSeenOnce)
+            return false;
+
+        if (phase == Phase.Rmt)
+        {
+            bgDorm.Modulate = new Color(1, 1, 1, 0);
+            bgRmt.Modulate = new Color(1, 1, 1, 1);
+            GetNodeOrNull<Control>("RainWindowFx")?.Hide();
+            FadeMahjong(-22f, 0.1f);
+            if (tableStarted && !cueDone)
+                tableStarted = false; // 台球中途退出：回到球房再开一局
+            EnterRmt();
+            return true;
+        }
+        if (phase == Phase.Wjy)
+        {
+            bgDorm.Modulate = new Color(1, 1, 1, 0);
+            bgRmt.Modulate = new Color(1, 1, 1, 0);
+            bgWjy.Modulate = new Color(1, 1, 1, 1);
+            EnterWjy();
+            if (seated)
+            {
+                seatNearBtn.Visible = false;
+                seatFarBtn.Visible = false;
+            }
+            return true;
+        }
+
+        OnIntroFinished();
+        return true;
+    }
+
+    private static bool Flag(ChapterProgressSave progress, string key) =>
+        progress.flags != null && progress.flags.TryGetValue(key, out int v) && v != 0;
 }

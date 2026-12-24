@@ -921,6 +921,8 @@ public partial class MailAppPage : PhoneAppPage
     /// <summary>读过哪些信（本局内记得：from|subject）</summary>
     private static readonly HashSet<string> readKeys = new();
 
+    public static void ResetSessionState() => readKeys.Clear();
+
     private Control listView;
     private VBoxContainer listBox;
     private Control detailView;

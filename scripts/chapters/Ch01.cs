@@ -64,6 +64,9 @@ public partial class Ch01 : ChapterBase
         // 章节标题缓缓淡出（不打断对白）
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
 

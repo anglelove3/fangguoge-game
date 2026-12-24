@@ -76,6 +76,8 @@ public partial class Ch19 : ChapterBase
             hintLabel.Visible = false;
         }
 
+        if (TryResumeChapter())
+            return;
         FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartTrip);
     }
 

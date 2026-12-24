@@ -49,6 +49,11 @@ public static class LiveEvents
     /// <summary>未读计数：联系人 id → 条数（手机里的红点用）</summary>
     private static readonly Dictionary<string, int> unread = new();
 
+    public static void ResetSessionState()
+    {
+        unread.Clear();
+    }
+
     private static LiveEventsFile GetData()
     {
         data ??= DataStore.LoadJson<LiveEventsFile>("res://data/chat/live_events.json") ?? new LiveEventsFile();

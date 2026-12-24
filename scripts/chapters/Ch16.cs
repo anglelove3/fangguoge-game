@@ -61,6 +61,7 @@ public partial class Ch16 : ChapterBase
     private Phase phase = Phase.Montage;
 
     private bool finished;
+    private bool phoneOpened;   // 三条台风消息看过之后，才能去窗边写备忘录
 
     private ulong lastActivityMsec;
     private const ulong IdleHintDelayMsec = 12000;
@@ -112,6 +113,9 @@ public partial class Ch16 : ChapterBase
 
         montage.Visible = false;
         FadeOutChapterTitles(titleLabel, subtitleLabel);
+
+        if (TryResumeChapter())
+            return;
 
         // 先垫两句心声，再进蒙太奇，避免一开章直接黑底快闪
         DialogueManager.Instance.PlayLines(new List<DialogueLine>
@@ -170,7 +174,7 @@ public partial class Ch16 : ChapterBase
         float delay = 0f;
         if (phase == Phase.Lab)
         {
-            HotspotGlow.Pulse(phoneDot != null && phoneDot.Visible ? phoneGlow : windowGlow, delay);
+            HotspotGlow.Pulse(!phoneOpened ? phoneGlow : windowGlow, delay);
         }
     }
 
@@ -277,8 +281,10 @@ public partial class Ch16 : ChapterBase
         {
             if (!GodotObject.IsInstanceValid(this))
                 return;
+            phoneOpened = true;
             phoneDot.Visible = false;
             lastActivityMsec = Time.GetTicksMsec();
+            UpdateHint();
         });
     }
 
@@ -302,6 +308,13 @@ public partial class Ch16 : ChapterBase
             return;
 
         HotspotGlow.Sparkle(windowBtn);
+        if (!phoneOpened)
+        {
+            DialogueManager.Instance?.ShowMetaToast("先看手机", "她那三条还热着。看过再去窗边写。");
+            HotspotGlow.Pulse(phoneGlow, 0f);
+            OnPhonePressed();
+            return;
+        }
         phase = Phase.Note;
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
@@ -404,5 +417,43 @@ public partial class Ch16 : ChapterBase
                 return;
             GoToNextChapter("res://scenes/chapters/ch19/ch19.tscn", 19);
         };
+    }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["phoneOpened"] = phoneOpened ? 1 : 0,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        phoneOpened = progress?.flags != null && progress.flags.TryGetValue("phoneOpened", out int p) && p != 0;
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Montage)
+            return false;
+        montage.Visible = false;
+        UnlockGate("storm");
+        if (phase == Phase.Lab)
+        {
+            ShowLabIdle();
+            if (phoneOpened) phoneDot.Visible = false;
+            return true;
+        }
+        if (phase == Phase.Note || phase == Phase.Final)
+        {
+            hotspotsRoot.Visible = false;
+            flavorLab.Visible = false;
+            StoryClock.UseSegment(phase == Phase.Final ? "final" : "note");
+            if (string.IsNullOrEmpty(progress.sequenceId) && string.IsNullOrEmpty(progress.choiceGroupId))
+            {
+                if (phase == Phase.Final)
+                    ShowFinal();
+                else
+                    DialogueManager.Instance.PlaySequence(ChapterId, "note", ShowFinal);
+            }
+            return true;
+        }
+        return false;
     }
 }

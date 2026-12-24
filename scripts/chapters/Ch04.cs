@@ -104,7 +104,11 @@ public partial class Ch04 : ChapterBase
             dm.PlaySequence(ChapterId, "intro", OpenExplore);
         }
 
-        if (ng && gm != null && !gm.HasChoice("ch04_ng"))
+        if (TryResumeChapter())
+        {
+            GD.Print("[星月] 从章内进度续上");
+        }
+        else if (ng && gm != null && !gm.HasChoice("ch04_ng"))
         {
             gm.RecordChoice("ch04_ng", 1);
             dm.PlaySequence(ChapterId, "intro_ng", PlayIntro);

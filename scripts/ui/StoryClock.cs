@@ -54,6 +54,34 @@ public static class StoryClock
         segmentChapter = null;
     }
 
+    /// <summary>
+    /// 养成 / 兼职用的故事日键。跟故事时钟走，不跟现实日历；
+    /// 同一天里的章共用一日精力，跨到下一天才回满。
+    /// </summary>
+    public static string StoryDayKey()
+    {
+        var e = Current();
+        if (e == null || e.Month <= 0 || e.Day <= 0)
+        {
+            int chapter = GameManager.Instance?.CurrentChapter ?? 0;
+            if (chapter <= 0)
+                chapter = GameManager.Instance?.FurthestChapter ?? 0;
+            e = EntryForChapter(chapter);
+        }
+        if (e != null && e.Month > 0 && e.Day > 0)
+            return $"s{e.Month:D2}{e.Day:D2}";
+        int fallback = GameManager.Instance?.CurrentChapter ?? 0;
+        if (fallback <= 0)
+            fallback = GameManager.Instance?.FurthestChapter ?? 0;
+        return $"c{fallback:D2}";
+    }
+
+    private static Entry EntryForChapter(int chapter)
+    {
+        string id = chapter <= 0 ? "prologue" : $"ch{chapter:00}";
+        return Table.TryGetValue(id, out var e) ? e : null;
+    }
+
     /// <summary>章节顺序：prologue=0，ch01=1……用于 gating 判断</summary>
     public static int Order(string chapterId)
     {

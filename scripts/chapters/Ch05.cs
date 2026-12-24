@@ -63,6 +63,9 @@ public partial class Ch05 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", () =>
         {
             // 宿舍门口先站一会儿：阳台烟，再进门（arrive）
@@ -162,9 +165,7 @@ public partial class Ch05 : ChapterBase
     private void OnGoodnightChosen(int index)
     {
         var dm = DialogueManager.Instance;
-        // 微勇气：发了 2（敢问出口）/ 删了 0（话咽回去了）/ 洗脸 1（至少起身做了点什么）
-        int courage = index == 0 ? 2 : index == 1 ? 0 : 1;
-        GameManager.Instance.AddCourage(courage);
+        // 勇气已由 DialogueManager.ShowChoice 按 ch05.json 结算，这里只走分支演出。
 
         // 第三轮 A1：选「删了」→ 先播逐字删除演出（那句话在屏幕上自己消失），再进对白
         System.Action playLines = () =>

@@ -86,6 +86,9 @@ public partial class Ch08 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         // 第三轮：河边开场——先把他一个人放在黄昏的河堤上，想完事情再去夜摊。
         var bg = GetNodeOrNull<TextureRect>("Background");
         if (bg != null)
@@ -130,10 +133,9 @@ public partial class Ch08 : ChapterBase
         DialogueManager.Instance.PlaySequence(ChapterId, "river_wait", BackToNightStall);
     }
 
-    /// <summary>河边的三个反思方向（第三轮）</summary>
+    /// <summary>河边的三个反思方向（第三轮）。勇气由 ShowChoice 按 ch08.json 结算一次。</summary>
     private void OnRiverChosen(int index)
     {
-        GameManager.Instance.AddCourage(index == 0 ? 5 : index == 1 ? 3 : 2);
         string seq = index switch { 0 => "river_clear", 1 => "river_stuck", _ => "river_none" };
         DialogueManager.Instance.PlaySequence(ChapterId, seq, BackToNightStall);
     }

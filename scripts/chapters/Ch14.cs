@@ -213,6 +213,9 @@ public partial class Ch14 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId,
             SheArrivedFirst ? "gate_wait_late" : "gate_wait", OnIntroFinished);
     }
@@ -657,5 +660,70 @@ public partial class Ch14 : ChapterBase
         var tw = CreateTween();
         tw.TweenProperty(layer, "modulate:a", 1.0f, seconds)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+    }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["phoneDone"] = phoneDone ? 1 : 0,
+        ["park"] = campusSeen.Contains("park") ? 1 : 0,
+        ["stand"] = campusSeen.Contains("stand") ? 1 : 0,
+        ["window"] = campusSeen.Contains("window") ? 1 : 0,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        phoneDone = progress?.flags != null && progress.flags.TryGetValue("phoneDone", out int p) && p != 0;
+        campusSeen.Clear();
+        if (progress?.flags != null)
+        {
+            if (progress.flags.TryGetValue("park", out int a) && a != 0) campusSeen.Add("park");
+            if (progress.flags.TryGetValue("stand", out int b) && b != 0) campusSeen.Add("stand");
+            if (progress.flags.TryGetValue("window", out int c) && c != 0) campusSeen.Add("window");
+        }
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Gate && !phoneDone)
+            return false;
+        HideAllHotspots();
+        switch (phase)
+        {
+            case Phase.Campus:
+                ShowBg(bgCampus);
+                StoryClock.UseSegment("campus");
+                flavorCampus.Visible = true;
+                hotspotsRoot.Visible = true;
+                ShowCampusSpots();
+                UpdateHint();
+                break;
+            case Phase.Supper:
+                ShowBg(bgXiaoguan);
+                hotspotsRoot.Visible = true;
+                talkBtn.Visible = true;
+                UpdateHint();
+                break;
+            case Phase.Lab:
+                ShowBg(bgLab);
+                hotspotsRoot.Visible = true;
+                doorBtn.Visible = true;
+                UpdateHint();
+                break;
+            default:
+                hotspotsRoot.Visible = true;
+                phoneBtn.Visible = true;
+                if (phoneDone) walkBtn.Visible = true;
+                UpdateHint();
+                break;
+        }
+        return true;
+    }
+
+    private void ShowBg(TextureRect target)
+    {
+        foreach (var bg in new[] { bgGate, bgCampus, bgXiaoguan, bgLab })
+        {
+            if (bg == null) continue;
+            bg.Modulate = bg == target ? new Color(1, 1, 1, 1) : new Color(1, 1, 1, 0);
+        }
     }
 }
