@@ -188,6 +188,20 @@ public partial class JobsAppPage : PhoneAppPage
             };
             list.AddChild(btn);
             list.AddChild(MakeLabel(job.Blurb, compact ? 13 : 14, PaperUi.Muted));
+            if (job.Id == "job_bar" && open)
+            {
+                var sing = new Button
+                {
+                    Text = SidePlay.BarPaidToday()
+                        ? "跟拍上台 · 今晚已结过驻唱费，仍可再唱"
+                        : "跟拍上台 · 按拍子唱一晚（可另结生活费）",
+                    Alignment = HorizontalAlignment.Left,
+                    CustomMinimumSize = new Vector2(0, 40),
+                };
+                PaperUi.StyleDrawerRow(sing, compact ? 14 : 16);
+                sing.Pressed += () => BarSingGame.Show(this, Rebuild);
+                list.AddChild(sing);
+            }
         }
     }
 

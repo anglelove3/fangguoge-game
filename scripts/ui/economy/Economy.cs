@@ -36,6 +36,14 @@ public static class Economy
     private static bool walletInited;
 
     public static int LivingAllowance => livingAllowance;
+
+    /// <summary>小游戏/驻唱结算加生活费。不改主线好感与勇气。</summary>
+    public static void AddLivingAllowance(int amount)
+    {
+        if (amount == 0)
+            return;
+        livingAllowance = Mathf.Max(0, livingAllowance + amount);
+    }
     public static string EquippedWallpaperId => equippedWallpaper ?? "";
     public static int GiftBond => giftBond;
     public static string CurrencyName => EconomyData.Jobs.CurrencyName ?? "生活费";

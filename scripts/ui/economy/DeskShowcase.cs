@@ -215,9 +215,14 @@ public partial class DeskShowcase : PhoneAppPage
         if (detailName != null)
             detailName.Text = open ? item.Name : EconomyData.Desk.LockedName;
         if (monologue != null)
-            monologue.Text = open
-                ? item.Monologue
-                : (string.IsNullOrEmpty(item.Hint) ? "还没拿到。影子先留在这儿。" : item.Hint);
+        {
+            if (!open)
+                monologue.Text = string.IsNullOrEmpty(item.Hint) ? "还没拿到。影子先留在这儿。" : item.Hint;
+            else if (item.Id == "rain_letter" && SidePlay.LatestLetter != null)
+                monologue.Text = item.Monologue + "\n\n" + SidePlay.LatestLetter.Body;
+            else
+                monologue.Text = item.Monologue;
+        }
     }
 
     private static Label MakeLabel(string text, int size, Color color)

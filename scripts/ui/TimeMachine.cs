@@ -306,33 +306,33 @@ public static class TimeMachine
                     ride.SetBackground(roadTex);
                 ride.SetTint("noon");
                 ride.FadeIn(0.6f);
-                ride.Start(-16f);
-                // SetBattery 按 0~100；旧码传 1f 会被当成 1% 满电出门
+                ride.EnableRideGameplay();
+                ride.SetPracticeDrain(true);
                 ride.SetBattery(100f, "满电出门");
-                ride.SetObjective("练习程 · 看电量告急节奏（不改剧情账）");
+                ride.Start(-16f);
+                ride.SetObjective("练习程 · 躲开水洼，电量自己往下走（不改剧情账）");
                 ride.AddSign("服务区 3 km", 2f);
                 ride.AddSign("关卡组件 · 与第十二章同路", 0.35f);
                 ride.AddFlavor("电台里在放很老的歌", 5f);
-                ride.ShowBanner("江晚萤", "练习程：电量见底就会停。稳一点。");
+                ride.ShowBanner("江晚萤", "练习程：电量见底就会停。躲开水洼。");
                 DialogueManager.Instance?.ShowMetaToast(
                     "组件 · 公路练习",
-                    "与第十二章同一套 RideTrack。耗电收束，不改剧情账。");
-                float battery = 100f;
+                    "与第十二章同一套 RideTrack。连续耗电、躲障，不改剧情账。");
                 bool lowTold = false;
                 async void Drain()
                 {
-                    for (int i = 0; i < 24 && !done; i++)
+                    for (int i = 0; i < 80 && !done; i++)
                     {
                         await host.ToSignal(host.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
                         if (done || !GodotObject.IsInstanceValid(ride))
                             return;
-                        battery = Mathf.Max(8f, battery - 3.5f);
-                        ride.SetBattery(battery, battery < 25f ? "电量告急" : "");
-                        if (!lowTold && battery < 28f)
+                        if (!lowTold && ride.BatteryPercent < 28f)
                         {
                             lowTold = true;
                             ride.AddFlavor("该找桩了——练习程到这儿也会停", 0.2f);
                         }
+                        if (ride.BatteryPercent <= 8f)
+                            break;
                     }
                     if (done || !GodotObject.IsInstanceValid(ride))
                         return;

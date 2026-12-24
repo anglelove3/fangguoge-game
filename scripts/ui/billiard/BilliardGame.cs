@@ -177,7 +177,7 @@ public partial class BilliardGame : Control
 
     /// <summary>明确区分剧情、自由、目标、残局与系列赛，避免菜单玩法写进剧情账。</summary>
     public BilliardMode Mode { get; set; } = BilliardMode.Story;
-    public BilliardAiTier AiTier { get; set; } = BilliardAiTier.Skilled;
+    public BilliardAiTier AiTier { get; set; } = BilliardAiTier.Casual;
     public string PuzzleId { get; set; } = "";
     public bool RetryRequested { get; private set; }
 
@@ -326,7 +326,12 @@ public partial class BilliardGame : Control
         if (Mode == BilliardMode.Story)
             GameManager.Instance?.RecordChoice("ch09_billiard", 1);
         gs = GState.Comment;
-        ShowComments(BilliardData.Comments("resign"), Close);
+        var resignLines = Mode == BilliardMode.Story
+            ? BilliardData.Comments("story_resign")
+            : BilliardData.Comments("resign");
+        if (resignLines.Count == 0)
+            resignLines = BilliardData.Comments("resign");
+        ShowComments(resignLines, Close);
     }
 
     private Label MakeHudLabel(float top, float bottom, int fontSize, Color col)
@@ -392,6 +397,8 @@ public partial class BilliardGame : Control
         if (opened)
             return;
         opened = true;
+        if (Mode == BilliardMode.Story)
+            AiTier = BilliardAiTier.Casual;
 
         // 台面遮罩会盖住角落按钮，把背包/返回菜单抬到遮罩之上，免得发灰看不清
         SetCornerButtonsRaised(true);
@@ -1085,7 +1092,7 @@ public partial class BilliardGame : Control
         hintLabel.Text = HudText(herFree ? "herFreeBall" : "sheThinks");
         hintLabel.Visible = true;
 
-        flowT = 0.9f;
+        flowT = 0.8f;
         flowAction = () =>
         {
             herAimShow = false;
@@ -1124,12 +1131,29 @@ public partial class BilliardGame : Control
         string key = Mode == BilliardMode.Puzzle && result == 1
             ? "puzzleFail"
             : result == 0 ? "win" : (result == 1 ? "lose" : "tie");
-        var line = PickComment(key);
 
         gs = GState.Comment;
-        ShowComments(line != null
-            ? new List<BilliardData.CommentLine> { line }
-            : new List<BilliardData.CommentLine>(), () =>
+        List<BilliardData.CommentLine> outro;
+        if (Mode == BilliardMode.Story)
+        {
+            string storyKey = result == 0 ? "story_win" : result == 1 ? "story_lose" : "story_tie";
+            outro = BilliardData.Comments(storyKey);
+            if (outro.Count == 0)
+            {
+                var line = PickComment(key);
+                outro = line != null
+                    ? new List<BilliardData.CommentLine> { line }
+                    : new List<BilliardData.CommentLine>();
+            }
+        }
+        else
+        {
+            var line = PickComment(key);
+            outro = line != null
+                ? new List<BilliardData.CommentLine> { line }
+                : new List<BilliardData.CommentLine>();
+        }
+        ShowComments(outro, () =>
         {
             gs = GState.Outro;
             bool puzzleFailed = Mode == BilliardMode.Puzzle && result == 1;

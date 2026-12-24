@@ -598,6 +598,12 @@ public partial class ChatOverlay : Control
                 SetPage(deskPage);
                 deskPage.OnShown();
                 break;
+            case "barsing":
+                BarSingGame.Show(this);
+                break;
+            case "rainletter":
+                RainLetterGame.Show(this);
+                break;
             default:
                 demoPage.Open(def);
                 SetPage(demoPage);

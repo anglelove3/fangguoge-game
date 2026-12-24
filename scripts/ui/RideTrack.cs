@@ -16,9 +16,13 @@ using System.Collections.Generic;
 ///   4. F19 聊天外彩蛋：AddFlavor() 暖黄小卡掠过（服务区橘猫 / 货车标语 / 电台 FM）。
 ///   5. 入出场 0.8 秒音画过渡：FadeIn() / FadeOut()。
 ///
-/// 【与章节脚本的关系】Ch13 是导演，RideTrack 是舞台。
+/// 【与章节脚本的关系】Ch12 是导演，RideTrack 是舞台。
 /// 旧 API（Start/Stop/SetTint/SetRain/SetBattery/AddSign/AddMarker/PauseForChoice/Resume）
 /// 全部保留，章节脚本零破坏。
+///
+/// 【Module 3】EnableRideGameplay() 之后：电量随骑行连续下降；水洼/路障可躲，
+/// 撞上只轻罚 -2% 并晃一下；雨天更慢、转向更沉。赌一把若黄昏电量耗尽，
+/// 无缝切到推车前行，不弹失败重来。
 /// </summary>
 public partial class RideTrack : Control
 {
@@ -46,6 +50,18 @@ public partial class RideTrack : Control
     private Label objectiveLabel; // E1：本关目标条
     private Tween batteryLowTw;
     private float batteryPercent = 100f;
+
+    // Module 3：真实骑行
+    private bool rideGameplay;
+    private bool pushing;
+    private bool duskDrain;
+    private bool practiceDrain;
+    private bool roadMoving;
+    private float wobbleT;
+    private float splashT;
+    private float hitLock;
+    private float drainCarry;
+    public float SteerClick;
 
     // ==================== 状态 ====================
 
@@ -143,9 +159,15 @@ public partial class RideTrack : Control
     {
         if (road != null)
             return;
-        road = new RoadLayer { G = this, MouseFilter = MouseFilterEnum.Ignore };
+        road = new RoadLayer { G = this, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 4 };
         road.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(road);
+        if (batteryHud != null)
+            MoveChild(batteryHud, GetChildCount() - 1);
+        if (objectiveLabel != null)
+            MoveChild(objectiveLabel, GetChildCount() - 1);
+        if (banner != null)
+            MoveChild(banner, GetChildCount() - 1);
     }
 
     public void SetBackground(Texture2D tex) => bg.Texture = tex;
@@ -185,6 +207,7 @@ public partial class RideTrack : Control
         // 电机起来时略压章节曲，风声更抢前台
         AudioManager.Instance?.SetBgmDuck(-5f);
         running = true;
+        roadMoving = true;
         HoldCornerHud(true);
         road?.SetMoving(true);
         if (engine.Stream != null)
@@ -198,6 +221,7 @@ public partial class RideTrack : Control
 
     public void PauseForChoice()
     {
+        roadMoving = false;
         road?.SetMoving(false);
         AudioManager.Instance?.SetBgmDuck(-2f);
         if (engine.Playing)
@@ -210,6 +234,7 @@ public partial class RideTrack : Control
     public void Resume(float engineDb = -14f)
     {
         running = true;
+        roadMoving = true;
         road?.SetMoving(true);
         AudioManager.Instance?.SetBgmDuck(-5f);
         if (engine.Stream != null)
@@ -224,6 +249,7 @@ public partial class RideTrack : Control
     public void Stop(float fade = 1.4f)
     {
         running = false;
+        roadMoving = false;
         HoldCornerHud(false);
         ClearObjective();
         road?.SetMoving(false);
@@ -269,15 +295,111 @@ public partial class RideTrack : Control
         var tw = CreateTween();
         tw.TweenProperty(rain, "amount_ratio", on ? 1.0f : 0.0f, fade);
         if (on)
-            AddFlavor("雨里路更滑 · 骑慢一点也没关系", 0.35f);
+            AddFlavor(rideGameplay
+                ? "雨砸下来了 · 路更沉，水洼也更多，躲开比硬闯省电"
+                : "雨里路更滑 · 骑慢一点也没关系", 0.35f);
     }
 
     public bool IsRaining => raining;
+    public bool RideGameplayOn => rideGameplay;
+    public bool IsPushing => pushing;
+    public bool DuskDrain => duskDrain;
+    public bool RoadMoving => roadMoving;
+    public float BatteryPercent => batteryPercent;
+    public float Wobble => wobbleT;
+    public float Splash => splashT;
+
+    /// <summary>打开真实骑行：连续耗电、躲障、雨阻、黄昏可推车。时光机练习程同样走这套。</summary>
+    public void EnableRideGameplay()
+    {
+        rideGameplay = true;
+        SetObjective(string.IsNullOrEmpty(objectiveLabel?.Text)
+            ? "骑行 · ← → 或点左右半屏躲开水洼，电量会自己往下走"
+            : objectiveLabel.Text);
+    }
+
+    public void SetDuskDrain(bool on) => duskDrain = on;
+    public void SetPracticeDrain(bool on) => practiceDrain = on;
+
+    /// <summary>电量耗尽后的推车段。可重复调用，不会叠第二次。</summary>
+    public void BeginPushFinale()
+    {
+        if (pushing)
+            return;
+        pushing = true;
+        SetBattery(0f, "电量耗尽 · 推车前行");
+        SetObjective("推车前行 · 最后一段路，一步一步走进去");
+        AddFlavor("仪表盘黑了。你下车，把车把握紧。", 0.08f);
+        if (engine.Playing)
+        {
+            var tw = CreateTween();
+            tw.TweenProperty(engine, "volume_db", -42f, 0.8f);
+        }
+    }
+
+    /// <summary>撞上水洼或路障：轻罚电量、车身一晃。不失败、不重来。</summary>
+    public void NotifyObstacleHit(int kind)
+    {
+        if (!rideGameplay || pushing || hitLock > 0f)
+            return;
+        hitLock = 0.9f;
+        wobbleT = 0.58f;
+        splashT = kind == 0 ? 0.72f : 0.38f;
+        float next = Mathf.Max(0f, batteryPercent - 2f);
+        ApplyBattery(next, "");
+        string sfx = kind == 0 ? "res://assets/audio/sfx/sfx_rain.wav" : AudioManager.SfxMetalTap;
+        AudioManager.Instance?.PlaySfx(sfx, -11f, 0.06f);
+        AddFlavor(kind == 0 ? "水洼溅起来，车把晃了一下 · 电量 −2%" : "路上的东西磕了一下，稳住 · 电量 −2%", 0.04f);
+        if (next <= 0.05f)
+        {
+            if (duskDrain)
+                BeginPushFinale();
+            else
+                ApplyBattery(1f, "电量告急");
+        }
+    }
+
+    /// <summary>连续耗电刷新 HUD，不弹那一下，免得每秒都在跳。</summary>
+    private void ApplyBattery(float percent, string text)
+    {
+        batteryHud.Visible = true;
+        percent = Mathf.Clamp(percent, 0f, 100f);
+        batteryPercent = percent;
+        batteryFill.AnchorRight = percent / 100f;
+        var c = percent > 30f
+            ? new Color(0.72f, 0.58f, 0.36f)
+            : percent > 12f
+                ? new Color(0.86f, 0.62f, 0.34f)
+                : new Color(0.78f, 0.38f, 0.28f);
+        batteryFill.Color = c;
+        if (pushing)
+            batteryLabel.Text = "推车前行";
+        else
+            batteryLabel.Text = string.IsNullOrEmpty(text) ? $"电量 {percent:0}%" : text;
+        if (batteryHint != null)
+        {
+            batteryHint.Visible = pushing || percent <= 35f;
+            batteryHint.Text = pushing
+                ? "没电了 · 推着走也没关系"
+                : percent <= 12f
+                    ? "快没电了 · 下一桩别赌了"
+                    : percent <= 20f
+                        ? "电量告急 · 先找桩再赶路"
+                        : "电量偏低 · 留意路边充电桩";
+            batteryHint.AddThemeColorOverride("font_color",
+                pushing || percent <= 12f ? new Color(0.78f, 0.26f, 0.16f)
+                : percent <= 20f ? new Color(0.72f, 0.36f, 0.16f)
+                : new Color(0.62f, 0.38f, 0.20f));
+        }
+        RefreshBatteryLowPulse(!pushing && percent <= 30f);
+    }
 
     public void SetBattery(float percent, string text = "")
     {
         batteryHud.Visible = true;
         percent = Mathf.Clamp(percent, 0f, 100f);
+        if (percent > 0.5f)
+            pushing = false;
         batteryPercent = percent;
         batteryFill.AnchorRight = percent / 100f;
 
@@ -573,6 +695,56 @@ public partial class RideTrack : Control
                 AddMarker($"G205 {km}", 0f, 1f);
             }
         }
+
+        TickRideGameplay((float)delta);
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!rideGameplay || !roadMoving)
+            return;
+        if (@event is InputEventMouseButton mb)
+        {
+            if (mb.Pressed)
+            {
+                float mid = GetViewport().GetVisibleRect().Size.X * 0.5f;
+                SteerClick = mb.Position.X < mid ? -1f : 1f;
+            }
+            else
+                SteerClick = 0f;
+        }
+    }
+
+    private void TickRideGameplay(float dt)
+    {
+        if (!rideGameplay)
+            return;
+        hitLock = Mathf.Max(0f, hitLock - dt);
+        wobbleT = Mathf.Max(0f, wobbleT - dt);
+        splashT = Mathf.Max(0f, splashT - dt);
+        if (!roadMoving || pushing)
+            return;
+
+        float rate = raining ? 0.94f : 0.56f;
+        if (duskDrain)
+            rate *= 1.42f;
+        if (practiceDrain)
+            rate *= 3.4f;
+        drainCarry += dt * rate;
+        if (drainCarry < 0.2f)
+            return;
+        float drop = drainCarry;
+        drainCarry = 0f;
+        float next = batteryPercent - drop;
+        if (next <= 0.05f)
+        {
+            if (duskDrain)
+                BeginPushFinale();
+            else
+                ApplyBattery(1f, "电量告急");
+        }
+        else
+            ApplyBattery(next, "");
     }
 
     // ==================== 雨幕 ====================
@@ -624,7 +796,7 @@ public partial class RideTrack : Control
 
     private void BuildBatteryHud()
     {
-        batteryHud = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+        batteryHud = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false, ZIndex = 18 };
         batteryHud.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(batteryHud);
 
@@ -703,6 +875,7 @@ public partial class RideTrack : Control
         objectiveLabel.OffsetRight = 280;
         objectiveLabel.OffsetTop = 18;
         objectiveLabel.OffsetBottom = 52;
+        objectiveLabel.ZIndex = 18;
         AddChild(objectiveLabel);
     }
 
@@ -726,7 +899,7 @@ public partial class RideTrack : Control
         private float steerInput;   // 按键输入
 
         // 第三轮 F5：路上的障碍物（纯视觉演出——水洼/树枝/落石/路牌，从远到近掠过）
-        private class Obstacle { public float X; public float Z; public int Kind; }
+        private class Obstacle { public float X; public float Z; public int Kind; public bool Hit; }
         private readonly System.Collections.Generic.List<Obstacle> obstacles = new();
         private float spawnAcc;
         private readonly System.Random rng = new();
@@ -752,43 +925,81 @@ public partial class RideTrack : Control
             float dt = (float)delta;
             tSec += dt;
 
-            // 轻操控：←→ / A D；松手缓缓回中
+            // 轻操控：←→ / A D；点左右半屏也能挪。松手缓缓回中
             steerInput = 0f;
             if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A))
                 steerInput = -1f;
             else if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D))
                 steerInput = 1f;
-            // v1.53：转向跟手、回正干净；减弱动效仍保留可骑感。
+            else if (G != null && G.SteerClick != 0f)
+                steerInput = G.SteerClick;
+            // v1.53：转向跟手、回正干净；减弱动效仍保留可骑感。雨天转向更沉。
             float steerIn = GameSettings.Instance?.ReduceMotion == true ? 3.2f : 4.6f;
             float steerOut = GameSettings.Instance?.ReduceMotion == true ? 2.6f : 3.6f;
+            if (G != null && G.IsRaining)
+            {
+                steerIn *= 0.62f;
+                steerOut *= 0.70f;
+            }
+            if (G != null && G.IsPushing)
+            {
+                steerIn *= 0.55f;
+                steerOut *= 0.55f;
+            }
             steer = Mathf.MoveToward(steer, steerInput, dt * (steerInput != 0f ? steerIn : steerOut));
             steer = Mathf.Clamp(steer, -1f, 1f);
+            if (G != null && G.Wobble > 0f)
+                steer = Mathf.Clamp(steer + Mathf.Sin(G.Wobble * 28f) * 0.08f, -1f, 1f);
 
             if (moving)
             {
                 float roll = GameSettings.Instance?.ReduceMotion == true ? 0.58f : 0.78f;
-                // D3：雨天滚慢一点；转向时路面略跟手
+                // 雨天明显减速、阻力更大；推车更慢
                 if (G != null && G.IsRaining)
-                    roll *= 0.72f;
+                    roll *= G.RideGameplayOn ? 0.50f : 0.72f;
+                if (G != null && G.IsPushing)
+                    roll *= 0.42f;
                 roll *= 1f + Mathf.Abs(steer) * 0.08f;
                 scrollT = (scrollT + dt * roll) % 1f;
 
-                // 障碍物：更密一点的路感（约 1.8~3.2 秒）
+                // 障碍物：更密一点的路感（约 1.8~3.2 秒）；雨天水洼更多
                 spawnAcc += dt;
-                if (spawnAcc > 1.8f + (float)rng.NextDouble() * 1.4f)
+                float gap = 1.8f + (float)rng.NextDouble() * 1.4f;
+                if (G != null && G.IsRaining && G.RideGameplayOn)
+                    gap *= 0.72f;
+                if (spawnAcc > gap)
                 {
                     spawnAcc = 0f;
+                    int kind = rng.Next(4);
+                    if (G != null && G.IsRaining && rng.NextDouble() < 0.55)
+                        kind = 0;
                     obstacles.Add(new Obstacle
                     {
                         X = -0.55f + (float)rng.NextDouble() * 1.1f,
                         Z = 0.02f,
-                        Kind = rng.Next(4),   // 0 水洼 / 1 树枝 / 2 落石 / 3 路牌
+                        Kind = kind,   // 0 水洼 / 1 树枝 / 2 落石 / 3 路牌
                     });
                 }
+                float zSpeed = 0.30f;
+                if (G != null && G.IsRaining && G.RideGameplayOn)
+                    zSpeed *= 0.78f;
+                if (G != null && G.IsPushing)
+                    zSpeed *= 0.55f;
                 for (int i = obstacles.Count - 1; i >= 0; i--)
                 {
-                    obstacles[i].Z += dt * 0.30f;
-                    if (obstacles[i].Z > 1.18f)
+                    var ob = obstacles[i];
+                    ob.Z += dt * zSpeed;
+                    if (G != null && G.RideGameplayOn && !G.IsPushing && !ob.Hit
+                        && ob.Z > 0.86f && ob.Z < 1.05f)
+                    {
+                        float hitW = ob.Kind == 3 ? 0.15f : 0.27f;
+                        if (Mathf.Abs(ob.X - steer) < hitW)
+                        {
+                            ob.Hit = true;
+                            G.NotifyObstacleHit(ob.Kind);
+                        }
+                    }
+                    if (ob.Z > 1.18f)
                         obstacles.RemoveAt(i);
                 }
             }
@@ -1003,9 +1214,22 @@ public partial class RideTrack : Control
             // 接地阴影 / 车灯 / 双轮与轮毂 / 车身双色 + 边光 / 头盔与面罩 / 背包 / 被风吹起的外套下摆。
             float baseY = h * 0.90f;
             float s = h / 1080f;
-            float bob = moving ? Mathf.Sin(tSec * 8.5f) * 2.2f * s : 0f;
+            bool pushingNow = G != null && G.IsPushing;
+            float bobRate = pushingNow ? 4.2f : 8.5f;
+            float bob = moving ? Mathf.Sin(tSec * bobRate) * (pushingNow ? 1.2f : 2.2f) * s : 0f;
+            if (G != null && G.Wobble > 0f)
+                bob += Mathf.Sin(tSec * 26f) * 7f * s * G.Wobble;
             float rx = riderX;
             baseY += bob;
+
+            if (G != null && G.Splash > 0f)
+            {
+                float sa = Mathf.Clamp(G.Splash / 0.72f, 0f, 1f);
+                DrawSetTransform(new Vector2(rx, baseY + 6f * s), 0f, new Vector2(1.4f, 0.38f));
+                DrawCircle(Vector2.Zero, 70f * s, new Color(0.55f, 0.68f, 0.82f, 0.28f * sa));
+                DrawCircle(new Vector2(18f * s, 0f), 28f * s, new Color(0.72f, 0.82f, 0.92f, 0.22f * sa));
+                DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+            }
 
             var ink = RiderCol;                                   // 主体墨色
             var inkHi = new Color(0.24f, 0.26f, 0.30f);            // 受光面（灰蓝）
@@ -1128,8 +1352,13 @@ public partial class RideTrack : Control
             if (moving && steer == 0f)
             {
                 var font = GetThemeDefaultFont();
-                DrawString(font, new Vector2(w * 0.5f - 150, h * 0.965f),
-                    "← → 轻轻挪动，风里没有对错", HorizontalAlignment.Left, -1, 19,
+                string hint = G != null && G.IsPushing
+                    ? "推着车往前走 · ← → 仍可轻轻让一让"
+                    : G != null && G.RideGameplayOn
+                        ? "← → 或点左右半屏躲开水洼 · 撞上只晃一下"
+                        : "← → 轻轻挪动，风里没有对错";
+                DrawString(font, new Vector2(w * 0.5f - 210, h * 0.965f),
+                    hint, HorizontalAlignment.Left, -1, 19,
                     new Color(0.95f, 0.93f, 0.86f, 0.55f));
             }
         }

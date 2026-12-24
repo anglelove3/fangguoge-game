@@ -428,8 +428,11 @@ public partial class Ch12 : ChapterBase
         ride.Visible = true;
         ride.FadeIn();
         ride.SetTint("morning");
+        ride.EnableRideGameplay();
+        ride.SetDuskDrain(false);
+        ride.SetBattery(100f, "满电出门");
         ride.Start();
-        ride.SetObjective("本关目标 · 清晨国道：留意电量，到桩再抉择");
+        ride.SetObjective("本关目标 · 清晨国道：躲开水洼，电量会自己往下走");
         ride.AddSign("G205 往南", 1.2f);
         ride.AddFlavor("服务区的橘猫睡得四仰八叉", 5.5f);
         ride.AddFlavor("前车货车贴着：离我远点，拉着一车玻璃心", 11f);
@@ -447,7 +450,6 @@ public partial class Ch12 : ChapterBase
 
             dm.PlaySequence(ChapterId, "road1_ride", () =>
             {
-                ride.SetBattery(58f);
                 ride.PauseForChoice();
                 ride.SetObjective("节点 · 充电抉择：稳充满电，或赌一把续航");
                 ride.AddSign("关卡节点 · 充电抉择", 0.15f);
@@ -466,14 +468,14 @@ public partial class Ch12 : ChapterBase
         chargeIndex = index;
         var dm = DialogueManager.Instance;
 
-        // B 线（赌）途中电量报警演出
-        if (index == 1)
-            ride.SetBattery(10f, "电量低");
-
         dm.PlaySequence(ChapterId, $"charge1_{index}", () =>
         {
             ride.Resume();
-            ride.SetBattery(index == 0 ? 100f : 18f);
+            // 稳：充满。赌：带着上路时剩下的电继续骑，不再脚本跳到固定百分比。
+            if (index == 0)
+                ride.SetBattery(100f);
+            else
+                ride.SetBattery(Mathf.Max(8f, ride.BatteryPercent), ride.BatteryPercent < 20f ? "电量低" : "");
 
             dm.PlaySequence(ChapterId, "road1_end", StartShop);
         });
@@ -578,9 +580,14 @@ public partial class Ch12 : ChapterBase
         ride.FadeIn();
         ride.SetTint("rain");
         ride.SetRain(true);
-        ride.SetBattery(chargeIndex == 0 ? 88f : 62f);
+        ride.EnableRideGameplay();
+        ride.SetDuskDrain(false);
+        // 小店充过一截：稳的人更满，赌的人仍紧，随后雨里继续耗
+        ride.SetBattery(chargeIndex == 0
+            ? Mathf.Max(ride.BatteryPercent, 86f)
+            : Mathf.Clamp(Mathf.Max(ride.BatteryPercent, 48f), 36f, 68f));
         ride.Start();
-        ride.SetObjective("本关目标 · 雨段：续航与躲雨，连锁到第三次充电");
+        ride.SetObjective("本关目标 · 雨段：路更沉，躲开水洼，电量继续往下走");
         ride.AddFlavor("FM 96.7：今晚到明晚，沿江地区有雾", 4f);
         ride.AddFlavor("路边小卖部的狗对你摇了摇尾巴", 9f);
 
@@ -637,6 +644,8 @@ public partial class Ch12 : ChapterBase
         hintLabel.Visible = false;
 
         ride.SetTint("dusk");
+        ride.EnableRideGameplay();
+        ride.SetDuskDrain(chargeIndex == 1);
         StoryClock.UseSegment("road_dusk");
 
         var dm = DialogueManager.Instance;
@@ -655,9 +664,9 @@ public partial class Ch12 : ChapterBase
 
         dm.PlaySequence(ChapterId, "dusk_arrive", () =>
         {
-            // 电量结算：A 骑到街口 / B 推车 5km
+            // 赌一把：黄昏电量见底就推车。若读档或节奏还没耗尽，也把最后一段交给推车，保证情绪落点。
             if (chargeIndex == 1)
-                ride.SetBattery(8f, "电量耗尽");
+                ride.BeginPushFinale();
 
             dm.PlaySequence(ChapterId, $"empty_{chargeIndex}", () =>
             {
@@ -720,6 +729,8 @@ public partial class Ch12 : ChapterBase
         ["chargeIndex"] = chargeIndex,
         ["shopMsgDone"] = shopMsgDone ? 1 : 0,
         ["rainIndex"] = rainIndex,
+        ["battery"] = ride != null ? Mathf.RoundToInt(ride.BatteryPercent) : 100,
+        ["pushing"] = ride != null && ride.IsPushing ? 1 : 0,
     };
 
     public override bool RestoreChapterProgress(ChapterProgressSave progress)
@@ -743,12 +754,13 @@ public partial class Ch12 : ChapterBase
         switch (phase)
         {
             case Phase.Road1:
-                RestoreRoad("morning", false, chargeIndex == 0 ? 100f : 18f);
+                RestoreRoad("morning", false, RestoreBattery(progress, chargeIndex < 0 ? 100f : (chargeIndex == 0 ? 100f : 18f)));
                 if (string.IsNullOrEmpty(progress.sequenceId) && string.IsNullOrEmpty(progress.choiceGroupId))
                     DialogueManager.Instance.ShowChoice(ChapterId, "charge1", OnCharge1Chosen);
                 break;
             case Phase.Shop:
                 ride.Visible = false;
+                ride.SetBattery(RestoreBattery(progress, ride.BatteryPercent));
                 bgDorm.Modulate = new Color(1, 1, 1, 0);
                 bgShop.Modulate = new Color(1, 1, 1, 1);
                 StoryClock.UseSegment("road_noon");
@@ -759,13 +771,16 @@ public partial class Ch12 : ChapterBase
                 UpdateHint();
                 break;
             case Phase.Road2:
-                RestoreRoad("rain", true, chargeIndex == 0 ? 88f : 62f);
+                RestoreRoad("rain", true, RestoreBattery(progress, chargeIndex == 0 ? 88f : 62f));
                 StoryClock.UseSegment("road_rain");
                 if (string.IsNullOrEmpty(progress.sequenceId) && rainIndex < 0)
                     DialogueManager.Instance.ShowChoice(ChapterId, "rain", OnRainChosen);
                 break;
             case Phase.Road3:
-                RestoreRoad("dusk", false, chargeIndex == 0 ? 100f : 80f);
+                RestoreRoad("dusk", false, RestoreBattery(progress, chargeIndex == 0 ? 100f : 80f));
+                ride.SetDuskDrain(chargeIndex == 1);
+                if (chargeIndex == 1 && (Flag(progress, "pushing") || ride.BatteryPercent <= 0.5f))
+                    ride.BeginPushFinale();
                 break;
             default:
                 hotspotsRoot.Visible = true;
@@ -797,8 +812,16 @@ public partial class Ch12 : ChapterBase
         ride.FadeIn();
         ride.SetTint(tint);
         ride.SetRain(rain);
+        ride.EnableRideGameplay();
         ride.SetBattery(battery);
         ride.Start();
+    }
+
+    private static float RestoreBattery(ChapterProgressSave progress, float fallback)
+    {
+        if (progress?.flags != null && progress.flags.TryGetValue("battery", out int b))
+            return Mathf.Clamp(b, 0, 100);
+        return fallback;
     }
 
     private static bool Flag(ChapterProgressSave progress, string key) =>
