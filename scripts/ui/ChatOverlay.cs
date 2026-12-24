@@ -2267,10 +2267,10 @@ public partial class ChatOverlay : Control
                 return;
             playing = true;
             wave.Play(seconds);
-            if (!string.IsNullOrEmpty(msg.Audio) && ResourceLoader.Exists(msg.Audio) && voicePlayer != null)
+            if (voicePlayer != null)
             {
-                voicePlayer.Stream = GD.Load<AudioStream>(msg.Audio);
-                voicePlayer.Play();
+                string chatKey = currentContact?.ActiveChatFile ?? currentContact?.Id ?? "";
+                VoiceClip.TryPlay(voicePlayer, msg.Audio, string.IsNullOrEmpty(chatKey) ? "" : chatKey + "_voice");
             }
             GetTree().CreateTimer(seconds).Timeout += () => playing = false;
         };

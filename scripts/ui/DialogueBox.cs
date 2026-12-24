@@ -395,11 +395,49 @@ public partial class DialogueBox : Control
         }
 
         portraitRect.Texture = texture;
+        ApplyPortraitWash(id);
         KeepPortraitAbovePanel();
         FadePortraitIn(fromHidden: true);
         // 她/他静帧换脸时轻弹一下圆框（无 Live2D 时也有反馈）
         if (who != CharacterLive2D.Who.None && GameSettings.Instance?.ReduceMotion != true)
             PunchPortraitRoot();
+    }
+
+    /// <summary>
+    /// 立绘统一暖纸水色：偏亮的圆框立绘（luxun_round / jie_smile）压一点饱和，
+    /// 和手绘水彩立绘站在同一张纸上。
+    /// </summary>
+    private void ApplyPortraitWash(string id)
+    {
+        if (portraitRect == null)
+            return;
+        bool glossy = id == "luxun_round" || id == "jie_smile";
+        portraitRect.Modulate = glossy
+            ? new Color(1.02f, 0.94f, 0.84f, 1f)
+            : new Color(1.00f, 0.97f, 0.92f, 1f);
+        EnsurePortraitPaper();
+    }
+
+    private TextureRect portraitPaper;
+
+    private void EnsurePortraitPaper()
+    {
+        if (portraitRoot == null)
+            return;
+        if (portraitPaper != null && GodotObject.IsInstanceValid(portraitPaper))
+            return;
+        portraitPaper = new TextureRect
+        {
+            Name = "PortraitPaper",
+            MouseFilter = MouseFilterEnum.Ignore,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Tile,
+            Modulate = new Color(1f, 0.96f, 0.88f, 0.18f),
+        };
+        portraitPaper.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        if (ResourceLoader.Exists("res://assets/ride/paper_grain.jpg"))
+            portraitPaper.Texture = GD.Load<Texture2D>("res://assets/ride/paper_grain.jpg");
+        portraitRoot.AddChild(portraitPaper);
     }
 
     private void FadePortraitIn(bool fromHidden = true)

@@ -190,6 +190,8 @@
   "pc.mentor_sign": "—— 导师",
   "settings.title": "设置",
   "settings.fullscreen": "全屏显示",
+  "settings.windowed": "窗口化",
+  "settings.resolution": "分辨率预设",
   "settings.sec_sound": "声音",
   "settings.sec_text": "文字与显示",
   "settings.sec_play": "玩法",
@@ -327,7 +329,7 @@
   "settings.feedback_done": "已复制版本信息，在打开的网页粘贴提交即可",
   "settings.preview_text": "预览：那天她说，听歌吧，我分你一只耳机。",
   "settings.keys_title": "操作一览",
-  "settings.keys_body": "点击 / 空格 / 回车 —— 推进对话\nCtrl（按住）—— 快进对话\nTab —— 自动播放开 / 关\nS —— 已读跳过开 / 关（读过的句子自动翻过，新句子会停下）\nH —— 对白回想（翻看这一局说过的话）\nF12 —— 开发面板（非玩家向）\n左上角背包 —— 纪念物与收集进度；里面的手机可以打开微信",
+  "settings.keys_body": "点击 / 空格 / 回车 / 手柄 A —— 推进对话\nCtrl（按住）—— 快进对话\nTab —— 自动播放开 / 关\nS —— 已读跳过开 / 关（读过的句子自动翻过，新句子会停下）\nH —— 对白回想（翻看这一局说过的话）\nEsc / 手柄 B —— 返回或关闭浮层\n骑行：← → / A D / 手柄方向或左摇杆 —— 躲开水洼\nF12 —— 开发面板（非玩家向）\n左上角背包 —— 纪念物与收集进度；里面的手机可以打开微信",
   "settings.showcase_hints": "★ 作品集演示 · 本幕结构 / 组件旁白每次进章都提（面试录屏请开）",
   "settings.character_live2d": "角色 Live2D · 仅当 assets/live2d/jie|luxun 有 model3 时启用（否则水彩 L2/静帧）",
   "settings.soft_feedback": "软反馈 · 选择后用心跳/灯色暗示分量（不飘数字）"

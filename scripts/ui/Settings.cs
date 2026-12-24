@@ -134,6 +134,52 @@ public partial class Settings : Control
         };
         box.AddChild(fullscreen);
 
+        var windowed = new CheckButton
+        {
+            Text = DataStore.Text("settings.windowed"),
+            ButtonPressed = !gs.Fullscreen,
+        };
+        windowed.AddThemeFontSizeOverride("font_size", 26);
+        windowed.AddThemeColorOverride("font_color", InkNormal);
+        windowed.AddThemeColorOverride("font_pressed_color", InkNormal);
+        windowed.AddThemeColorOverride("font_hover_color", InkNormal);
+        windowed.AddThemeColorOverride("font_focus_color", InkNormal);
+        windowed.Toggled += pressed =>
+        {
+            if (!pressed)
+                return;
+            gs.Fullscreen = false;
+            fullscreen.ButtonPressed = false;
+            gs.ApplyWindowMode();
+            gs.Save();
+        };
+        box.AddChild(windowed);
+
+        var resLabel = new Label { Text = DataStore.Text("settings.resolution") };
+        resLabel.AddThemeFontSizeOverride("font_size", 22);
+        resLabel.AddThemeColorOverride("font_color", InkNormal);
+        box.AddChild(resLabel);
+        var resPick = new OptionButton { FocusMode = FocusModeEnum.All };
+        resPick.AddItem("1280 × 720", 0);
+        resPick.AddItem("1600 × 900", 1);
+        resPick.AddItem("1920 × 1080", 2);
+        resPick.Selected = gs.WindowWidth >= 1920 ? 2 : gs.WindowWidth >= 1600 ? 1 : 0;
+        resPick.ItemSelected += idx =>
+        {
+            (gs.WindowWidth, gs.WindowHeight) = idx switch
+            {
+                2 => (1920, 1080),
+                1 => (1600, 900),
+                _ => (1280, 720),
+            };
+            gs.Fullscreen = false;
+            fullscreen.ButtonPressed = false;
+            windowed.ButtonPressed = true;
+            gs.ApplyWindowMode();
+            gs.Save();
+        };
+        box.AddChild(resPick);
+
         // 自动播放默认打开（懒人福音：进对白自己走，Tab 随时能关）
         var autoDefault = new CheckButton
         {
@@ -366,6 +412,8 @@ public partial class Settings : Control
             gs.AutoSpeed = 0.5f;
             gs.TextScale = 1.0f;
             gs.Fullscreen = false;
+            gs.WindowWidth = 1280;
+            gs.WindowHeight = 720;
             gs.AutoDefault = false;
             gs.ReduceMotion = false;
             gs.ShowcaseHints = false;

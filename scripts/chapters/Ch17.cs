@@ -138,7 +138,20 @@ public partial class Ch17 : ChapterBase
     private void PlayFinale()
     {
         string key = EndingKey();
+        TryPlayEndingVoice(key);
         DialogueManager.Instance.PlaySequence(ChapterId, $"finale_{key}_open", PlayKeepsakeEcho);
+    }
+
+    /// <summary>结局独白可选实录。把 ending_{key}_open.ogg 放进 assets/audio/voice 即可。</summary>
+    private void TryPlayEndingVoice(string key)
+    {
+        string path = VoiceClip.Resolve("", $"ending_{key}_open");
+        if (string.IsNullOrEmpty(path))
+            return;
+        var player = new AudioStreamPlayer { Name = "EndingVoice", VolumeDb = -6f };
+        AddChild(player);
+        player.Stream = GD.Load<AudioStream>(path);
+        player.Play();
     }
 
     private void PlayKeepsakeEcho()

@@ -85,7 +85,7 @@ public partial class SkippingStone : Control
                 float x = startPos.X + 60f + (ripples.Count + 1) * 44f;
                 float y = startPos.Y + Mathf.Sin((ripples.Count + 1) * 1.7f) * 6f;
                 ripples.Add((new Vector2(x, y), 4f, calm ? 0.55f : 0.85f));
-                AudioManager.Instance?.PlaySfx(AudioManager.SfxTick, -22f, 0.02f, 1.9f);
+                AudioManager.Instance?.PlaySfx(AudioManager.SfxWaterSkip, -16f, 0.04f, 0.96f + ripples.Count * 0.03f);
             }
             for (int i = 0; i < ripples.Count; i++)
             {
