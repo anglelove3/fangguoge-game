@@ -87,6 +87,22 @@ public static class Achievements
             When = gm => gm.HasChoice("travel_scrapbook_opened") },
         new() { Id = "he_notes", Name = "他也记得", Desc = "自己的便签里，至少写下三件小事。",
             When = gm => DemoAppPage.CountUnlockedHeRemembers() >= 3 },
+        new() { Id = "ride_south", Name = "三百八十九公里", Desc = "把向南那一程骑完了。",
+            When = gm => gm.HasChoice("growth_done_12") || gm.HasChoice("ch12_charge1") },
+        new() { Id = "shop_once", Name = "小卖部的灯", Desc = "在晚风小卖部买过东西。",
+            When = gm => Economy.ShopOwnedCount() >= 1 },
+        new() { Id = "desk_half", Name = "桌上渐渐满了", Desc = "书桌陈列柜收了一半。",
+            When = gm =>
+            {
+                var (owned, total) = Economy.DeskProgress();
+                return total > 0 && owned * 2 >= total;
+            } },
+        new() { Id = "wallpaper_on", Name = "换一张桌面", Desc = "给手机换过一张壁纸。",
+            When = gm => !string.IsNullOrEmpty(Economy.EquippedWallpaperId) },
+        new() { Id = "bar_stage", Name = "上台唱过", Desc = "酒吧驻唱跟拍过一回。",
+            When = gm => SidePlay.BarClears >= 1 },
+        new() { Id = "rain_letter", Name = "雨里写下的信", Desc = "深夜听雨，把一封信写完了。",
+            When = gm => SidePlay.HasLetter },
     };
 
     public static Def ById(string id) => All.Find(d => d.Id == id);

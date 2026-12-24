@@ -38,6 +38,7 @@ public partial class AudioManager : Node
 	public const string SfxConfirm = "res://assets/audio/sfx/ui_confirm.ogg";       // 选项确定
 	public const string SfxHover = "res://assets/audio/sfx/ui_hover.ogg";           // 悬停
 	public const string SfxTick = "res://assets/audio/sfx/ui_tick.ogg";             // 打字机
+	public const string SfxWaterSkip = "res://assets/audio/sfx/sfx_water_skip.ogg"; // 打水漂落水
 	public const string SfxCardFly = "res://assets/audio/sfx/sfx_card_fly.ogg";     // 记忆卡片飞出去（翻书声）
 	public const string SfxItemPlace = "res://assets/audio/sfx/sfx_item_place.ogg"; // 东西落到托盘上
 	public const string SfxScaleCreak = "res://assets/audio/sfx/sfx_scale_creak.ogg"; // 天平受力吱呀
@@ -56,7 +57,7 @@ public partial class AudioManager : Node
 	// ── 双主打（v1.25）：前女友 / 现女友小太阳；旧 Gym 系降为辅曲，详见 音乐说明.txt
 	public const string BgmExTheme = "res://assets/audio/bgm/bgm_ex_theme_v1.mp3";       // 前女友主打（Reminiscing）
 	public const string BgmExDark = "res://assets/audio/bgm/bgm_ex_dark_v1.mp3";         // 撕裂深夜暗版（Past Sadness）
-	public const string BgmSunTheme = "res://assets/audio/bgm/bgm_sun_theme_v1.mp3";     // 现女友小太阳（Happy Alley；成曲覆盖同路径）
+	public const string BgmSunTheme = "res://assets/audio/bgm/bgm_sun_theme_v1.mp3";     // 现女友小太阳（暖钢琴垫；成曲可覆盖同路径）
 	public const string BgmSunDate = "res://assets/audio/bgm/bgm_sun_date_v1.mp3";       // 约会近版（Smoother Move）
 	public const string BgmSunTravel = "res://assets/audio/bgm/bgm_sun_travel_v1.mp3";   // 旅行开阔（Carefree）
 	public const string BgmCombat = "res://assets/audio/bgm/bgm_combat_v1.mp3";           // 冷场独立气氛（Thinking Music）

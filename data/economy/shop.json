@@ -119,8 +119,8 @@
       "name": "熄灯后的宿舍",
       "blurb": "灯关了，话还没说完。",
       "price": 24,
-      "icon": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
-      "wallpaperPath": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
+      "icon": "res://assets/art/phone/wall_dorm_watercolor.jpg",
+      "wallpaperPath": "res://assets/art/phone/wall_dorm_watercolor.jpg",
       "fromChapter": 2
     },
     {
@@ -129,8 +129,8 @@
       "name": "兰亭的雨",
       "blurb": "雨点敲在棚子上，像谁在打字。",
       "price": 28,
-      "icon": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
-      "wallpaperPath": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
+      "icon": "res://assets/art/phone/wall_lanting_watercolor.jpg",
+      "wallpaperPath": "res://assets/art/phone/wall_lanting_watercolor.jpg",
       "fromChapter": 7
     },
     {
@@ -139,8 +139,8 @@
       "name": "江边的风",
       "blurb": "风大的时候，话会被吹散一点。",
       "price": 32,
-      "icon": "res://assets/art/chat/photo_riverside_v1.png",
-      "wallpaperPath": "res://assets/art/chat/photo_riverside_v1.png",
+      "icon": "res://assets/art/phone/wall_river_watercolor.jpg",
+      "wallpaperPath": "res://assets/art/phone/wall_river_watercolor.jpg",
       "fromChapter": 4
     },
     {
@@ -149,8 +149,8 @@
       "name": "只有两个人",
       "blurb": "玻璃房里的灯。糊了一点，没删。",
       "price": 40,
-      "icon": "res://assets/art/backgrounds/ch18_date_v3.jpg",
-      "wallpaperPath": "res://assets/art/backgrounds/ch18_date_v3.jpg",
+      "icon": "res://assets/art/phone/wall_date_watercolor.jpg",
+      "wallpaperPath": "res://assets/art/phone/wall_date_watercolor.jpg",
       "fromChapter": 18
     },
     {
@@ -159,8 +159,8 @@
       "name": "潮水退后",
       "blurb": "海还在。贝壳可以以后再捡。",
       "price": 48,
-      "icon": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
-      "wallpaperPath": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "icon": "res://assets/art/phone/wall_beach_watercolor.jpg",
+      "wallpaperPath": "res://assets/art/phone/wall_beach_watercolor.jpg",
       "fromChapter": 21
     },
     {

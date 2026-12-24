@@ -36,7 +36,9 @@ public partial class Settings : Control
 
         var card = new PanelContainer();
         card.AddThemeStyleboxOverride("panel", MakePaper());
-        card.CustomMinimumSize = new Vector2(CardWidth, 0);
+        float viewH = GetViewportRect().Size.Y;
+        float cardH = Mathf.Clamp(viewH - 72f, 520f, 980f);
+        card.CustomMinimumSize = new Vector2(CardWidth, cardH);
         center.AddChild(card);
 
         var margin = new MarginContainer();
@@ -47,8 +49,12 @@ public partial class Settings : Control
         card.AddChild(margin);
 
         // 内容越加越长，整列放进可滚容器，矮窗口也够得到最下面的按钮
-        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        scroll.CustomMinimumSize = new Vector2(0, 856);
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+        };
         margin.AddChild(scroll);
 
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -126,6 +132,7 @@ public partial class Settings : Control
         };
         fullscreen.AddThemeFontSizeOverride("font_size", 26);
         fullscreen.AddThemeColorOverride("font_color", InkNormal);
+        fullscreen.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         fullscreen.Toggled += pressed =>
         {
             gs.Fullscreen = pressed;
@@ -133,6 +140,52 @@ public partial class Settings : Control
             gs.Save();
         };
         box.AddChild(fullscreen);
+
+        var windowed = new CheckButton
+        {
+            Text = DataStore.Text("settings.windowed"),
+            ButtonPressed = !gs.Fullscreen,
+        };
+        windowed.AddThemeFontSizeOverride("font_size", 26);
+        windowed.AddThemeColorOverride("font_color", InkNormal);
+        windowed.AddThemeColorOverride("font_pressed_color", InkNormal);
+        windowed.AddThemeColorOverride("font_hover_color", InkNormal);
+        windowed.AddThemeColorOverride("font_focus_color", InkNormal);
+        windowed.Toggled += pressed =>
+        {
+            if (!pressed)
+                return;
+            gs.Fullscreen = false;
+            fullscreen.ButtonPressed = false;
+            gs.ApplyWindowMode();
+            gs.Save();
+        };
+        box.AddChild(windowed);
+
+        var resLabel = new Label { Text = DataStore.Text("settings.resolution") };
+        resLabel.AddThemeFontSizeOverride("font_size", 22);
+        resLabel.AddThemeColorOverride("font_color", InkNormal);
+        box.AddChild(resLabel);
+        var resPick = new OptionButton { FocusMode = FocusModeEnum.All };
+        resPick.AddItem("1280 × 720", 0);
+        resPick.AddItem("1600 × 900", 1);
+        resPick.AddItem("1920 × 1080", 2);
+        resPick.Selected = gs.WindowWidth >= 1920 ? 2 : gs.WindowWidth >= 1600 ? 1 : 0;
+        resPick.ItemSelected += idx =>
+        {
+            (gs.WindowWidth, gs.WindowHeight) = idx switch
+            {
+                2 => (1920, 1080),
+                1 => (1600, 900),
+                _ => (1280, 720),
+            };
+            gs.Fullscreen = false;
+            fullscreen.ButtonPressed = false;
+            windowed.ButtonPressed = true;
+            gs.ApplyWindowMode();
+            gs.Save();
+        };
+        box.AddChild(resPick);
 
         // 自动播放默认打开（懒人福音：进对白自己走，Tab 随时能关）
         var autoDefault = new CheckButton
@@ -193,7 +246,7 @@ public partial class Settings : Control
 
         var charLive2d = new CheckButton
         {
-            Text = DataStore.Text("settings.character_live2d"),
+            Text = "角色 Live2D",
             ButtonPressed = gs.EnableCharacterLive2D,
         };
         charLive2d.AddThemeFontSizeOverride("font_size", 26);
@@ -204,6 +257,14 @@ public partial class Settings : Control
             gs.Save();
         };
         box.AddChild(charLive2d);
+        var live2dHint = new Label
+        {
+            Text = DataStore.Text("settings.character_live2d"),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        live2dHint.AddThemeFontSizeOverride("font_size", 18);
+        live2dHint.AddThemeColorOverride("font_color", InkFaint);
+        box.AddChild(live2dHint);
 
         var softFeedback = new CheckButton
         {
@@ -366,6 +427,8 @@ public partial class Settings : Control
             gs.AutoSpeed = 0.5f;
             gs.TextScale = 1.0f;
             gs.Fullscreen = false;
+            gs.WindowWidth = 1280;
+            gs.WindowHeight = 720;
             gs.AutoDefault = false;
             gs.ReduceMotion = false;
             gs.ShowcaseHints = false;
@@ -405,6 +468,7 @@ public partial class Settings : Control
         back.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         back.Pressed += OnBackPressed;
         box.AddChild(back);
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 18) });
 
         // 滑条的落盘挂在各自的 DragEnded 上（见 AddSliderRow），这里不用统一处理
 

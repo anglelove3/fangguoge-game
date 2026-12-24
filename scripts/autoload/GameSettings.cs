@@ -68,6 +68,12 @@ public partial class GameSettings : Node
     /// <summary>全屏</summary>
     public bool Fullscreen { get; set; } = false;
 
+    /// <summary>窗口宽度预设（窗口化时生效）</summary>
+    public int WindowWidth { get; set; } = 1280;
+
+    /// <summary>窗口高度预设（窗口化时生效）</summary>
+    public int WindowHeight { get; set; } = 720;
+
     /// <summary>自动播放默认打开（进了对白就自己往下走；Tab 随时可关，只管"默认")</summary>
     public bool AutoDefault { get; set; } = false;
 
@@ -125,6 +131,8 @@ public partial class GameSettings : Node
         TextScale = Mathf.Clamp((float)cfg.GetValue(Section, "text_scale", TextScale), 0.85f, 1.35f);
         AutoSpeed = (float)cfg.GetValue(Section, "auto_speed", AutoSpeed);
         Fullscreen = (bool)cfg.GetValue(Section, "fullscreen", Fullscreen);
+        WindowWidth = (int)cfg.GetValue(Section, "window_width", WindowWidth);
+        WindowHeight = (int)cfg.GetValue(Section, "window_height", WindowHeight);
         AutoDefault = (bool)cfg.GetValue(Section, "auto_default", AutoDefault);
     }
 
@@ -145,6 +153,8 @@ public partial class GameSettings : Node
         cfg.SetValue(Section, "text_scale", TextScale);
         cfg.SetValue(Section, "auto_speed", AutoSpeed);
         cfg.SetValue(Section, "fullscreen", Fullscreen);
+        cfg.SetValue(Section, "window_width", WindowWidth);
+        cfg.SetValue(Section, "window_height", WindowHeight);
         cfg.SetValue(Section, "auto_default", AutoDefault);
 
         var err = cfg.Save(ConfigPath);
@@ -155,8 +165,14 @@ public partial class GameSettings : Node
     /// <summary>应用窗口模式（启动时 + 设置页切换时）</summary>
     public void ApplyWindowMode()
     {
-        DisplayServer.WindowSetMode(Fullscreen
-            ? DisplayServer.WindowMode.Fullscreen
-            : DisplayServer.WindowMode.Windowed);
+        if (Fullscreen)
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+            return;
+        }
+        DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+        int w = WindowWidth > 0 ? WindowWidth : 1280;
+        int h = WindowHeight > 0 ? WindowHeight : 720;
+        DisplayServer.WindowSetSize(new Vector2I(w, h));
     }
 }

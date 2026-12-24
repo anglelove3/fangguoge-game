@@ -16,8 +16,8 @@ bgm_ex_dark_v1.mp3
   角色：前女友暗版（撕裂深夜）
 
 bgm_sun_theme_v1.mp3
-  曲目：Happy Alley
-  角色：现女友「小太阳」（Happy Alley / CC BY）。录视频/试玩可先听；成曲后整曲覆盖 bgm_sun_theme_v1.mp3 即可，代码映射不用改
+  曲目：暖钢琴垫（程序合成循环，替换原先偏跳的 Happy Alley 占位）
+  角色：现女友「小太阳」。骑行、台风夜与后半程共用。正式成曲交稿后整曲覆盖同路径即可
 
 bgm_sun_date_v1.mp3
   曲目：Smoother Move

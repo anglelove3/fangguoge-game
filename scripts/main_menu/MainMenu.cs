@@ -170,6 +170,10 @@ public partial class MainMenu : Control
         GD.Print("主菜单已加载");
     }
 
+    public void OpenStoryTree() => StoryTree.Show(this);
+    public void OpenMemoryGallery() => MemoryGallery.Show(this);
+    public void OpenAchievements() => AchievementsScreen.Show(this);
+
 
     // ==================== 氛围层（纯代码生成） ====================
 
@@ -485,6 +489,9 @@ public partial class MainMenu : Control
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
         {
             new() { Text = "这一路 · 进度 / 节奏 / 下一步", Action = () => JourneyPanel.Show(this) },
+            new() { Text = "剧情树 · 章节与四种后来", Action = () => StoryTree.Show(this) },
+            new() { Text = "回忆画廊 · 画面 / 后来 / 歌 / 信", Action = () => MemoryGallery.Show(this) },
+            new() { Text = "成就 · 这一路点亮的印子", Action = () => AchievementsScreen.Show(this) },
             new() { Text = "回廊 · 走过的画面", Action = () => GalleryPanel.Show(this) },
             new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },
             new() { Text = "书桌陈列柜 · 纪念物与小卖部收藏", Action = () => DeskShowcase.Show(this) },
@@ -504,6 +511,7 @@ public partial class MainMenu : Control
                 int max = g.Cleared || g.FurthestChapter >= 99 ? 99 : g.FurthestChapter;
                 ChapterJump.ShowPanel(this, max);
             } },
+            new() { Text = "剧情树 · 章节与结局一览", Action = () => StoryTree.Show(this) },
         };
         MenuDrawer.Show(this, "档案", "继续直进当前章；想重玩某一段，从这里选章。", entries);
     }
