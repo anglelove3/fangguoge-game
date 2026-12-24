@@ -1,0 +1,230 @@
+{
+  "_comment": "晚风小卖部货架。category: gift / card / wallpaper / desk。cardId 对应 shop_cold.json。wallpaperPath 装备后覆盖手机壁纸。",
+  "shopName": "晚风小卖部",
+  "shopBlurb": "宿舍楼下那间还亮着灯的小店。东西不贵，贵的是你愿不愿意把它带回去。",
+  "categories": [
+    { "id": "gift", "name": "礼物" },
+    { "id": "card", "name": "冷场卡牌" },
+    { "id": "wallpaper", "name": "壁纸主题" },
+    { "id": "desk", "name": "书桌陈列" }
+  ],
+  "items": [
+    {
+      "id": "gift_milktea",
+      "category": "gift",
+      "name": "全糖奶茶",
+      "blurb": "她爱喝的那种。全糖，去冰。你记得。",
+      "price": 18,
+      "icon": "res://assets/art/chat/photo_milktea_v1.png",
+      "fromChapter": 2
+    },
+    {
+      "id": "gift_earfoam",
+      "category": "gift",
+      "name": "备用耳塞",
+      "blurb": "旧耳机只响一边。这副至少两边都还在。",
+      "price": 22,
+      "icon": "res://assets/art/items/icon_earphone.png",
+      "fromChapter": 1
+    },
+    {
+      "id": "gift_notebook",
+      "category": "gift",
+      "name": "空白本子",
+      "blurb": "封面没有字。适合把没说出口的先写下来。",
+      "price": 28,
+      "icon": "res://assets/art/cards/card_notes.png",
+      "fromChapter": 1
+    },
+    {
+      "id": "gift_yarn",
+      "category": "gift",
+      "name": "一团毛线",
+      "blurb": "颜色靠近她织过的那条围巾。针脚可以再练。",
+      "price": 32,
+      "icon": "res://assets/art/cards/card_scarf.png",
+      "fromChapter": 3
+    },
+    {
+      "id": "gift_sunflower",
+      "category": "gift",
+      "name": "一小束向日葵",
+      "blurb": "花店收摊前剩下的。不隆重，刚好能拿在手里。",
+      "price": 36,
+      "icon": "res://assets/art/backgrounds/wallpaper_warm_v2.png",
+      "fromChapter": 9
+    },
+    {
+      "id": "gift_ticketclip",
+      "category": "gift",
+      "name": "空白票夹",
+      "blurb": "先把位置留着。票以后会有的。",
+      "price": 24,
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "fromChapter": 3
+    },
+    {
+      "id": "card_shop_thermos",
+      "category": "card",
+      "name": "拧紧的保温杯",
+      "blurb": "冷场牌。前排能扛，盖子拧紧了才漏一点热气。",
+      "price": 42,
+      "icon": "res://assets/art/cards/cold_hotcup.jpg",
+      "cardId": "shop_thermos",
+      "fromChapter": 1
+    },
+    {
+      "id": "card_shop_setlist",
+      "category": "card",
+      "name": "驻唱小抄",
+      "blurb": "冷场牌。后排便宜快攻，适合先把场子点着。",
+      "price": 48,
+      "icon": "res://assets/art/cards/cold_playlist.jpg",
+      "cardId": "shop_setlist",
+      "fromChapter": 5
+    },
+    {
+      "id": "card_shop_lab_note",
+      "category": "card",
+      "name": "订好的记录页",
+      "blurb": "冷场牌。任意排都能放，放下时再抽一张。",
+      "price": 40,
+      "icon": "res://assets/art/cards/cold_receipt.jpg",
+      "cardId": "shop_lab_note",
+      "fromChapter": 7
+    },
+    {
+      "id": "card_shop_night_bus",
+      "category": "card",
+      "name": "末班车",
+      "blurb": "冷场牌。前排高攻薄血，赶在冷场把话说完。",
+      "price": 56,
+      "icon": "res://assets/art/cards/cold_ticket.jpg",
+      "cardId": "shop_night_bus",
+      "fromChapter": 4
+    },
+    {
+      "id": "card_shop_umbrella",
+      "category": "card",
+      "name": "借来的伞",
+      "blurb": "冷场牌。后排产暖场，血比座位厚，不催人开口。",
+      "price": 52,
+      "icon": "res://assets/art/cards/cold_window.jpg",
+      "cardId": "shop_umbrella",
+      "fromChapter": 7
+    },
+    {
+      "id": "wall_dorm",
+      "category": "wallpaper",
+      "name": "熄灯后的宿舍",
+      "blurb": "灯关了，话还没说完。",
+      "price": 24,
+      "icon": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
+      "wallpaperPath": "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
+      "fromChapter": 2
+    },
+    {
+      "id": "wall_lanting",
+      "category": "wallpaper",
+      "name": "兰亭的雨",
+      "blurb": "雨点敲在棚子上，像谁在打字。",
+      "price": 28,
+      "icon": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
+      "wallpaperPath": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
+      "fromChapter": 7
+    },
+    {
+      "id": "wall_river",
+      "category": "wallpaper",
+      "name": "江边的风",
+      "blurb": "风大的时候，话会被吹散一点。",
+      "price": 32,
+      "icon": "res://assets/art/chat/photo_riverside_v1.png",
+      "wallpaperPath": "res://assets/art/chat/photo_riverside_v1.png",
+      "fromChapter": 4
+    },
+    {
+      "id": "wall_date",
+      "category": "wallpaper",
+      "name": "只有两个人",
+      "blurb": "玻璃房里的灯。糊了一点，没删。",
+      "price": 40,
+      "icon": "res://assets/art/backgrounds/ch18_date_v3.jpg",
+      "wallpaperPath": "res://assets/art/backgrounds/ch18_date_v3.jpg",
+      "fromChapter": 18
+    },
+    {
+      "id": "wall_beach",
+      "category": "wallpaper",
+      "name": "潮水退后",
+      "blurb": "海还在。贝壳可以以后再捡。",
+      "price": 48,
+      "icon": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "wallpaperPath": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "fromChapter": 21
+    },
+    {
+      "id": "desk_mug",
+      "category": "desk",
+      "name": "缺口的杯子",
+      "blurb": "杯沿磕掉一小块。倒热水时要转一下方向。",
+      "price": 16,
+      "icon": "res://assets/art/cards/cold_hotcup.jpg",
+      "fromChapter": 1
+    },
+    {
+      "id": "desk_pick",
+      "category": "desk",
+      "name": "备用拨片",
+      "blurb": "薄的那枚。扫弦时不容易刮到品丝。",
+      "price": 18,
+      "icon": "res://assets/art/cards/cold_kazoo.jpg",
+      "fromChapter": 1
+    },
+    {
+      "id": "desk_cassette",
+      "category": "desk",
+      "name": "空白磁带",
+      "blurb": "还没录。标签上只写了日期。",
+      "price": 22,
+      "icon": "res://assets/art/cards/card_notes.png",
+      "fromChapter": 1
+    },
+    {
+      "id": "desk_lampclip",
+      "category": "desk",
+      "name": "夹灯",
+      "blurb": "夹在书架边。光只照亮摊开的那一页。",
+      "price": 20,
+      "icon": "res://assets/art/items/icon_orb.png",
+      "fromChapter": 1
+    },
+    {
+      "id": "desk_shellbox",
+      "category": "desk",
+      "name": "小铁盒",
+      "blurb": "先空着。以后也许会放进一对贝壳。",
+      "price": 26,
+      "icon": "res://assets/art/items/item_shell_pair.jpg",
+      "fromChapter": 1
+    },
+    {
+      "id": "desk_metro",
+      "category": "desk",
+      "name": "旧交通卡",
+      "blurb": "余额不多。刷卡的声音倒是一直没变。",
+      "price": 18,
+      "icon": "res://assets/art/cards/card_ticket.png",
+      "fromChapter": 2
+    },
+    {
+      "id": "desk_capo",
+      "category": "desk",
+      "name": "变调夹",
+      "blurb": "夹上三品，同一首歌会亮一点。",
+      "price": 30,
+      "icon": "res://assets/art/cards/cold_beads.jpg",
+      "fromChapter": 5
+    }
+  ]
+}

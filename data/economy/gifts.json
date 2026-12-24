@@ -1,0 +1,176 @@
+{
+  "_comment": "送礼对象与反应。反馈只走养成账（社交/成长/现女阶段提示），不改主线好感与勇气，避免搅动四结局和隐藏结局。",
+  "recipients": [
+    { "id": "self", "name": "留给自己", "fromChapter": 1, "socialId": "" },
+    { "id": "roommate", "name": "室友", "fromChapter": 2, "socialId": "roommate" },
+    { "id": "lab", "name": "实验室同学", "fromChapter": 7, "socialId": "lab" },
+    { "id": "band", "name": "驻唱搭子", "fromChapter": 5, "socialId": "band" },
+    { "id": "jie", "name": "江洁", "fromChapter": 9, "socialId": "" }
+  ],
+  "reactions": [
+    {
+      "giftId": "gift_milktea",
+      "recipientId": "jie",
+      "first": "她接过去，先看了吸管：「全糖，去冰。」停了一下，又补一句，「你还记得。」",
+      "again": "她晃了晃杯子：「又是这杯。行，我喝。」",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 1
+    },
+    {
+      "giftId": "gift_milktea",
+      "recipientId": "roommate",
+      "first": "室友咬着吸管：「你怎么知道我今晚不想喝白开水。」",
+      "again": "「又奶茶？行，那我请你吃泡面。」",
+      "growth": 0,
+      "social": 2,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_milktea",
+      "recipientId": "self",
+      "first": "你把奶茶放在手边。甜是甜的，喝完还是要回去改那一页。",
+      "again": "第二杯就没有第一杯那么理直气壮了。你还是喝完了。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_earfoam",
+      "recipientId": "jie",
+      "first": "她把耳塞转了转：「旧的那副呢？」你说还在。她「嗯」了一声，把新的收进包里。",
+      "again": "「备用的也要备用吗。」她笑了一下，还是收下了。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 1
+    },
+    {
+      "giftId": "gift_earfoam",
+      "recipientId": "roommate",
+      "first": "「宿舍十二点以后能用上。」室友把耳塞盒弹开，又合上。",
+      "again": "「再给我一副也行，反正会丢。」",
+      "growth": 0,
+      "social": 2,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_earfoam",
+      "recipientId": "band",
+      "first": "搭子捏了捏：「上台前塞一只，能听见自己。」",
+      "again": "「你这是怕我唱劈。」他说完还是戴上了。",
+      "growth": 1,
+      "social": 2,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_earfoam",
+      "recipientId": "self",
+      "first": "你把耳塞放进笔袋。夜里写东西时，世界会小一点。",
+      "again": "又多一副。丢了也不至于立刻去买。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_notebook",
+      "recipientId": "jie",
+      "first": "她翻开第一页，没有立刻写字：「那我写三行。写完给你看，或者不给。」",
+      "again": "「本子又多了一本。我的字还是那样。」",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 1
+    },
+    {
+      "giftId": "gift_notebook",
+      "recipientId": "lab",
+      "first": "实验室同学：「正好，旧本子写到订口了。」",
+      "again": "「你这是催我把数据誊清楚。」",
+      "growth": 1,
+      "social": 2,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_notebook",
+      "recipientId": "self",
+      "first": "空白页比屏幕老实。你写下日期，先停在那里。",
+      "again": "又一本。有些话还是没写上去。",
+      "growth": 2,
+      "social": 0,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_yarn",
+      "recipientId": "jie",
+      "first": "她摸了摸线：「颜色有点像。」没说像什么。你也没有追问。",
+      "again": "「再一团，就能织完一只袖口了。」",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 1
+    },
+    {
+      "giftId": "gift_yarn",
+      "recipientId": "self",
+      "first": "你不会织。线团放在书桌角，像一件还没开始的事。",
+      "again": "线团挨着线团。也许哪天会开始。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_sunflower",
+      "recipientId": "jie",
+      "first": "她把花举到灯下：「有点沉。」然后很小声地说，「我喜欢这个。」",
+      "again": "「又买花。宿舍花瓶要不够用了。」她还是接过去了。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 1
+    },
+    {
+      "giftId": "gift_sunflower",
+      "recipientId": "self",
+      "first": "花插进缺口的杯子里。书桌一下子不像只放论文。",
+      "again": "旧的那束还没谢。你把新的也留下了。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_ticketclip",
+      "recipientId": "jie",
+      "first": "她捏着空夹子：「现在是空的。」你说以后会有票。她把夹子收好了。",
+      "again": "「夹子不嫌多。票要是来了，才有地方放。」",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 1
+    },
+    {
+      "giftId": "gift_ticketclip",
+      "recipientId": "self",
+      "first": "空夹子夹住一张没用的纸。你忽然想起有些票根还在书里。",
+      "again": "又一只。空着也不难看。",
+      "growth": 1,
+      "social": 0,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_milktea",
+      "recipientId": "lab",
+      "first": "「实验做到一半来这个，有点犯规。」对方还是插上了吸管。",
+      "again": "「行，糖分到账。数据还是你帮我看一眼。」",
+      "growth": 0,
+      "social": 2,
+      "jieHint": 0
+    },
+    {
+      "giftId": "gift_notebook",
+      "recipientId": "roommate",
+      "first": "室友翻了翻：「我用来记账。别指望我写日记。」",
+      "again": "「又一本账本。我的开销要藏不住了。」",
+      "growth": 0,
+      "social": 2,
+      "jieHint": 0
+    }
+  ],
+  "fallbackFirst": "对方收下了。话不多，东西是真的到了手里。",
+  "fallbackAgain": "又送了一次。对方点点头，没有拆穿你的小心思。"
+}
