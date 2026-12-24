@@ -36,7 +36,9 @@ public partial class Settings : Control
 
         var card = new PanelContainer();
         card.AddThemeStyleboxOverride("panel", MakePaper());
-        card.CustomMinimumSize = new Vector2(CardWidth, 0);
+        float viewH = GetViewportRect().Size.Y;
+        float cardH = Mathf.Clamp(viewH - 72f, 520f, 980f);
+        card.CustomMinimumSize = new Vector2(CardWidth, cardH);
         center.AddChild(card);
 
         var margin = new MarginContainer();
@@ -47,8 +49,12 @@ public partial class Settings : Control
         card.AddChild(margin);
 
         // 内容越加越长，整列放进可滚容器，矮窗口也够得到最下面的按钮
-        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        scroll.CustomMinimumSize = new Vector2(0, 856);
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+        };
         margin.AddChild(scroll);
 
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -126,6 +132,7 @@ public partial class Settings : Control
         };
         fullscreen.AddThemeFontSizeOverride("font_size", 26);
         fullscreen.AddThemeColorOverride("font_color", InkNormal);
+        fullscreen.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         fullscreen.Toggled += pressed =>
         {
             gs.Fullscreen = pressed;
@@ -239,7 +246,7 @@ public partial class Settings : Control
 
         var charLive2d = new CheckButton
         {
-            Text = DataStore.Text("settings.character_live2d"),
+            Text = "角色 Live2D",
             ButtonPressed = gs.EnableCharacterLive2D,
         };
         charLive2d.AddThemeFontSizeOverride("font_size", 26);
@@ -250,6 +257,14 @@ public partial class Settings : Control
             gs.Save();
         };
         box.AddChild(charLive2d);
+        var live2dHint = new Label
+        {
+            Text = DataStore.Text("settings.character_live2d"),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        live2dHint.AddThemeFontSizeOverride("font_size", 18);
+        live2dHint.AddThemeColorOverride("font_color", InkFaint);
+        box.AddChild(live2dHint);
 
         var softFeedback = new CheckButton
         {
@@ -453,6 +468,7 @@ public partial class Settings : Control
         back.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         back.Pressed += OnBackPressed;
         box.AddChild(back);
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 18) });
 
         // 滑条的落盘挂在各自的 DragEnded 上（见 AddSliderRow），这里不用统一处理
 

@@ -552,6 +552,12 @@ public partial class RideTrack : Control
             return;
         bool on = !string.IsNullOrEmpty(text);
         objectiveLabel.Visible = on;
+        if (objectiveLabel.HasMeta("chip"))
+        {
+            var chip = objectiveLabel.GetMeta("chip").AsGodotObject() as CanvasItem;
+            if (chip != null)
+                chip.Visible = on;
+        }
         if (on)
             objectiveLabel.Text = text;
     }
@@ -1013,8 +1019,24 @@ public partial class RideTrack : Control
         };
         objectiveLabel.AddThemeFontSizeOverride("font_size", 18);
         objectiveLabel.AddThemeColorOverride("font_color", PaperUi.Ink);
-        objectiveLabel.AddThemeColorOverride("font_outline_color", new Color(0.96f, 0.92f, 0.84f, 0.9f));
-        objectiveLabel.AddThemeConstantOverride("outline_size", 4);
+        objectiveLabel.AddThemeColorOverride("font_outline_color", new Color(0.98f, 0.94f, 0.86f, 0.96f));
+        objectiveLabel.AddThemeConstantOverride("outline_size", 8);
+        var objectiveChip = new Panel { MouseFilter = MouseFilterEnum.Ignore, ZIndex = 17 };
+        var chipStyle = PaperUi.Panel(new Color(0.96f, 0.92f, 0.84f, 0.88f), 10, 1, 4);
+        chipStyle.ContentMarginLeft = chipStyle.ContentMarginRight = 0;
+        chipStyle.ContentMarginTop = chipStyle.ContentMarginBottom = 0;
+        objectiveChip.AddThemeStyleboxOverride("panel", chipStyle);
+        objectiveChip.AnchorLeft = 0.5f;
+        objectiveChip.AnchorRight = 0.5f;
+        objectiveChip.AnchorTop = 0f;
+        objectiveChip.AnchorBottom = 0f;
+        objectiveChip.OffsetLeft = -300;
+        objectiveChip.OffsetRight = 300;
+        objectiveChip.OffsetTop = 12;
+        objectiveChip.OffsetBottom = 56;
+        AddChild(objectiveChip);
+        objectiveChip.Visible = false;
+        objectiveLabel.SetMeta("chip", objectiveChip);
         objectiveLabel.AnchorLeft = 0.5f;
         objectiveLabel.AnchorRight = 0.5f;
         objectiveLabel.AnchorTop = 0f;

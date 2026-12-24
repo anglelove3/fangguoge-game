@@ -16,6 +16,7 @@ public partial class Ch17 : ChapterBase
     private TextureRect home;
     private Control flavor;
     private bool finished;
+    private string resumeSequence = "";
 
     protected override void OnChapterReady()
     {
@@ -38,6 +39,115 @@ public partial class Ch17 : ChapterBase
         if (TryResumeChapter())
             return;
         FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartMeet);
+    }
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        if (progress == null)
+            return false;
+        if (string.IsNullOrEmpty(progress.sequenceId) && string.IsNullOrEmpty(progress.choiceGroupId))
+            return false;
+
+        resumeSequence = progress.sequenceId ?? "";
+        if (titleLabel != null)
+            titleLabel.Modulate = new Color(1, 1, 1, 0);
+        if (subtitleLabel != null)
+            subtitleLabel.Modulate = new Color(1, 1, 1, 0);
+
+        if (ResumeShowsHome(resumeSequence) && home != null)
+        {
+            home.Modulate = Colors.White;
+            if (flavor != null)
+                flavor.Visible = true;
+        }
+        return true;
+    }
+
+    protected override void OnResumeSequenceFinished()
+    {
+        ContinueAfterResume(resumeSequence);
+    }
+
+    private static bool ResumeShowsHome(string sequenceId)
+    {
+        if (string.IsNullOrEmpty(sequenceId))
+            return false;
+        return sequenceId == "home"
+            || sequenceId.StartsWith("home_")
+            || sequenceId.StartsWith("travel_")
+            || sequenceId.StartsWith("finale_")
+            || sequenceId.StartsWith("card_")
+            || sequenceId.StartsWith("tone_");
+    }
+
+    private void ContinueAfterResume(string sequenceId)
+    {
+        string key = EndingKey();
+        if (sequenceId == "meet")
+        {
+            PlaySaid();
+            return;
+        }
+        if (sequenceId.StartsWith("said_"))
+        {
+            ShowHome();
+            return;
+        }
+        if (sequenceId == "home")
+        {
+            DialogueManager.Instance.PlaySequence(ChapterId, DeskSequence(), () =>
+            {
+                if (GameManager.Instance.HasChoice("ch18_notice_seat"))
+                    DialogueManager.Instance.PlaySequence(ChapterId, "home_draft", () => DialogueManager.Instance.PlaySequence(ChapterId, "home_close", PlayTravelEcho));
+                else
+                    DialogueManager.Instance.PlaySequence(ChapterId, "home_close", PlayTravelEcho);
+            });
+            return;
+        }
+        if (sequenceId.StartsWith("home_desk_"))
+        {
+            if (GameManager.Instance.HasChoice("ch18_notice_seat"))
+                DialogueManager.Instance.PlaySequence(ChapterId, "home_draft", () => DialogueManager.Instance.PlaySequence(ChapterId, "home_close", PlayTravelEcho));
+            else
+                DialogueManager.Instance.PlaySequence(ChapterId, "home_close", PlayTravelEcho);
+            return;
+        }
+        if (sequenceId == "home_draft")
+        {
+            DialogueManager.Instance.PlaySequence(ChapterId, "home_close", PlayTravelEcho);
+            return;
+        }
+        if (sequenceId == "home_close" || sequenceId == "travel_scrapbook_echo" || sequenceId.StartsWith("travel_echo_"))
+        {
+            PlayTravelEcho();
+            return;
+        }
+        if (sequenceId == $"finale_{key}_open")
+        {
+            PlayKeepsakeEcho();
+            return;
+        }
+        if (sequenceId == $"finale_{key}_keepsakes")
+        {
+            PlayRideEcho();
+            return;
+        }
+        if (sequenceId == $"finale_{key}_ride_safe" || sequenceId == $"finale_{key}_ride_gamble")
+        {
+            PlayFinaleClose();
+            return;
+        }
+        if (sequenceId == $"finale_{key}_close")
+        {
+            PlayCard();
+            return;
+        }
+        if (sequenceId == $"card_{key}" || sequenceId.StartsWith("tone_"))
+        {
+            FinishChapter();
+            return;
+        }
+        PlayFinale();
     }
 
     private Control MakeFlavorLayer(Control hotspotsRoot, string flavorId)

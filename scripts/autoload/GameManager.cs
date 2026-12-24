@@ -80,6 +80,14 @@ public partial class GameManager : Node
             return ChapterProgress;
 
         var dm = DialogueManager.Instance;
+        // 读档后续玩还没接到那一句时，进章自动存档不能把 sequence/line 抹成章首。
+        if (dm?.ResumeArmed == true
+            && ChapterProgress != null
+            && ChapterProgress.chapter == CurrentChapter
+            && (!string.IsNullOrEmpty(ChapterProgress.sequenceId)
+                || !string.IsNullOrEmpty(ChapterProgress.choiceGroupId)))
+            return ChapterProgress;
+
         var progress = new ChapterProgressSave
         {
             chapter = CurrentChapter,
