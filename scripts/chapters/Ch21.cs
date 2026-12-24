@@ -75,6 +75,8 @@ public partial class Ch21 : ChapterBase
 
         // 先垫海风，对白后再起主题曲（BgmFor 为空是故意的）
         AudioManager.Instance?.PlayAmbience(AudioManager.AmbWind, -18f, 2.0f);
+        if (TryResumeChapter())
+            return;
         FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartBeach);
     }
 

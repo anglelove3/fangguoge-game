@@ -124,6 +124,9 @@ public partial class Ch13 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, $"street_arrive_{chargeIndex}", OnIntroFinished);
     }
 
@@ -149,6 +152,7 @@ public partial class Ch13 : ChapterBase
     public override void _ExitTree()
     {
         StoryClock.ClearSegment();
+        base._ExitTree();
     }
 
     // ==================== 发呆提示 ====================
@@ -548,5 +552,47 @@ public partial class Ch13 : ChapterBase
         var tw = CreateTween();
         tw.TweenProperty(layer, "modulate:a", 1.0f, seconds)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+    }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["phoneDone"] = phoneDone ? 1 : 0,
+        ["chargeIndex"] = chargeIndex,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        phoneDone = progress?.flags != null && progress.flags.TryGetValue("phoneDone", out int p) && p != 0;
+        if (progress?.flags != null && progress.flags.TryGetValue("chargeIndex", out int c))
+            chargeIndex = c;
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Street && !phoneDone)
+            return false;
+        switch (phase)
+        {
+            case Phase.Walk:
+            case Phase.Meet:
+                bgStreet.Modulate = new Color(1, 1, 1, 0);
+                bgBank.Modulate = new Color(1, 1, 1, 1);
+                StoryClock.UseSegment(phase == Phase.Meet ? "meet" : "walk");
+                hotspotsRoot.Visible = phase == Phase.Walk;
+                UpdateHint();
+                break;
+            case Phase.Supper:
+            case Phase.Night:
+                bgStreet.Modulate = new Color(1, 1, 1, 0);
+                bgBank.Modulate = new Color(1, 1, 1, 0);
+                bgXiaoguan.Modulate = new Color(1, 1, 1, 1);
+                hotspotsRoot.Visible = true;
+                UpdateHint();
+                break;
+            default:
+                OnIntroFinished();
+                if (phoneDone) gateBtn.Visible = true;
+                break;
+        }
+        return true;
     }
 }

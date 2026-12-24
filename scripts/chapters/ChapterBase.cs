@@ -320,7 +320,10 @@ public partial class ChapterBase : Control
         // 放在 SaveGame 之前，电量跟着章节号一起落盘。
         GameManager.Instance.SyncChapterBattery(ChapterIndex);
 
-        // 自动存档（每章开始时保存一次）
+        GameManager.Instance.ActiveChapter = this;
+        GameManager.Instance.ChapterSceneReady = false;
+
+        // 自动存档（每章开始时保存一次）。章内进度要等 OnChapterReady 续上之后再允许覆盖。
         GameManager.Instance.SaveGame();
 
         GD.Print($"[章节] {ChapterTitle} 已加载 (第 {ChapterIndex} 章)");
@@ -330,6 +333,8 @@ public partial class ChapterBase : Control
 
         // 调用子类的自定义初始化（虚方法，子类可以重写）
         OnChapterReady();
+        GameManager.Instance.ChapterSceneReady = true;
+        GameManager.Instance.SaveGame();
 
         // 首局上手：序章或第一章一次性轻提示（可关：看过就记 onboarding_tips）
         if (ChapterIndex is 0 or 1)
@@ -512,7 +517,59 @@ public partial class ChapterBase : Control
             DialogueManager.UnregisterPriorityControl(backButton);
         if (bagButton != null)
             DialogueManager.UnregisterPriorityControl(bagButton);
+        if (GameManager.Instance != null && GameManager.Instance.ActiveChapter == this)
+        {
+            GameManager.Instance.ChapterSceneReady = false;
+            GameManager.Instance.ActiveChapter = null;
+        }
     }
+
+    /// <summary>当前幕。无分幕的章保持 0。</summary>
+    public virtual int CapturePhase() => 0;
+
+    /// <summary>章内旗标（热点是否点过、行装是否收齐）。默认记一笔 scene，避免热点空等时被当成章首。</summary>
+    public virtual System.Collections.Generic.Dictionary<string, int> CaptureFlags() =>
+        new() { ["scene"] = 1 };
+
+    /// <summary>按存档把场景摆回当时那一幕。返回 false 表示本章走对白快进续玩。</summary>
+    public virtual bool RestoreChapterProgress(ChapterProgressSave progress) => false;
+
+    /// <summary>读档后续上这一章。分幕章自己摆场景；其余章交给对白快进。</summary>
+    protected bool TryResumeChapter()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || !gm.TryConsumeResume(ChapterIndex, out var progress) || progress == null)
+            return false;
+        if (RestoreChapterProgress(progress))
+        {
+            ResumeSavedDialogue(progress);
+            return true;
+        }
+        DialogueManager.Instance?.ArmResume(progress);
+        return false;
+    }
+
+    /// <summary>分幕章续玩时，如果存档停在一段对白或选项上，从那一行接着播。</summary>
+    protected void ResumeSavedDialogue(ChapterProgressSave progress)
+    {
+        var dm = DialogueManager.Instance;
+        if (dm == null || progress == null)
+            return;
+        if (!string.IsNullOrEmpty(progress.choiceGroupId))
+        {
+            dm.ShowChoice(ChapterIdForResume(), progress.choiceGroupId, OnResumeChoice);
+            return;
+        }
+        if (!string.IsNullOrEmpty(progress.sequenceId))
+            dm.PlaySequenceFrom(ChapterIdForResume(), progress.sequenceId, progress.lineIndex, OnResumeSequenceFinished);
+    }
+
+    protected virtual string ChapterIdForResume() =>
+        ChapterIndex <= 0 ? "prologue" : $"ch{ChapterIndex:00}";
+
+    protected virtual void OnResumeChoice(int index) { }
+
+    protected virtual void OnResumeSequenceFinished() { }
 
     /// <summary>电脑等全屏交互时藏起「返回菜单」，避免和「起身离开」叠在右下角。</summary>
     public void SetBackHudVisible(bool visible)
@@ -663,9 +720,11 @@ public partial class ChapterBase : Control
     /// <summary>确认离开之后真正做的事：停对话 → 存档 → 回主菜单</summary>
     private void DoLeaveChapter()
     {
-        // 停掉可能正在播的对话，再存档返回
-        DialogueManager.Instance?.Stop();
+        // 先存档再停对话，章内行号才写得进去
         GameManager.Instance.SaveGame();
+        DialogueManager.Instance?.Stop();
+        GameManager.Instance.ChapterSceneReady = false;
+        GameManager.Instance.ActiveChapter = null;
         GameManager.Instance.ReturnToMainMenu();
     }
 
@@ -776,6 +835,7 @@ public partial class ChapterBase : Control
         // 通关标记（99）永远落不了盘，主菜单"继续游戏"只能靠兜底猜（r14 回归抓到）。
         // 只进不退：重玩早期章节打完，不能把进度落点冲回前面去。
         GameManager.Instance.MarkPageSeen($"walked_{ChapterIndex}");
+        GameManager.Instance.ClearChapterProgress();
         GameManager.Instance.MarkProgress(nextChapterIndex);
         GameManager.Instance.SaveGame();
         GameManager.Instance.ChangeSceneWithTransition(nextScenePath, nextChapterIndex);

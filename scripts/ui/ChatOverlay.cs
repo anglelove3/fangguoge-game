@@ -172,6 +172,18 @@ public partial class ChatOverlay : Control
     /// <summary>低电量提示提醒到哪一章了（每章只弹一次；static = 同一次运行跨手机实例去重）</summary>
     private static int lastLowBatteryWarnChapter = -1;
 
+    /// <summary>新开一局或读档时清掉本局静态账，避免上一局的快捷回复/清屏/追加消息漏过来。</summary>
+    public static void ResetSessionState()
+    {
+        clearedChats.Clear();
+        extraMessages.Clear();
+        usedQuickReplies.Clear();
+        openedChats.Clear();
+        ghostPlayedChats.Clear();
+        hintShownCount = 0;
+        lastLowBatteryWarnChapter = -1;
+    }
+
     private void RestoreHint()
     {
         if (hiddenHint != null && IsInstanceValid(hiddenHint))

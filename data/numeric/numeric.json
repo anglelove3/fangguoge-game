@@ -37,7 +37,7 @@
         "perk": "冷场战斗暴击率 +5%；分享卡换上纸纹边"
       },
       {
-        "min": 210,
+        "min": 180,
         "title": "开始懂了",
         "perk": "冷场开局暖场再 +1；回廊大图镶金线；分享卡金边"
       }
@@ -57,11 +57,11 @@
     "critStageBonus": 0.05
   },
   "enemyCurve": {
-    "hpBase": 6,
-    "hpPerWave": 2.0,
+    "hpBase": 7,
+    "hpPerWave": 2.25,
     "atkBase": 1,
-    "atkPerWave": 0.4,
-    "guardPerWave": 0.4,
+    "atkPerWave": 0.52,
+    "guardPerWave": 0.48,
     "miniMul": 0.6,
     "normalMul": 1.0,
     "heavyMul": 1.3,
@@ -77,21 +77,21 @@
     "waveClearWeight": 20,
     "atmosphereWeight": 4,
     "bossWeight": 50,
-    "gradeSScore": 405,
-    "gradeSAtmosphere": 12,
+    "gradeSScore": 442,
+    "gradeSAtmosphere": 13,
     "gradeSRequiresBoss": true,
-    "gradeAScore": 230
+    "gradeAScore": 298
   },
   "economy": {
     "warmthPerAtmosphere": 4,
     "pityFrontDraws": 3
   },
   "endings": {
-    "_comment": "起点 StatStart=50。晴天＝好感≥70 且 勇气≥65；南风＝没掉出中位带；寄居蟹＝至少一边掉到阈值下；隐藏＝找齐隐藏物且好感仍低于起点。改表即改判定。",
+    "_comment": "起点 StatStart=50。晴天＝好感≥70 且 勇气≥65；南风＝没掉出中位带；寄居蟹＝至少一边掉到阈值下；隐藏＝找齐隐藏物且好感仍低于 62（克制路线可稳定落在这条带里，仍低于晴天线）。改表即改判定。",
     "sunnyAffection": 70,
     "sunnyCourage": 65,
     "southAffection": 50,
     "southCourage": 50,
-    "hiddenAffectionMax": 50
+    "hiddenAffectionMax": 62
   }
 }

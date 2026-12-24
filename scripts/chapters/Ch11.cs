@@ -182,6 +182,9 @@ public partial class Ch11 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         var dm = DialogueManager.Instance;
         var gm = GameManager.Instance;
         bool ng = gm != null && (gm.HasChoice("ng_plus")
@@ -225,6 +228,7 @@ public partial class Ch11 : ChapterBase
     public override void _ExitTree()
     {
         StoryClock.ClearSegment();
+        base._ExitTree();
     }
 
     // ==================== 发呆提示 ====================
@@ -477,17 +481,15 @@ public partial class Ch11 : ChapterBase
         }
     }
 
-    /// <summary>删不删前女友微信（第三轮反馈 12）</summary>
+    /// <summary>删不删前女友微信（第三轮反馈 12）。好感由 ShowChoice 按 ch11.json 结算一次。</summary>
     private void OnExWechatChosen(int index)
     {
         if (index == 0)
         {
-            GameManager.Instance.AddAffection(5);
             GameManager.Instance.RecordChoice("ex_wechat", 0); // 0 = 删了
         }
         else
         {
-            GameManager.Instance.AddAffection(-2);
             GameManager.Instance.RecordChoice("ex_wechat", 1); // 1 = 留着
         }
         string seq = index == 0 ? "ex_delete" : "ex_keep";
@@ -829,4 +831,93 @@ public partial class Ch11 : ChapterBase
         var tw = CreateTween();
         tw.TweenProperty(windPlayer, "volume_db", toDb, seconds);
     }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["phoneArmed"] = phoneArmed ? 1 : 0,
+        ["pinDone"] = pinDone ? 1 : 0,
+        ["labOpenPlayed"] = labOpenPlayed ? 1 : 0,
+        ["busyChosen"] = busyChosen ? 1 : 0,
+        ["labDone"] = labDone ? 1 : 0,
+        ["night2OpenPlayed"] = night2OpenPlayed ? 1 : 0,
+        ["readChosen"] = readChosen ? 1 : 0,
+        ["readIndex"] = readIndex,
+        ["planChosen"] = planChosen ? 1 : 0,
+        ["popperDone"] = popperDone ? 1 : 0,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        if (progress?.flags != null)
+        {
+            phoneArmed = Flag(progress, "phoneArmed");
+            pinDone = Flag(progress, "pinDone");
+            labOpenPlayed = Flag(progress, "labOpenPlayed");
+            busyChosen = Flag(progress, "busyChosen");
+            labDone = Flag(progress, "labDone");
+            night2OpenPlayed = Flag(progress, "night2OpenPlayed");
+            readChosen = Flag(progress, "readChosen");
+            readIndex = progress.flags.TryGetValue("readIndex", out int ri) ? ri : 0;
+            planChosen = Flag(progress, "planChosen");
+            popperDone = Flag(progress, "popperDone");
+        }
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Dorm1 && !phoneArmed && !pinDone)
+            return false;
+
+        switch (phase)
+        {
+            case Phase.Lab:
+                ShowBg(bgLab);
+                StoryClock.UseSegment("lab");
+                EnterLab();
+                if (labDone) labExitBtn.Visible = true;
+                break;
+            case Phase.Night2:
+                ShowBg(bgDorm);
+                StoryClock.UseSegment("night2");
+                hotspotsRoot.Visible = true;
+                phoneBtn.Visible = true;
+                if (readChosen) bedBtn.Visible = true;
+                UpdateHint();
+                break;
+            case Phase.River:
+                ShowBg(bgRiver);
+                StoryClock.UseSegment("riverside");
+                phase = Phase.River;
+                HideAllHotspots();
+                flavorRiver.Visible = true;
+                hotspotsRoot.Visible = true;
+                if (planChosen && !popperDone) bridgeBtn.Visible = true;
+                if (popperDone) bedBtn.Visible = true;
+                UpdateHint();
+                break;
+            case Phase.Night3:
+                ShowBg(bgDorm);
+                hotspotsRoot.Visible = true;
+                phoneBtn.Visible = true;
+                bedBtn.Visible = true;
+                UpdateHint();
+                break;
+            default:
+                OnIntroFinished();
+                if (pinDone) bedBtn.Visible = true;
+                break;
+        }
+        return true;
+    }
+
+    private void ShowBg(TextureRect target)
+    {
+        foreach (var bg in new[] { bgDorm, bgLab, bgRiver })
+        {
+            if (bg == null) continue;
+            bg.Modulate = bg == target ? new Color(1, 1, 1, 1) : new Color(1, 1, 1, 0);
+        }
+    }
+
+    private static bool Flag(ChapterProgressSave progress, string key) =>
+        progress.flags != null && progress.flags.TryGetValue(key, out int v) && v != 0;
 }

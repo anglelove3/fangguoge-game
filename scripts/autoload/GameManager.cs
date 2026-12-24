@@ -63,8 +63,50 @@ public partial class GameManager : Node
     /// </summary>
     public void MarkProgress(int chapter)
     {
+        if (ChapterProgress != null && ChapterProgress.chapter != chapter)
+        {
+            ChapterProgress = null;
+            ResumePending = false;
+        }
         CurrentChapter = chapter;
         FurthestChapter = FurtherChapter(FurthestChapter, chapter);
+    }
+
+    public ChapterProgressSave CaptureChapterProgress()
+    {
+        if (!ChapterSceneReady
+            && ChapterProgress != null
+            && ChapterProgress.chapter == CurrentChapter)
+            return ChapterProgress;
+
+        var dm = DialogueManager.Instance;
+        var progress = new ChapterProgressSave
+        {
+            chapter = CurrentChapter,
+            phase = ActiveChapter?.CapturePhase() ?? ChapterProgress?.phase ?? 0,
+            sequenceId = dm?.CurrentSequenceId ?? "",
+            lineIndex = dm?.CurrentLineIndex ?? 0,
+            choiceGroupId = dm?.CurrentChoiceGroupId ?? "",
+            flags = ActiveChapter?.CaptureFlags() ?? ChapterProgress?.flags,
+        };
+        ChapterProgress = progress.HasAny ? progress : null;
+        return ChapterProgress;
+    }
+
+    public bool TryConsumeResume(int chapter, out ChapterProgressSave progress)
+    {
+        progress = null;
+        if (!ResumePending || ChapterProgress == null || ChapterProgress.chapter != chapter)
+            return false;
+        progress = ChapterProgress;
+        ResumePending = false;
+        return progress.HasAny;
+    }
+
+    public void ClearChapterProgress()
+    {
+        ChapterProgress = null;
+        ResumePending = false;
     }
 
     /// <summary>玩到过的最远章节（继续面板的解锁上限；只进不退，老存档按 currentChapter 补）</summary>
@@ -201,6 +243,17 @@ public partial class GameManager : Node
 
     // v6：旧章节顺序里停在第十七章、且尚未踏上旅行的存档，续接到旅行篇第十九章
     private const int SaveVersion = 6;
+
+    /// <summary>章内进度（phase / 对白行）。老档没有 → 从章首重开，行为与从前一致。</summary>
+    public ChapterProgressSave ChapterProgress { get; private set; }
+
+    /// <summary>读档后这一章要按进度续上；章场景消费一次后清掉。</summary>
+    public bool ResumePending { get; private set; }
+
+    /// <summary>当前章场景是否已经跑完 _Ready。未就绪时存档不得用空 phase 覆盖读档进度。</summary>
+    public bool ChapterSceneReady { get; set; }
+
+    public ChapterBase ActiveChapter { get; set; }
 
     /// <summary>
     /// 第二十二轮：分手章插入（新 ch05《晚安》），全库编号 +1 的那一版。
@@ -952,6 +1005,7 @@ public partial class GameManager : Node
             momentPublished = new System.Collections.Generic.List<string>(MomentsPage.PublishedGroupIds()),
             momentPosts = MomentsPage.ExportUserPosts(),
             economy = Economy.Export(),
+            chapterProgress = CaptureChapterProgress(),
         };
 
         // 设置 JSON 格式化为可读格式（方便调试）
@@ -1117,6 +1171,10 @@ public partial class GameManager : Node
                 foreach (var kv in saveData.cultivateSkills)
                     cultivateSkills[kv.Key] = kv.Value;
             CurrentChapter = saveData.currentChapter;
+            ChapterProgress = saveData.chapterProgress;
+            ResumePending = ChapterProgress != null
+                && ChapterProgress.chapter == CurrentChapter
+                && ChapterProgress.HasAny;
             // 最远进度：老存档没有这个字段（读出 0）→ 按当前章补，解锁上限不能比当前还低
             FurthestChapter = FurtherChapter(saveData.furthestChapter, saveData.currentChapter);
             // 【第三轮反馈 13】通关标记：老存档没有 cleared 字段，但章节号 99 本身就是"通关过"，
@@ -1298,10 +1356,15 @@ public partial class GameManager : Node
 
             // 存档落后于当前格式 → 顺手写回一次，把新字段（关系账）补上，
             // 下次读档就不用再走一遍迁移。
+            ResumePending = ChapterProgress != null
+                && ChapterProgress.chapter == CurrentChapter
+                && ChapterProgress.HasAny;
+
             if (shifted || recoveredTravelItems || saveData.version < SaveVersion
                 || saveData.economy == null || !saveData.economy.walletInited)
                 SaveGame();
 
+            SessionStatics.Reset();
             GD.Print("[读档] 存档加载成功！");
             GD.Print($"  章节: {CurrentChapter}, 好感度: {Affection}, 勇气值: {Courage}");
             return true;
@@ -1340,7 +1403,7 @@ public partial class GameManager : Node
                 wasNg = true;
 
         ResetGame();
-        QqSpaceView.DiscoveredOnce = false; // 新游戏：物证发现标记重置
+        SessionStatics.Reset();
         if (wasNg)
             RecordChoice("ng_plus", 1);
         SaveGame();
@@ -1390,7 +1453,7 @@ public partial class GameManager : Node
     public EndingType GetEndingType()
     {
         var e = NumericData.Data.Endings;
-        // 隐藏结局：好感仍低于起点，但找齐所有隐藏物品
+        // 隐藏结局：好感仍低于 hiddenAffectionMax，但找齐所有隐藏物品
         if (HiddenItemsFound >= TotalHiddenItems && Affection < e.HiddenAffectionMax)
             return EndingType.NowIUnderstand;
 
@@ -1428,6 +1491,10 @@ public partial class GameManager : Node
         cultivateSkills.Clear();
         CurrentChapter = 0;
         FurthestChapter = 0;
+        ChapterProgress = null;
+        ResumePending = false;
+        ChapterSceneReady = false;
+        ActiveChapter = null;
         HiddenItemsFound = 0;
         hiddenItemIds.Clear();
         // 结局图鉴跨周目累计；两处已经完整做过的强制操作也留一枚轻钥匙，
@@ -1547,6 +1614,27 @@ public class SaveData
 
     /// <summary>生活费 / 兼职 / 小卖部 / 书桌（老存档没有 → null → 按空账补开局生活费）</summary>
     public Economy.EconomySave economy { get; set; }
+
+    /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
+    public ChapterProgressSave chapterProgress { get; set; }
+}
+
+/// <summary>章内续玩：幕、对白序列与行号、章内旗标。缺字段的老档按空处理。</summary>
+public class ChapterProgressSave
+{
+    public int chapter { get; set; }
+    public int phase { get; set; }
+    public string sequenceId { get; set; }
+    public int lineIndex { get; set; }
+    public string choiceGroupId { get; set; }
+    public System.Collections.Generic.Dictionary<string, int> flags { get; set; }
+
+    public bool HasAny =>
+        phase != 0
+        || lineIndex > 0
+        || !string.IsNullOrEmpty(sequenceId)
+        || !string.IsNullOrEmpty(choiceGroupId)
+        || (flags != null && flags.Count > 0);
 }
 
 /// <summary>玩家朋友圈存档条目（只留正文与时间，反应下次打开再慢慢补）</summary>

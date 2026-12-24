@@ -223,6 +223,9 @@ public partial class Ch10 : ChapterBase
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
 
+        if (TryResumeChapter())
+            return;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "intro", OnIntroFinished);
     }
 
@@ -260,6 +263,7 @@ public partial class Ch10 : ChapterBase
     public override void _ExitTree()
     {
         StoryClock.ClearSegment();
+        base._ExitTree();
     }
 
     // ==================== 发呆提示 ====================
@@ -919,6 +923,126 @@ public partial class Ch10 : ChapterBase
         tw.TweenProperty(target, "modulate:a", 1.0f, 0.8f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
     }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["draftChosen"] = draftChosen ? 1 : 0,
+        ["helloPlayed"] = helloPlayed ? 1 : 0,
+        ["labEndPlayed"] = labEndPlayed ? 1 : 0,
+        ["remarkChosen"] = remarkChosen ? 1 : 0,
+        ["signSeen"] = signSeen ? 1 : 0,
+        ["photoSeen"] = photoSeen ? 1 : 0,
+        ["candyTaken"] = candyTaken ? 1 : 0,
+        ["toastChosen"] = toastChosen ? 1 : 0,
+        ["whereChosen"] = whereChosen ? 1 : 0,
+        ["phoneArmed"] = phoneArmed ? 1 : 0,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        if (progress?.flags != null)
+        {
+            draftChosen = Flag(progress, "draftChosen");
+            helloPlayed = Flag(progress, "helloPlayed");
+            labEndPlayed = Flag(progress, "labEndPlayed");
+            remarkChosen = Flag(progress, "remarkChosen");
+            signSeen = Flag(progress, "signSeen");
+            photoSeen = Flag(progress, "photoSeen");
+            candyTaken = Flag(progress, "candyTaken");
+            toastChosen = Flag(progress, "toastChosen");
+            whereChosen = Flag(progress, "whereChosen");
+            phoneArmed = Flag(progress, "phoneArmed");
+        }
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Dorm1 && !draftChosen && !phoneArmed)
+            return false;
+
+        switch (phase)
+        {
+            case Phase.Lab:
+                ShowBg(bgLab);
+                StoryClock.UseSegment("lab");
+                EnterLab();
+                if (labEndPlayed)
+                    labExitBtn.Visible = true;
+                break;
+            case Phase.Dorm2:
+                ShowBg(bgDorm);
+                StoryClock.UseSegment("night2");
+                if (remarkChosen)
+                {
+                    phase = Phase.Dorm2;
+                    HideAllHotspots();
+                    flavorLab.Visible = false;
+                    flavorDorm.Visible = true;
+                    hotspotsRoot.Visible = true;
+                    phoneBtn.Visible = true;
+                    bedBtn.Visible = true;
+                    UpdateHint();
+                }
+                else
+                    EnterDorm2();
+                break;
+            case Phase.Wedding:
+                ShowBg(bgWedding);
+                StoryClock.UseSegment("wedding");
+                EnterWedding();
+                if (signSeen) signBtn.Visible = false;
+                if (photoSeen) photoBtn.Visible = false;
+                if (candyTaken)
+                {
+                    candyBtn.Visible = false;
+                    toastBtn.Visible = !toastChosen;
+                }
+                if (toastChosen)
+                    wedExitBtn.Visible = true;
+                break;
+            case Phase.Dorm3:
+                ShowBg(bgDorm);
+                StoryClock.UseSegment("wedding_night");
+                if (whereChosen)
+                {
+                    phase = Phase.Dorm3;
+                    HideAllHotspots();
+                    flavorWedding.Visible = false;
+                    flavorDorm.Visible = true;
+                    hotspotsRoot.Visible = true;
+                    phoneBtn.Visible = true;
+                    bedBtn.Visible = true;
+                    UpdateHint();
+                }
+                else
+                    EnterDorm3();
+                break;
+            case Phase.Gate:
+                ShowBg(bgGate);
+                StoryClock.UseSegment("gate");
+                PlayOutro();
+                break;
+            default:
+                hotspotsRoot.Visible = true;
+                phoneBtn.Visible = true;
+                if (draftChosen)
+                    bedBtn.Visible = true;
+                UpdateHint();
+                break;
+        }
+        return true;
+    }
+
+    private void ShowBg(TextureRect target)
+    {
+        foreach (var bg in new[] { bgDorm, bgLab, bgWedding, bgGate })
+        {
+            if (bg == null) continue;
+            bg.Modulate = bg == target ? new Color(1, 1, 1, 1) : new Color(1, 1, 1, 0);
+        }
+    }
+
+    private static bool Flag(ChapterProgressSave progress, string key) =>
+        progress.flags != null && progress.flags.TryGetValue(key, out int v) && v != 0;
 
     /// <summary>宴会人声淡入 / 淡出（toDb 高于静音阈值就先开始播）</summary>
     private void FadeCrowd(float toDb, float seconds)

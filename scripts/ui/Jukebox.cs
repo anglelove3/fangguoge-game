@@ -15,7 +15,11 @@ public static class Jukebox
         (AudioManager.BgmSunTravel, "现女友 · 旅行开阔", "一起出门"),
         (AudioManager.BgmCombat, "冷场气氛", "桌上那一局"),
         (AudioManager.BgmGym1, "Gymnopédie No.1", "菜单 · 极轻回声"),
+        (AudioManager.BgmGym2, "Gymnopédie No.2", "球房 · 理性冷静"),
+        (AudioManager.BgmGym3, "Gymnopédie No.3", "夜里 · 更轻的回声"),
     };
+
+    public static int TrackCount => Tracks.Length;
 
     public static void Show(Control host)
     {

@@ -102,6 +102,12 @@ public partial class MomentsPage : Control
         userPosts.Clear();
     }
 
+    public static void ResetSessionState()
+    {
+        usedCommentLines.Clear();
+        SocialPingPending = false;
+    }
+
     private PanelContainer publishPanel; // 底部滑出的发表面板
 
     // ==================== 搭建 ====================

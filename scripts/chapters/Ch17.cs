@@ -34,6 +34,8 @@ public partial class Ch17 : ChapterBase
         StoryClock.ClearSegment();
         RememberDesk();
 
+        if (TryResumeChapter())
+            return;
         FadeOutChapterTitles(titleLabel, subtitleLabel, 1.8f, StartMeet);
     }
 

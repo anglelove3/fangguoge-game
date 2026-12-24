@@ -119,6 +119,14 @@ public partial class Prologue : ChapterBase
         // 开场先藏起热点提示
         hotspotsRoot.Visible = false;
         hintLabel.Visible = false;
+
+        if (TryResumeChapter() || DialogueManager.Instance?.ResumeArmed == true)
+        {
+            titleCard.Visible = false;
+            if (titleLabel != null) titleLabel.Visible = false;
+            if (subtitleLabel != null) subtitleLabel.Visible = false;
+            BeginIntro();
+        }
     }
 
     /// <summary>

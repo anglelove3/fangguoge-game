@@ -58,6 +58,9 @@ public partial class Ch18 : ChapterBase
 
         // 场景切入本身也在淡入；先完整停留一拍，避免标题跟着转场一起消失。
         bool calm = GameSettings.Instance?.ReduceMotion == true;
+        if (TryResumeChapter())
+            return;
+
         var tw = CreateTween();
         tw.TweenInterval(calm ? 0.35 : 1.35);
         tw.TweenCallback(Callable.From(() =>

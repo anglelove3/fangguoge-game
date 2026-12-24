@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 
 /// <summary>
 /// 第十五章：那束光
@@ -106,6 +107,9 @@ public partial class Ch15 : ChapterBase
         flavorBooth.Visible = false;
 
         FadeOutChapterTitles(titleLabel, subtitleLabel);
+
+        if (TryResumeChapter())
+            return;
 
         DialogueManager.Instance.PlaySequence(ChapterId, "street", StartHall);
     }
@@ -359,5 +363,46 @@ public partial class Ch15 : ChapterBase
         GameManager.Instance.RecordRelationshipEvent("jie", "ch15_shoulder");
 
         GoToNextChapter("res://scenes/chapters/ch16/ch16.tscn", 16);
+    }
+
+    public override int CapturePhase() => (int)phase;
+
+    public override Dictionary<string, int> CaptureFlags() => new()
+    {
+        ["qteDone"] = qteDone ? 1 : 0,
+    };
+
+    public override bool RestoreChapterProgress(ChapterProgressSave progress)
+    {
+        qteDone = progress?.flags != null && progress.flags.TryGetValue("qteDone", out int q) && q != 0;
+        phase = (Phase)progress.phase;
+        if (phase == Phase.Street)
+            return false;
+        veil.Modulate = new Color(1, 1, 1, 0);
+        switch (phase)
+        {
+            case Phase.Hall:
+                bgStreet.Modulate = new Color(1, 1, 1, 0);
+                bgHall.Modulate = new Color(1, 1, 1, 1);
+                art.Mode = NetcafeArt.ViewMode.Hall;
+                StoryClock.UseSegment("hall");
+                if (string.IsNullOrEmpty(progress.sequenceId))
+                    StartBooth();
+                break;
+            case Phase.Booth:
+            case Phase.Deep:
+                bgStreet.Modulate = new Color(1, 1, 1, 0);
+                bgHall.Modulate = new Color(1, 1, 1, 0);
+                bgBooth.Modulate = new Color(1, 1, 1, 1);
+                art.Mode = NetcafeArt.ViewMode.Booth;
+                StoryClock.UseSegment("booth");
+                hotspotsRoot.Visible = true;
+                flavorBooth.Visible = true;
+                qteBtn.Visible = !qteDone;
+                waitBtn.Visible = qteDone;
+                UpdateHint();
+                break;
+        }
+        return true;
     }
 }

@@ -64,7 +64,7 @@ public static class Achievements
         new() { Id = "replay_1", Name = "重写一句", Desc = "回到某一处抉择，选了另一条路。",
             When = gm => gm.HasChoice("replay_done") },
         new() { Id = "jukebox_all", Name = "都听一遍", Desc = "留声机里的九首，都点过一遍。",
-            When = gm => CountPrefix(gm, "jukebox_heard_") >= 7 },
+            When = gm => CountPrefix(gm, "jukebox_heard_") >= Jukebox.TrackCount },
         new() { Id = "night_owl", Name = "夜里来的", Desc = "在深夜里打开过这个游戏。",
             When = gm => gm.HasChoice("opened_late_night") },
         new() { Id = "billiard_pro", Name = "常胜的杆法", Desc = "自由局赢下三局。",

@@ -183,8 +183,8 @@ public static class Cultivate
 
     public static string TodayKey()
     {
-        var t = Time.GetDateDictFromSystem();
-        return $"{t["year"].AsInt32():D4}{t["month"].AsInt32():D2}{t["day"].AsInt32():D2}";
+        // 精力、今日任务、兼职日切跟故事时钟走，避免现实跨夜把主线结局刷歪。
+        return StoryClock.StoryDayKey();
     }
 
     public static bool TrySpend(GameManager gm, int cost, out string fail)
@@ -328,7 +328,7 @@ public static class Cultivate
             if (boundary >= 2)
                 return "边界技能让你少付一点分心代价。";
             if (!TrySpend(gm, attn, out _))
-                gm.AddAffection(-1);
+                AddEx(gm, -2, 0);
             return "今天已先顾现女友，再碰前女友线——分心有代价。";
         }
         if (line == "jie" && hadEx)
@@ -336,7 +336,9 @@ public static class Cultivate
             if (boundary >= 2)
                 return "边界技能压住了分心。";
             if (!TrySpend(gm, attn, out _))
-                gm.AddAffection(-1);
+            {
+                gm.SetSocialAff("jie", Math.Max(0, gm.GetSocialAff("jie") - 2));
+            }
             return "今天已先碰前女友线，再顾现女友——她可能感到被分心。";
         }
         return "";
@@ -354,7 +356,7 @@ public static class Cultivate
             return fail;
         AddEx(gm, task.ExShort, task.ExLong);
         if (task.Reward == "courage")
-            gm.AddCourage(task.RewardValue);
+            gm.AddGrowth(Math.Max(1, task.RewardValue)); // 养成勇气改记成长，不进主线结局轴
         else if (task.Reward == "growth")
             gm.AddGrowth(task.RewardValue);
         gm.MarkCultivateDone(taskId);
@@ -389,9 +391,14 @@ public static class Cultivate
         if (!TrySpend(gm, act.Energy, out string fail))
             return fail;
         if (act.JieShort != 0)
-            gm.AddAffection(act.JieShort);
+        {
+            // 约会/陪伴只推进养成阶段账，不改主线好感。
+            EnsureJieStage(gm);
+            if (act.JieShort > 0 && gm.JieCultivateStage < 4)
+                gm.JieCultivateStage = Math.Min(4, gm.JieCultivateStage + (act.JieShort >= 3 ? 1 : 0));
+        }
         if (act.Courage != 0)
-            gm.AddCourage(act.Courage);
+            gm.AddGrowth(Math.Max(0, act.Courage));
         if (act.Growth != 0)
             gm.AddGrowth(act.Growth);
         if (act.Social != 0 && Data.SocialContacts is { Count: > 0 })
@@ -423,7 +430,7 @@ public static class Cultivate
         if (h.Growth + bonus > 0)
             gm.AddGrowth(h.Growth + bonus);
         if (h.Courage != 0)
-            gm.AddCourage(h.Courage);
+            gm.AddGrowth(Math.Max(0, h.Courage));
         gm.MarkCultivateDone(dayKey);
         gm.SaveGame();
         return $"习惯「{h.Name}」打卡。{h.Blurb}";
@@ -445,7 +452,7 @@ public static class Cultivate
         if (!TrySpend(gm, skillCost, out string fail))
             return fail;
         gm.SetCultivateSkill(skillId, cur + 1);
-        gm.AddCourage(1);
+        gm.AddGrowth(1);
         gm.SaveGame();
         return $"《{s.Name}》升到 {cur + 1}/{s.Max}。{s.Blurb}";
     }
@@ -546,9 +553,13 @@ public static class Cultivate
         if (ch.Energy < 0 && !TrySpend(gm, -ch.Energy, out string fail))
             return fail;
         if (ch.Jie != 0)
-            gm.AddAffection(ch.Jie + (ch.Jie > 0 ? gm.GetCultivateSkill("express") / 2 : 0));
+        {
+            EnsureJieStage(gm);
+                if (ch.Jie > 0 && gm.JieCultivateStage < 4)
+                gm.JieCultivateStage = Math.Min(4, gm.JieCultivateStage + 1);
+        }
         if (ch.Courage != 0)
-            gm.AddCourage(ch.Courage);
+            gm.AddGrowth(Math.Max(0, ch.Courage));
         if (ch.Social != 0 && Data.SocialContacts is { Count: > 0 })
         {
             var c = Data.SocialContacts[0];

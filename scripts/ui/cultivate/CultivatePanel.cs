@@ -446,12 +446,12 @@ public partial class CultivatePanel : Control
                     Toast(f3);
                     return;
                 }
-                int express = gm.GetCultivateSkill("express");
-                gm.AddAffection(2 + express / 2);
                 Cultivate.EnsureJieStage(gm);
+                if (gm.JieCultivateStage < 4)
+                    gm.JieCultivateStage = Math.Min(4, gm.JieCultivateStage + 1);
                 gm.MarkCultivateDone(dayKey);
                 gm.SaveGame();
-                Toast("回了一条认真的消息。好感微涨。");
+                Toast("回了一条认真的消息。她那边近了一点。");
                 Rebuild(onClose, host, compact: true, refresh);
                 break;
             case "habit":
