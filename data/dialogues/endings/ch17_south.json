@@ -1,0 +1,40 @@
+{
+  "_comment": "南风结局终章。中位带：有几句还是晚了，人还是到了，桌子够两个人用。",
+  "sequences": {
+    "finale_south_open": [
+      { "speaker": "", "text": "（傍晚。南边来的风把窗帘掀起一角，又放下。）" },
+      { "speaker": "江晚萤", "text": "汤还热着。你先坐。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "嗯。" },
+      { "speaker": "", "text": "（有几句话当年没有说满。现在也不必补成一篇。）" },
+      { "speaker": "江晚萤", "text": "你以前总觉得，晚一点就算错过。", "portrait": "jie_shy" },
+      { "speaker": "我", "text": "后来发现，晚一点，人还是能坐到这张桌子边上。" },
+      { "speaker": "", "text": "（她把碗往他这边推了推。辣度还是没谈拢。争完，还是换着吃。）" }
+    ],
+    "finale_south_keepsakes": [
+      { "speaker": "", "text": "（桌角压着几样旧东西。没有摆成展览，只是没收进柜子。）" },
+      { "speaker": "江晚萤", "text": "这些你还留着。我以为你会嫌它们占地方。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "占一点地方也好。提醒我，有些路是慢慢走出来的。" },
+      { "speaker": "江晚萤", "text": "那就放着。南风又不催人。", "portrait": "jie_shy" }
+    ],
+    "finale_south_ride_safe": [
+      { "speaker": "", "text": "（窗外的风停了一停。她看着他的手，像还记得那次充电。）" },
+      { "speaker": "江晚萤", "text": "三百八十九公里，你选了先充满。后来我也学会了，不把路走成一口气。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "慢一点。到了，汤还热。" }
+    ],
+    "finale_south_ride_gamble": [
+      { "speaker": "", "text": "（窗外的风停了一停。她看着他的手，像还记得那次没电。）" },
+      { "speaker": "江晚萤", "text": "三百八十九公里，最后几里你是推着走的。我在街口看见你，车灯已经暗了。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "推着也算到。南边的路，本来就不只一种走法。" }
+    ],
+    "finale_south_close": [
+      { "speaker": "", "text": "（夜色从阳台进来。两把椅子都还在原处。）", "hold": 0.8 },
+      { "speaker": "江晚萤", "text": "明天的事明天说。今晚先吃饭。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "（有几句还是晚了。人还是到了。桌子够两个人用。）" }
+    ],
+    "card_south": [
+      { "speaker": "", "text": "第十七章：后来" },
+      { "speaker": "", "text": "南风。没说满的话，也有了安稳的去处。", "hold": 1.2 },
+      { "speaker": "", "text": "—— 第十七章 完 ——" }
+    ]
+  }
+}

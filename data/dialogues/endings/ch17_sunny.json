@@ -1,0 +1,41 @@
+{
+  "_comment": "晴天结局终章。高好感高勇气：话已经说过，后来只是把那句话过成一天一天。",
+  "sequences": {
+    "finale_sunny_open": [
+      { "speaker": "", "text": "（阳台的门开着。被子晒透了，风一过，布边轻轻拍栏杆。）" },
+      { "speaker": "江晚萤", "text": "今天也晴。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "嗯。不用看预报。" },
+      { "speaker": "", "text": "（她把这句话说得很平常。平常到像已经说了很多年。）" },
+      { "speaker": "江晚萤", "text": "那年台风里你发过来的五个字，我还留着。不是为了翻旧账。", "portrait": "jie_shy" },
+      { "speaker": "我", "text": "我知道。后来的晴天，都是从那一句开始算的。" },
+      { "speaker": "", "text": "（屋里两把吉他靠着。谁也没有先去碰弦。日子已经够响了。）" }
+    ],
+    "finale_sunny_keepsakes": [
+      { "speaker": "", "text": "（抽屉没关严。里面有几样路上捡回来的东西，她都认得。）" },
+      { "speaker": "江晚萤", "text": "路上捡回来的那几样，你倒是都留着。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "不是舍不得扔。是当时没想明白，它们为什么会在我手里。" },
+      { "speaker": "江晚萤", "text": "现在呢。", "portrait": "jie_shy" },
+      { "speaker": "我", "text": "现在也不用想明白。放着，就像那天的太阳还在。" }
+    ],
+    "finale_sunny_ride_safe": [
+      { "speaker": "", "text": "（她忽然提起那条国道。语气很轻，像在说一件已经走完的路。）" },
+      { "speaker": "江晚萤", "text": "你那次进站充满再走。我后来才知道，稳也是一种敢。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "三百八十九公里。充满了，也还是要一公里一公里骑。" }
+    ],
+    "finale_sunny_ride_gamble": [
+      { "speaker": "", "text": "（她忽然提起那条国道。语气很轻，像在说一件已经走完的路。）" },
+      { "speaker": "江晚萤", "text": "你那次赌到镇上再充。我后来才知道，你到的时候电是空的。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "空了也到了。人比电先到。" }
+    ],
+    "finale_sunny_close": [
+      { "speaker": "", "text": "（猫翻了个身。灰耳朵对着太阳。名字还是没起。）", "hold": 0.8 },
+      { "speaker": "江晚萤", "text": "饭好了。今天不用赶。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "（该说的，那年就说了。后来只是把那句话过成一天一天。）" }
+    ],
+    "card_sunny": [
+      { "speaker": "", "text": "第十七章：后来" },
+      { "speaker": "", "text": "晴天。话已经出口，日子把它过成了光。", "hold": 1.2 },
+      { "speaker": "", "text": "—— 第十七章 完 ——" }
+    ]
+  }
+}

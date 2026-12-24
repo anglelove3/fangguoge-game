@@ -1006,6 +1006,7 @@ public partial class GameManager : Node
             momentPosts = MomentsPage.ExportUserPosts(),
             economy = Economy.Export(),
             minigames = SidePlay.Export(),
+            albumUnlocked = MemoryAlbum.Export(),
             chapterProgress = CaptureChapterProgress(),
         };
 
@@ -1285,6 +1286,8 @@ public partial class GameManager : Node
             // 生活费经济账：老存档没有 economy 字段 → 按空账导入，再补开局生活费
             Economy.Import(saveData.economy);
             SidePlay.Import(saveData.minigames);
+            MemoryAlbum.Import(saveData.albumUnlocked);
+            MemoryAlbum.Backfill();
             Achievements.SyncSilent(this);
 
             // 本轮游玩时长（老存档没有这个字段 → 0 起算）
@@ -1530,6 +1533,7 @@ public partial class GameManager : Node
         usedItems.Clear();      // 全新的一局：礼花筒还没拉过
         Economy.Reset();        // 生活费 / 兼职 / 小卖部 / 书桌，跟这一局一起重来
         SidePlay.Reset();       // 驻唱成绩与雨夜信件，跟这一局一起重来
+        MemoryAlbum.Reset();
         MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
@@ -1620,6 +1624,9 @@ public class SaveData
 
     /// <summary>酒吧驻唱 / 雨夜信件（老存档没有 → null → 空账）</summary>
     public SidePlay.SidePlaySave minigames { get; set; }
+
+    /// <summary>纪念相册已解锁条目（老存档没有 → null → 读档时按进度回填）</summary>
+    public System.Collections.Generic.List<string> albumUnlocked { get; set; }
 
     /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
     public ChapterProgressSave chapterProgress { get; set; }

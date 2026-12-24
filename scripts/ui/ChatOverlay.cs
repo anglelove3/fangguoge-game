@@ -106,6 +106,11 @@ public partial class ChatOverlay : Control
     private ContactData currentContact;
     private ChatScriptData currentChatData; // 当前会话的 JSON 剧本（只读 / 幽灵打字等标记都在这）
     private Tween ghostTween;               // 幽灵打字动画（第六章"手滑"）
+    private bool pacing;                    // 正在按剧本延迟落消息
+    private bool paceSkip;                  // 玩家点了跳过等待
+    private int paceToken;                  // 切会话时作废上一轮延迟
+    private Control paceSkipChip;           // 「点一下，跳过等待」
+    private AudioStreamPlayer voicePlayer;  // 语音条试听（Module 5 可换成实录）
 
     // ---------- 幽灵打字的"可见性"（第十一轮 B3） ----------
     // 输入框平时的样式（幽灵态结束后要还原成它）
@@ -137,6 +142,12 @@ public partial class ChatOverlay : Control
     /// 联系人 id 和会话文件名都记，章节脚本传哪个都能查到。
     /// </summary>
     private static readonly HashSet<string> openedChats = new();
+
+    /// <summary>已经按延迟演过一遍的会话。再打开就整页铺开，重看不拖。</summary>
+    private static readonly HashSet<string> pacedChats = new();
+
+    /// <summary>已经闪过撤回原文的消息键。再打开只留撤回提示。</summary>
+    private static readonly HashSet<string> recallPlayed = new();
 
     /// <summary>「往上滑」提示已经亮过的次数（全程只提示前 2 次）</summary>
     private static int hintShownCount;
@@ -180,6 +191,8 @@ public partial class ChatOverlay : Control
         usedQuickReplies.Clear();
         openedChats.Clear();
         ghostPlayedChats.Clear();
+        pacedChats.Clear();
+        recallPlayed.Clear();
         hintShownCount = 0;
         lastLowBatteryWarnChapter = -1;
     }
@@ -317,6 +330,11 @@ public partial class ChatOverlay : Control
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (pacing && (@event.IsActionPressed("ui_accept")
+            || (@event is InputEventMouseButton skipClick && skipClick.Pressed && skipClick.ButtonIndex == MouseButton.Left)))
+        {
+            SkipPace();
+        }
         if (@event.IsActionPressed("ui_cancel")) // Esc / 手柄 B
         {
             GetViewport().SetInputAsHandled();
@@ -417,6 +435,7 @@ public partial class ChatOverlay : Control
             openedChats.Add(contact.ActiveChatFile);
 
         ghostTween?.Kill();
+        CancelPace();
         // 顶栏名字走 WeChatData.DisplayName：玩家改过备注的话，这里显示的就是备注
         string displayName = WeChatData.DisplayName(contact);
         nameLabel.Text = contact.Members > 0 ? $"{displayName}（{contact.Members}）" : displayName;
@@ -565,6 +584,7 @@ public partial class ChatOverlay : Control
                 SetPage(musicPage);
                 break;
             case "album":
+                albumPage.OnShown();
                 SetPage(albumPage);
                 break;
             case "mail":
@@ -630,23 +650,115 @@ public partial class ChatOverlay : Control
         var chatData = currentChatData; // ShowChat 时已按当前会话加载好
         List<ChatMessageData> messages = chatData != null ? chatData.Messages : currentContact.Messages;
 
+        var visible = new List<ChatMessageData>();
         foreach (var msg in messages)
         {
             // 幕门控（第十一章）：带 gateChoice 的消息要等章节把钥匙记进选择历史才渲染。
             // 一份聊天剧本演五天，没到那幕的消息不能提前让玩家看见。
             if (!string.IsNullOrEmpty(msg.GateChoice) && GameManager.Instance?.HasChoice(msg.GateChoice) != true)
                 continue;
-            rows.AddChild(MakeMessageRow(msg));
+            visible.Add(msg);
         }
 
-        // 本局内追加发送过的消息（重开手机还在）
-        if (extraMessages.TryGetValue(currentContact.Id, out var extra))
-            foreach (var msg in extra)
+        string paceKey = currentContact.ActiveChatFile ?? currentContact.Id;
+        bool shouldPace = !pacedChats.Contains(paceKey) && visible.Exists(NeedsPace);
+        if (shouldPace)
+        {
+            pacedChats.Add(paceKey);
+            StartPacedReveal(visible);
+        }
+        else
+        {
+            foreach (var msg in visible)
                 rows.AddChild(MakeMessageRow(msg));
+            AppendExtraMessages();
+        }
 
         // 预设回复条：只在有数据、没用过、没清空的会话里浮出
         if (chatData?.QuickReplies is { Count: > 0 } && !usedQuickReplies.Contains(currentContact.Id))
             BuildQuickBar(chatData.QuickReplies);
+    }
+
+    private void AppendExtraMessages()
+    {
+        if (currentContact == null)
+            return;
+        if (extraMessages.TryGetValue(currentContact.Id, out var extra))
+            foreach (var msg in extra)
+                rows.AddChild(MakeMessageRow(msg));
+    }
+
+    private static bool NeedsPace(ChatMessageData msg) =>
+        msg != null && (msg.Delay > 0.01f || msg.Typing || msg.Type == "recall");
+
+    private void CancelPace()
+    {
+        paceToken++;
+        pacing = false;
+        paceSkip = false;
+        HideTypingChip();
+        if (paceSkipChip != null)
+            paceSkipChip.Visible = false;
+    }
+
+    private void SkipPace()
+    {
+        if (!pacing)
+            return;
+        paceSkip = true;
+        HideTypingChip();
+    }
+
+    /// <summary>先铺开不需要等待的旧消息，再按 JSON 的 delay / typing 一条条落下。</summary>
+    private void StartPacedReveal(List<ChatMessageData> visible)
+    {
+        pacing = true;
+        paceSkip = false;
+        int token = ++paceToken;
+        if (paceSkipChip != null)
+            paceSkipChip.Visible = true;
+
+        int i = 0;
+        while (i < visible.Count && !NeedsPace(visible[i]))
+        {
+            rows.AddChild(MakeMessageRow(visible[i]));
+            i++;
+        }
+        RevealNext(visible, i, token);
+    }
+
+    private void RevealNext(List<ChatMessageData> visible, int index, int token)
+    {
+        if (token != paceToken || closing || !IsInsideTree())
+            return;
+        if (index >= visible.Count)
+        {
+            pacing = false;
+            HideTypingChip();
+            if (paceSkipChip != null)
+                paceSkipChip.Visible = false;
+            AppendExtraMessages();
+            ScrollToBottom();
+            return;
+        }
+
+        var msg = visible[index];
+        float wait = paceSkip ? 0f : Mathf.Clamp(msg.Delay > 0.01f ? msg.Delay : (msg.Typing ? 0.9f : 0.35f), 0f, 2.2f);
+        if (GameSettings.Instance?.ReduceMotion == true)
+            wait = Mathf.Min(wait, 0.12f);
+
+        if (!paceSkip && msg.Typing)
+            ShowTypingChip(currentContact?.Id);
+
+        GetTree().CreateTimer(wait).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(this) || token != paceToken || closing || !IsInsideTree())
+                return;
+            HideTypingChip();
+            rows.AddChild(MakeMessageRow(msg));
+            ScrollToBottom();
+            RevealNext(visible, index + 1, token);
+        };
     }
 
     // ==================== 搭建：聊天页 ====================
@@ -916,6 +1028,46 @@ public partial class ChatOverlay : Control
         typingLabel.AddThemeFontSizeOverride("font_size", 22);
         typingLabel.AddThemeColorOverride("font_color", new Color(0.45f, 0.45f, 0.5f));
         typingChip.AddChild(typingLabel);
+
+        paceSkipChip = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, Visible = false };
+        var skipStyle = new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.92f) };
+        skipStyle.SetCornerRadiusAll(14);
+        skipStyle.ContentMarginLeft = 16;
+        skipStyle.ContentMarginRight = 16;
+        skipStyle.ContentMarginTop = 8;
+        skipStyle.ContentMarginBottom = 8;
+        paceSkipChip.AddThemeStyleboxOverride("panel", skipStyle);
+        paceSkipChip.AnchorLeft = 0.5f;
+        paceSkipChip.AnchorRight = 0.5f;
+        paceSkipChip.AnchorTop = 1;
+        paceSkipChip.AnchorBottom = 1;
+        paceSkipChip.OffsetLeft = -150;
+        paceSkipChip.OffsetRight = 150;
+        paceSkipChip.OffsetTop = -168;
+        paceSkipChip.OffsetBottom = -128;
+        paceSkipChip.GrowHorizontal = GrowDirection.Both;
+        paceSkipChip.GrowVertical = GrowDirection.Begin;
+        var skipLabel = new Label
+        {
+            Text = DataStore.Text("chat.pace_skip"),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        skipLabel.AddThemeFontSizeOverride("font_size", 20);
+        skipLabel.AddThemeColorOverride("font_color", new Color(0.40f, 0.40f, 0.46f));
+        paceSkipChip.AddChild(skipLabel);
+        paceSkipChip.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
+            {
+                AcceptEvent();
+                SkipPace();
+            }
+        };
+        chatPage.AddChild(paceSkipChip);
+
+        voicePlayer = new AudioStreamPlayer { VolumeDb = -8f };
+        chatPage.AddChild(voicePlayer);
 
         // ---- "往上滑"提示 ----
         hintChip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -1685,6 +1837,10 @@ public partial class ChatOverlay : Control
         for (int i = list.Count - 1; i >= 0; i--)
         {
             var m = list[i];
+            if (m.Type == "recall")
+                return string.IsNullOrEmpty(m.Text) ? DataStore.Text("chat.recall_notice") : m.Text;
+            if (m.Type == "voice")
+                return DataStore.Text("chat.voice_preview");
             if (m.Type == "text" && !string.IsNullOrEmpty(m.Text))
                 return m.Sender == "me" ? DataStore.Text("chat.me_prefix") + m.Text : m.Text;
         }
@@ -1896,6 +2052,9 @@ public partial class ChatOverlay : Control
                 : msg.Text);
         }
 
+        if (msg.Type == "recall")
+            return MakeRecallRow(msg);
+
         // 每 3 条消息插入一个时间戳（模拟微信的时间显示；上一行已是分割线/时间戳就不叠）
         if (messageIndex > 0 && messageIndex % 3 == 0 && !lastRowWasTimeInfo)
         {
@@ -1930,7 +2089,9 @@ public partial class ChatOverlay : Control
             ? MakeImageBubble(msg.Image)
             : isSticker
                 ? MakeStickerBubble(msg.Image)
-                : MakeTextBubble(bubbleText, mine);
+                : msg.Type == "voice"
+                    ? MakeVoiceBubble(msg, mine)
+                    : MakeTextBubble(bubbleText, mine);
 
         // 小尾巴：独立控件，紧贴气泡靠头像那一侧（不能放进气泡容器里，会被拉伸）
         // 表情包没有尾巴（微信大表情也是光秃秃贴着）
@@ -1993,6 +2154,127 @@ public partial class ChatOverlay : Control
         var avatar = new InitialAvatar(name, size);
         avatar.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         return avatar;
+    }
+
+    /// <summary>撤回演出：先闪一下没发出去的话，再换成「对方撤回了一条消息」。</summary>
+    private Control MakeRecallRow(ChatMessageData msg)
+    {
+        lastRowWasTimeInfo = true;
+        string notice = string.IsNullOrEmpty(msg.Text) ? DataStore.Text("chat.recall_notice") : msg.Text;
+        string key = (currentContact?.ActiveChatFile ?? currentContact?.Id ?? "") + "|" + (msg.RecallText ?? "") + "|" + notice;
+        bool flash = !string.IsNullOrEmpty(msg.RecallText) && !recallPlayed.Contains(key);
+        recallPlayed.Add(key);
+
+        var box = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        box.AddThemeConstantOverride("separation", 8);
+        if (flash)
+        {
+            var ghost = MakeTextBubble(msg.RecallText, msg.Sender == "me");
+            ghost.Modulate = new Color(1, 1, 1, 0.72f);
+            var ghostRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            if (msg.Sender == "me")
+            {
+                ghostRow.AddChild(MakeHorizontalExpander());
+                ghostRow.AddChild(ghost);
+            }
+            else
+            {
+                ghostRow.AddChild(ghost);
+                ghostRow.AddChild(MakeHorizontalExpander());
+            }
+            box.AddChild(ghostRow);
+            GetTree().CreateTimer(paceSkip ? 0.12 : 0.85).Timeout += () =>
+            {
+                if (!GodotObject.IsInstanceValid(this) || !GodotObject.IsInstanceValid(ghostRow))
+                    return;
+                ghostRow.QueueFree();
+            };
+        }
+        box.AddChild(MakeDivider(notice));
+        return box;
+    }
+
+    /// <summary>语音条：时长、波形、可展开转写。有音频文件就播，没有就只演波形。</summary>
+    private Control MakeVoiceBubble(ChatMessageData msg, bool mine)
+    {
+        float seconds = msg.Duration > 0.2f ? msg.Duration : 3f;
+        string transcript = !string.IsNullOrEmpty(msg.Transcript) ? msg.Transcript : msg.Text;
+        float width = Mathf.Clamp(120f + seconds * 18f, 160f, 320f);
+
+        var bubble = new PanelContainer
+        {
+            MouseFilter = MouseFilterEnum.Stop,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin,
+            CustomMinimumSize = new Vector2(width, 0),
+        };
+        var style = new StyleBoxFlat { BgColor = mine ? MyBubbleColor : HerBubbleColor };
+        style.SetCornerRadiusAll(16);
+        if (mine) style.CornerRadiusTopRight = 4;
+        else style.CornerRadiusTopLeft = 4;
+        bubble.AddThemeStyleboxOverride("panel", style);
+
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 6);
+        var margin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+        margin.AddThemeConstantOverride("margin_left", 16);
+        margin.AddThemeConstantOverride("margin_right", 16);
+        margin.AddThemeConstantOverride("margin_top", 12);
+        margin.AddThemeConstantOverride("margin_bottom", 12);
+        margin.AddChild(col);
+        bubble.AddChild(margin);
+
+        var top = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        top.AddThemeConstantOverride("separation", 10);
+        var wave = new VoiceWave { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(width - 78f, 28f) };
+        var dur = new Label
+        {
+            Text = $"{Mathf.CeilToInt(seconds)}\"",
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        dur.AddThemeFontSizeOverride("font_size", 22);
+        dur.AddThemeColorOverride("font_color", TextColor);
+        if (mine)
+        {
+            top.AddChild(dur);
+            top.AddChild(wave);
+        }
+        else
+        {
+            top.AddChild(wave);
+            top.AddChild(dur);
+        }
+        col.AddChild(top);
+
+        var transcriptLabel = new Label
+        {
+            Text = transcript,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            Visible = false,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        transcriptLabel.AddThemeFontSizeOverride("font_size", 22);
+        transcriptLabel.AddThemeColorOverride("font_color", new Color(0.22f, 0.22f, 0.26f));
+        col.AddChild(transcriptLabel);
+
+        bool playing = false;
+        bubble.GuiInput += e =>
+        {
+            if (e is not InputEventMouseButton mb || !mb.Pressed || mb.ButtonIndex != MouseButton.Left)
+                return;
+            bubble.AcceptEvent();
+            transcriptLabel.Visible = true;
+            if (playing)
+                return;
+            playing = true;
+            wave.Play(seconds);
+            if (!string.IsNullOrEmpty(msg.Audio) && ResourceLoader.Exists(msg.Audio) && voicePlayer != null)
+            {
+                voicePlayer.Stream = GD.Load<AudioStream>(msg.Audio);
+                voicePlayer.Play();
+            }
+            GetTree().CreateTimer(seconds).Timeout += () => playing = false;
+        };
+        return bubble;
     }
 
     /// <summary>日期分割线（居中灰字）</summary>
@@ -2337,7 +2619,7 @@ public class QuickReplyData
 public class ChatMessageData
 {
     public string Sender { get; set; } = "other"; // other（对方）/ me（我）/ divider（分割线）
-    public string Type { get; set; } = "text";    // text / image / sticker / divider
+    public string Type { get; set; } = "text";    // text / image / sticker / divider / voice / recall
     public string Text { get; set; } = "";        // 文字内容（divider 用 text 存日期）
     public string Image { get; set; } = "";       // 图片路径（type = image / sticker 时用）
 
@@ -2364,6 +2646,24 @@ public class ChatMessageData
     /// 章节脚本在合适的幕开始时 RecordChoice(钥匙, 0) 解锁。
     /// </summary>
     public string GateChoice { get; set; } = "";
+
+    /// <summary>这条消息出现前等待的秒数。0 = 立刻出现。</summary>
+    public float Delay { get; set; }
+
+    /// <summary>等待期间亮「对方正在输入…」。</summary>
+    public bool Typing { get; set; }
+
+    /// <summary>语音条时长（秒）。type = voice 时用。</summary>
+    public float Duration { get; set; }
+
+    /// <summary>语音转写。点开语音条后展开；没有实录时也能读。</summary>
+    public string Transcript { get; set; } = "";
+
+    /// <summary>可选语音文件。空则只播波形，留给 Module 5 换实录。</summary>
+    public string Audio { get; set; } = "";
+
+    /// <summary>撤回前闪过的那句没发出去的话。空 = 只显示撤回提示。</summary>
+    public string RecallText { get; set; } = "";
 }
 
 /// <summary>
@@ -2422,5 +2722,52 @@ public partial class BubbleTail : Control
             };
         }
         DrawColoredPolygon(points, tailColor);
+    }
+}
+
+/// <summary>语音条上的简易波形。播放时柱子跟着跳，停了就回到静默高度。</summary>
+public partial class VoiceWave : Control
+{
+    private readonly float[] bars = { 0.35f, 0.7f, 0.45f, 0.9f, 0.55f, 0.75f, 0.4f, 0.85f, 0.5f };
+    private bool playing;
+    private double t;
+
+    public void Play(float seconds)
+    {
+        playing = true;
+        t = 0;
+        GetTree().CreateTimer(Mathf.Max(0.4f, seconds)).Timeout += () =>
+        {
+            playing = false;
+            QueueRedraw();
+        };
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!playing)
+            return;
+        t += delta;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        float w = Size.X;
+        float h = Size.Y;
+        if (w <= 1f || h <= 1f)
+            return;
+        float gap = 4f;
+        float bw = Mathf.Max(3f, (w - gap * (bars.Length - 1)) / bars.Length);
+        for (int i = 0; i < bars.Length; i++)
+        {
+            float amp = bars[i];
+            if (playing)
+                amp = 0.25f + 0.75f * Mathf.Abs(Mathf.Sin((float)t * 8f + i));
+            float bh = Mathf.Max(4f, h * amp);
+            float x = i * (bw + gap);
+            float y = (h - bh) * 0.5f;
+            DrawRect(new Rect2(x, y, bw, bh), new Color(0.18f, 0.18f, 0.22f, 0.85f));
+        }
     }
 }

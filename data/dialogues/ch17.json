@@ -1,5 +1,5 @@
 {
-  "_comment": "第十七章《后来》。所有路径同一结局：说到好的城市见面，几年后同一间有阳台的小屋。ch16_final 只改她记得那五个字的方式。GetEndingType 只改最后一句语气。",
+  "_comment": "第十七章《后来》。见面与小屋仍是共通的抵达；四种后来各自走独立终章，文案在 data/dialogues/endings/。ch16_final 改她记得那五个字的方式。",
   "sequences": {
     "meet": [
       {

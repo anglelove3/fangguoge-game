@@ -14,11 +14,12 @@
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "跟你说，我们组的离心机今天排到半夜才轮上。", "gateChoice": "ch11_gate_lab" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "算了，你肯定在忙。你忙。", "gateChoice": "ch11_gate_lab" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "看来你今天很忙嘛。", "gateChoice": "ch11_gate_lab" },
+    { "sender": "other", "type": "recall", "senderName": "江晚萤", "text": "对方撤回了一条消息", "recallText": "其实我想让你回一句。", "gateChoice": "ch11_gate_lab", "delay": 0.8 },
 
     { "type": "divider", "text": "周四 深夜 11:31", "gateChoice": "ch11_gate_night2" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "在吗", "gateChoice": "ch11_gate_night2" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "在吗", "gateChoice": "ch11_gate_night2", "typing": true, "delay": 1.2 },
     { "sender": "me", "type": "text", "text": "在。怎么了？", "gateChoice": "ch11_gate_night2" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "没事。", "gateChoice": "ch11_gate_night2" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "没事。", "gateChoice": "ch11_gate_night2", "typing": true, "delay": 1.5 },
 
     { "type": "divider", "text": "周六 夜里 10:02", "gateChoice": "ch11_gate_night3" },
     { "sender": "me", "type": "text", "text": "今天很好。", "gateChoice": "ch11_gate_night3" },

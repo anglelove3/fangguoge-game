@@ -1073,13 +1073,50 @@ public partial class DialogueManager : CanvasLayer
 			var data = JsonSerializer.Deserialize<ChapterDialogueData>(json, options);
 			data?.EnsureInitialized();
 			if (data != null)
+			{
+				if (chapterId == "ch17")
+					MergeEndingSequences(data, options);
 				cache[chapterId] = data;
+			}
 			return data;
 		}
 		catch (Exception e)
 		{
 			GD.PrintErr($"[对话] JSON 解析失败 {path}：{e.Message}");
 			return null;
+		}
+	}
+
+	/// <summary>第十七章终章拆在 endings/ 下，读档与跳章都并进同一份 sequences。</summary>
+	private static void MergeEndingSequences(ChapterDialogueData data, JsonSerializerOptions options)
+	{
+		string[] files =
+		{
+			"res://data/dialogues/endings/ch17_sunny.json",
+			"res://data/dialogues/endings/ch17_south.json",
+			"res://data/dialogues/endings/ch17_hermit.json",
+			"res://data/dialogues/endings/ch17_hidden.json",
+		};
+		foreach (string path in files)
+		{
+			if (!FileAccess.FileExists(path))
+			{
+				GD.PrintErr($"[对话] 找不到终章文件：{path}");
+				continue;
+			}
+			try
+			{
+				var extra = JsonSerializer.Deserialize<ChapterDialogueData>(FileAccess.GetFileAsString(path), options);
+				extra?.EnsureInitialized();
+				if (extra?.Sequences == null)
+					continue;
+				foreach (var kv in extra.Sequences)
+					data.Sequences[kv.Key] = kv.Value;
+			}
+			catch (Exception e)
+			{
+				GD.PrintErr($"[对话] 终章 JSON 解析失败 {path}：{e.Message}");
+			}
 		}
 	}
 }

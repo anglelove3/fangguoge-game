@@ -1,0 +1,40 @@
+{
+  "_comment": "寄居蟹结局终章。至少一边掉出中位：人到了，话仍多半留在壳里，屋子比从前更静。",
+  "sequences": {
+    "finale_hermit_open": [
+      { "speaker": "", "text": "（灯只开了一盏。屋子显得比白天大。）" },
+      { "speaker": "江晚萤", "text": "你回来了。锅里还有一点。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "……嗯。" },
+      { "speaker": "", "text": "（他想说今天路上的事。话到嘴边，又轻轻退回去。）" },
+      { "speaker": "江晚萤", "text": "不想说也行。椅子还是你的。", "portrait": "jie_shy" },
+      { "speaker": "我", "text": "（壳里很安静。没有人催。可门也没有锁。）" },
+      { "speaker": "", "text": "（两把吉他仍靠在一起。有一把的弦灰了一点，像很久没人碰。）" }
+    ],
+    "finale_hermit_keepsakes": [
+      { "speaker": "", "text": "（抽屉最里面，几样旧物叠着。他很少打开，也没有扔掉。）" },
+      { "speaker": "我", "text": "（路上捡回来的那几样。它们比我更早学会闭嘴。）" },
+      { "speaker": "江晚萤", "text": "你要是哪天想拿出来，就拿出来。我不问来历。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "……好。" }
+    ],
+    "finale_hermit_ride_safe": [
+      { "speaker": "", "text": "（她没有追问那条国道。只把一杯温水放到他手边。）" },
+      { "speaker": "江晚萤", "text": "那次你进站充满。我记得。你到的时候，话很少。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "路走完了。话可以以后再说。" }
+    ],
+    "finale_hermit_ride_gamble": [
+      { "speaker": "", "text": "（她没有追问那条国道。只把一杯温水放到他手边。）" },
+      { "speaker": "江晚萤", "text": "那次你赌电。最后是推着车进的城。我记得。你到的时候，话很少。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "路走完了。话可以以后再说。" }
+    ],
+    "finale_hermit_close": [
+      { "speaker": "", "text": "（猫在窗台睡着。屋里只剩锅盖轻轻响。）", "hold": 1.0 },
+      { "speaker": "江晚萤", "text": "洗手。饭要凉了。", "portrait": "jie_smile" },
+      { "speaker": "我", "text": "（他到得最慢。钥匙、微信、河边那些没选的，都过去了。这把椅子还是他的。）" }
+    ],
+    "card_hermit": [
+      { "speaker": "", "text": "第十七章：后来" },
+      { "speaker": "", "text": "寄居蟹。话还留在心里，门却没有锁上。", "hold": 1.2 },
+      { "speaker": "", "text": "—— 第十七章 完 ——" }
+    ]
+  }
+}
