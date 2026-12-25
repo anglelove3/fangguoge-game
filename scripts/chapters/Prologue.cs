@@ -191,6 +191,9 @@ public partial class Prologue : ChapterBase
         tween.TweenProperty(titleCard, "modulate:a", 0.0f, fade);
         tween.TweenProperty(titleLabel, "modulate:a", 0.0f, fade);
         tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, fade);
+        var nightScrim = GetNodeOrNull<CanvasItem>("NightTitleScrim");
+        if (nightScrim != null)
+            tween.TweenProperty(nightScrim, "modulate:a", 0.0f, fade);
         tween.Chain().TweenCallback(Callable.From(() =>
         {
             titleCard.Visible = false;

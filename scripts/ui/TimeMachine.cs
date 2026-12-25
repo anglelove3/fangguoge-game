@@ -74,7 +74,7 @@ public static class TimeMachine
         {
             Id = "ride", Name = "再骑一程", UnlockChapter = 12,
             Note = "第十二章 · 公路轻操作",
-            Hint = "←→ / A D 挪车把。电量慢慢掉，撑过这一小段就行。",
+            Hint = "←→ / A D 挪车把。油量慢慢掉，撑过这一小段就行。",
             RecordText = gm.GetChoice("tm_ride_count") > 0 ? $"回去骑过 {gm.GetChoice("tm_ride_count")} 次" : "还没再骑过",
         },
         new GameDef
@@ -300,21 +300,20 @@ public static class TimeMachine
                 var ride = new RideTrack { MouseFilter = Control.MouseFilterEnum.Stop };
                 layer.AddChild(ride);
                 layer.MoveChild(ride, 1);
-                var roadTex = GD.Load<Texture2D>("res://assets/art/backgrounds/ch12_road_v3.jpg")
-                    ?? GD.Load<Texture2D>("res://assets/art/backgrounds/ch12_road_v3.jpg");
+                var roadTex = GD.Load<Texture2D>("res://assets/art/ride/v2_99km/backdrop_morning_1080p.jpg");
                 if (roadTex != null)
                     ride.SetBackground(roadTex);
                 ride.SetTint("noon");
                 ride.FadeIn(0.6f);
                 ride.EnableRideGameplay();
                 ride.SetPracticeDrain(true);
-                ride.SetBattery(100f, "满电出门");
+                ride.SetBattery(100f, "满油出发");
                 ride.Start(-16f);
-                ride.SetObjective("练习程 · 躲开水洼，电量自己往下走（不改剧情账）");
+                ride.SetObjective("练习程 · 躲开水洼，油量自己往下走（不改剧情账）");
                 ride.AddSign("服务区 3 km", 2f);
                 ride.AddSign("关卡组件 · 与第十二章同路", 0.35f);
                 ride.AddFlavor("电台里在放很老的歌", 5f);
-                ride.ShowBanner("江晚萤", "练习程：电量见底就会停。躲开水洼。");
+                ride.ShowBanner("江晚萤", "练习程：油量见底就会停。躲开水洼。");
                 DialogueManager.Instance?.ShowMetaToast(
                     "组件 · 公路练习",
                     "与第十二章同一套 RideTrack。连续耗电、躲障，不改剧情账。");
@@ -329,7 +328,7 @@ public static class TimeMachine
                         if (!lowTold && ride.BatteryPercent < 28f)
                         {
                             lowTold = true;
-                            ride.AddFlavor("该找桩了——练习程到这儿也会停", 0.2f);
+                            ride.AddFlavor("该找加油站了——练习程到这儿也会停", 0.2f);
                         }
                         if (ride.BatteryPercent <= 8f)
                             break;
@@ -338,7 +337,7 @@ public static class TimeMachine
                         return;
                     ride.Stop(0.8f);
                     gm?.RecordChoice("tm_ride_count", (gm?.GetChoice("tm_ride_count") ?? 0) + 1);
-                    Finish("再骑一程", "与第十二章同组件。风还是那个味道，电量见底，你停了下来。");
+                    Finish("再骑一程", "与第十二章同组件。风还是那个味道，油量见底，你停了下来。");
                 }
                 Drain();
                 break;
@@ -377,7 +376,7 @@ public static class TimeMachine
         string texPath = id switch
         {
             "fog" => "res://assets/art/backgrounds/dorm_tidy_night_v4.jpg",
-            "stone" => "res://assets/art/backgrounds/beach_day_v1.png",
+            "stone" => "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
             "tug" => "res://assets/art/backgrounds/dorm_after_night_v3.jpg",
             "montage" => "res://assets/art/backgrounds/day_lab_v4.jpg",
             _ => "",

@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b86gclrvxr12b"
-path.s3tc="res://.godot/imported/avatar_spongebob_v1.png-d5fc13d321f8a00ba99df4c496ef18e0.s3tc.ctex"
+uid="uid://b8fjb0r818trp"
+path="res://.godot/imported/ending_hidden.jpg-bff29b0c4326db51797076a3fe292915.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/chat/avatar_spongebob_v1.png"
-dest_files=["res://.godot/imported/avatar_spongebob_v1.png-d5fc13d321f8a00ba99df4c496ef18e0.s3tc.ctex"]
+source_file="res://assets/art/gallery_thumbs/ending_hidden.jpg"
+dest_files=["res://.godot/imported/ending_hidden.jpg-bff29b0c4326db51797076a3fe292915.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

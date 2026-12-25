@@ -1012,7 +1012,7 @@ public partial class MainMenu : Control
         else if (ch >= 12 && ch <= 13)
         {
             text = ch == 12
-                ? "国道还在往南 · 章内有目标可勾"
+                ? "省道还在往南 · 章内有目标可勾"
                 : "十里长亭还没说完 · 点继续";
             open = OnContinueGamePressed;
         }

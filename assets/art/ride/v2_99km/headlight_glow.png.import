@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jxyiwae76c46"
-path="res://.godot/imported/luxun_half_prologue.png-303e1325e9d33bbe09830bcdb6f7f7b4.ctex"
+uid="uid://30jr6uiqdbd0"
+path="res://.godot/imported/headlight_glow.png-1cf2000060215370a302a8a50d92e501.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/luxun_half_prologue.png"
-dest_files=["res://.godot/imported/luxun_half_prologue.png-303e1325e9d33bbe09830bcdb6f7f7b4.ctex"]
+source_file="res://assets/art/ride/v2_99km/headlight_glow.png"
+dest_files=["res://.godot/imported/headlight_glow.png-1cf2000060215370a302a8a50d92e501.ctex"]
 
 [params]
 

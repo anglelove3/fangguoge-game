@@ -30,9 +30,9 @@ public partial class ColdWatchers : Control
 
     private static readonly Dictionary<string, Texture2D> Cache = new();
 
-    private const float FrameW = 94f;
-    private const float HerH = 143f;
-    private const float HimH = 132f;
+    private const float FrameW = 118f;
+    private const float HerH = 176f;
+    private const float HimH = 164f;
     private const float SidePad = 26f;
     private const float BottomClear = 118f;
 
@@ -286,6 +286,16 @@ public partial class ColdWatchers : Control
         host.PicModulate = (!her && (mood == Mood.Tense || mood == Mood.Surprise))
             ? new Color(0.88f, 0.86f, 0.92f)
             : Colors.White;
+        if (GameSettings.Instance?.ReduceMotion != true)
+        {
+            host.Modulate = new Color(1, 1, 1, 0.35f);
+            var fade = CreateTween();
+            fade.TweenProperty(host, "modulate:a", 1f, 0.18f);
+            host.PivotOffset = host.Size * 0.5f;
+            host.Scale = Vector2.One * 1.04f;
+            fade.Parallel().TweenProperty(host, "scale", Vector2.One, 0.26f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        }
     }
 
     private static string HerPath(Mood mood) => mood switch

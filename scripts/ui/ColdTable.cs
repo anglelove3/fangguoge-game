@@ -2120,7 +2120,7 @@ public partial class ColdTable : Control
                 var card = hand[i];
                 var btn = new Button
                 {
-                    CustomMinimumSize = new Vector2(148, 118),
+                    CustomMinimumSize = new Vector2(156, 168),
                     FocusMode = FocusModeEnum.None,
                     Disabled = phase != Phase.Deploy,
                 };
@@ -2136,7 +2136,7 @@ public partial class ColdTable : Control
                     var pic = new TextureRect
                     {
                         Texture = tex,
-                        CustomMinimumSize = new Vector2(0, 52),
+                        CustomMinimumSize = new Vector2(0, 92),
                         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                         StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                         MouseFilter = MouseFilterEnum.Ignore,
@@ -2146,19 +2146,25 @@ public partial class ColdTable : Control
                 var nameLabel = MakeLabel($"{card.Name} · 费{EffectiveCost(card)}", 15, new Color(0.2f, 0.14f, 0.1f));
                 nameLabel.HorizontalAlignment = HorizontalAlignment.Center;
                 col.AddChild(nameLabel);
-                var statLabel = MakeLabel($"{card.SourceName} 攻{card.Atk} 命{card.Hp} 暖{card.Gen}", 13, new Color(0.35f, 0.26f, 0.18f));
+                var statLabel = MakeLabel($"攻{card.Atk}  命{card.Hp}  暖{card.Gen}", 13, new Color(0.35f, 0.26f, 0.18f));
                 statLabel.HorizontalAlignment = HorizontalAlignment.Center;
                 col.AddChild(statLabel);
-                // 连携预告：场上/手牌里能和谁成套，悬停时写进状态栏
+                btn.TooltipText = string.IsNullOrEmpty(card.Text) ? card.Name : $"{card.Name}\n{card.Text}";
+                // 连携预告与完整说明：悬停/焦点时展开
                 string comboHint = ComboHintFor(card.Id);
-                if (!string.IsNullOrEmpty(comboHint))
+                btn.MouseEntered += () =>
                 {
-                    btn.MouseEntered += () =>
-                    {
-                        if (phase == Phase.Deploy)
-                            statusLabel.Text = comboHint;
-                    };
-                }
+                    if (phase != Phase.Deploy)
+                        return;
+                    statusLabel.Text = string.IsNullOrEmpty(comboHint)
+                        ? card.Text
+                        : $"{card.Text}  {comboHint}";
+                };
+                btn.FocusEntered += () =>
+                {
+                    if (phase == Phase.Deploy)
+                        statusLabel.Text = card.Text;
+                };
                 btn.Pressed += () =>
                 {
                     if (phase != Phase.Deploy)
@@ -2499,7 +2505,8 @@ public partial class ColdTable : Control
             PaperUi.StyleEmptySlot(btn);
             return;
         }
-        btn.Text = $"      {inst.Def.Name} Lv{inst.Level}\n      攻 {inst.AtkNow}   命 {inst.Hp}/{inst.MaxHp}   暖 {inst.Def.Gen}";
+        btn.Text = $"{inst.Def.Name}  Lv{inst.Level}\n攻{inst.AtkNow}  命{inst.Hp}/{inst.MaxHp}  暖{inst.Def.Gen}";
+        btn.TooltipText = string.IsNullOrEmpty(inst.Def.Text) ? inst.Def.Name : $"{inst.Def.Name}\n{inst.Def.Text}";
         if (icon != null)
         {
             icon.Texture = LoadCardIcon(inst.Def);

@@ -1683,23 +1683,46 @@ public partial class BilliardGame : Control
     }
 
     private Font drawFont;
+    private Texture2D roomBgTex;
+    private Texture2D tableTex;
+    private Texture2D cueTex;
+
+    private void EnsureTableArt()
+    {
+        if (roomBgTex != null || tableTex != null || cueTex != null)
+            return;
+        if (ResourceLoader.Exists("res://assets/art/minigames/billiards/billiards_room_bg.jpg"))
+            roomBgTex = GD.Load<Texture2D>("res://assets/art/minigames/billiards/billiards_room_bg.jpg");
+        if (ResourceLoader.Exists("res://assets/art/minigames/billiards/billiards_table_topdown.png"))
+            tableTex = GD.Load<Texture2D>("res://assets/art/minigames/billiards/billiards_table_topdown.png");
+        if (ResourceLoader.Exists("res://assets/art/minigames/billiards/billiards_cue.png"))
+            cueTex = GD.Load<Texture2D>("res://assets/art/minigames/billiards/billiards_cue.png");
+    }
 
     private void DrawBoard(CanvasItem c)
     {
         drawFont ??= GetThemeDefaultFont();
 
-        // 压暗背景
-        c.DrawRect(new Rect2(0, 0, 1920, 1080), ScrimCol);
+        EnsureTableArt();
+        if (roomBgTex != null)
+            c.DrawTextureRect(roomBgTex, new Rect2(0, 0, 1920, 1080), false);
+        else
+            c.DrawRect(new Rect2(0, 0, 1920, 1080), ScrimCol);
 
-        // 台框（带一点投影）
-        c.DrawRect(new Rect2(FrameRect.Position + new Vector2(6, 12), FrameRect.Size), new Color(0, 0, 0, 0.35f));
-        c.DrawRect(FrameRect, WoodCol);
-        c.DrawRect(FrameRect, WoodEdge, false, 6f);
-
-        // 台呢
-        c.DrawRect(FeltRect, FeltCol);
-        c.DrawRect(FeltRect.Grow(-6), new Color(1, 1, 1, 0.045f));
-        c.DrawRect(FeltRect, new Color(0.16f, 0.24f, 0.15f, 0.85f), false, 4f);
+        if (tableTex != null)
+        {
+            // 手绘内库边对齐 FeltRect，袋口圆心落在皮袋正中
+            c.DrawTextureRect(tableTex, new Rect2(222, 78, 1476, 836), false);
+        }
+        else
+        {
+            c.DrawRect(new Rect2(FrameRect.Position + new Vector2(6, 12), FrameRect.Size), new Color(0, 0, 0, 0.35f));
+            c.DrawRect(FrameRect, WoodCol);
+            c.DrawRect(FrameRect, WoodEdge, false, 6f);
+            c.DrawRect(FeltRect, FeltCol);
+            c.DrawRect(FeltRect.Grow(-6), new Color(1, 1, 1, 0.045f));
+            c.DrawRect(FeltRect, new Color(0.16f, 0.24f, 0.15f, 0.85f), false, 4f);
+        }
 
         // 开球线与置球点
         float headX = FeltRect.Position.X + FeltRect.Size.X * 0.24f;
@@ -1854,9 +1877,21 @@ public partial class BilliardGame : Control
         var white = balls[0];
 
         var back = white.Pos - dir * (BallR + 6f + k * 34f);
-        var tail = back - dir * (120f + k * 40f);
-        c.DrawLine(tail, back, new Color(0.76f, 0.59f, 0.38f, 0.85f), 8f, true);
-        c.DrawLine(back, back + dir * 14f, new Color(0.93f, 0.91f, 0.86f, 0.9f), 8.4f, true);
+        EnsureTableArt();
+        if (cueTex != null)
+        {
+            float cueLen = 280f + k * 40f;
+            float cueH = 18f;
+            c.DrawSetTransform(back, pull.Angle() + Mathf.Pi, Vector2.One);
+            c.DrawTextureRect(cueTex, new Rect2(0, -cueH * 0.5f, cueLen, cueH), false);
+            c.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        }
+        else
+        {
+            var tail = back - dir * (120f + k * 40f);
+            c.DrawLine(tail, back, new Color(0.76f, 0.59f, 0.38f, 0.85f), 8f, true);
+            c.DrawLine(back, back + dir * 14f, new Color(0.93f, 0.91f, 0.86f, 0.9f), 8.4f, true);
+        }
     }
 
     private void DrawBallAt(CanvasItem c, Vector2 pos, float r, Color col, int number, float alpha)

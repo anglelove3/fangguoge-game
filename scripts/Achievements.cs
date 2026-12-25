@@ -87,7 +87,7 @@ public static class Achievements
             When = gm => gm.HasChoice("travel_scrapbook_opened") },
         new() { Id = "he_notes", Name = "他也记得", Desc = "自己的便签里，至少写下三件小事。",
             When = gm => DemoAppPage.CountUnlockedHeRemembers() >= 3 },
-        new() { Id = "ride_south", Name = "三百八十九公里", Desc = "把向南那一程骑完了。",
+        new() { Id = "ride_south", Name = "九十九公里", Desc = "把向南那一程骑完了。",
             When = gm => gm.HasChoice("growth_done_12") || gm.HasChoice("ch12_charge1") },
         new() { Id = "shop_once", Name = "小卖部的灯", Desc = "在晚风小卖部买过东西。",
             When = gm => Economy.ShopOwnedCount() >= 1 },

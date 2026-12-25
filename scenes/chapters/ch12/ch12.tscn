@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/chapters/Ch12.cs" id="1_ch12"]
 [ext_resource type="Script" path="res://scripts/ui/RideTrack.cs" id="2_ride"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/dorm_after_night_v3.jpg" id="3_dorm"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/dorm_ch12_eve_v1.jpg" id="3_dorm"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch12_road_v3.jpg" id="4_road"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/ch12_charge_shop_v5.jpg" id="5_shop"]
 
@@ -31,7 +31,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ch12")
 ChapterTitle = "第十二章：向南"
-ChapterSubtitle = "389 公里"
+ChapterSubtitle = "99 公里"
 ChapterIndex = 12
 
 [node name="Background" type="TextureRect" parent="."]
@@ -229,7 +229,7 @@ offset_bottom = 120.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.35, 0.37, 0.45, 1)
 theme_override_font_sizes/font_size = 24
-text = "389 公里"
+text = "99 公里"
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="."]

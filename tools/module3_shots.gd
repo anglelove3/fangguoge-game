@@ -34,7 +34,7 @@ func _shot_ride() -> void:
 	ride.call("SetRain", true, 0.05)
 	ride.call("SetBattery", 64.0, "")
 	ride.call("Start", -14.0)
-	ride.call("SetObjective", "雨段 · 躲开水洼，电量自己往下走")
+	ride.call("SetObjective", "雨段 · 躲开水洼，油量自己往下走")
 	for i in 20:
 		await process_frame
 	await _snap("module3_ride_rain.png")

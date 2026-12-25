@@ -156,6 +156,46 @@ public partial class ChapterBase : Control
         AudioManager.Instance?.PlayAmbience(amb, ambDb, string.IsNullOrEmpty(amb) ? 1.2f : 2.5f);
     }
 
+    /// <summary>夜章标题改成暖奶油/金色，并垫一层淡纸，避免深褐字叠在黑夜里看不清。</summary>
+    private void ApplyNightTitleContrast()
+    {
+        if (ChapterIndex is not (0 or 2 or 9 or 15))
+            return;
+        var cream = new Color(1.00f, 0.94f, 0.78f, 1f);
+        var gold = new Color(0.96f, 0.82f, 0.48f, 1f);
+        if (titleLabel != null)
+        {
+            titleLabel.AddThemeColorOverride("font_color", cream);
+            titleLabel.AddThemeColorOverride("font_outline_color", new Color(0.12f, 0.08f, 0.04f, 0.92f));
+            titleLabel.AddThemeConstantOverride("outline_size", 10);
+        }
+        if (subtitleLabel != null)
+        {
+            subtitleLabel.AddThemeColorOverride("font_color", gold);
+            subtitleLabel.AddThemeColorOverride("font_outline_color", new Color(0.10f, 0.07f, 0.04f, 0.88f));
+            subtitleLabel.AddThemeConstantOverride("outline_size", 8);
+        }
+        if (GetNodeOrNull<ColorRect>("NightTitleScrim") != null)
+            return;
+        var scrim = new ColorRect
+        {
+            Name = "NightTitleScrim",
+            Color = new Color(0.10f, 0.07f, 0.04f, 0.38f),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        scrim.AnchorLeft = 0.5f;
+        scrim.AnchorRight = 0.5f;
+        scrim.AnchorTop = titleLabel?.AnchorTop ?? 0.42f;
+        scrim.AnchorBottom = scrim.AnchorTop;
+        scrim.OffsetLeft = -560;
+        scrim.OffsetRight = 560;
+        scrim.OffsetTop = (titleLabel?.OffsetTop ?? -130f) - 18f;
+        scrim.OffsetBottom = (subtitleLabel?.OffsetBottom ?? 120f) + 18f;
+        AddChild(scrim);
+        if (titleLabel != null)
+            MoveChild(scrim, titleLabel.GetIndex());
+    }
+
     /// <summary>章标题/副标题淡出；减弱动效时直接隐去。可选淡出后再回调（旅行章开场用）。</summary>
     protected void FadeOutChapterTitles(CanvasItem title, CanvasItem subtitle, float seconds = 2f, System.Action onDone = null)
     {
@@ -176,6 +216,9 @@ public partial class ChapterBase : Control
             tw.TweenProperty(title, "modulate:a", 0.0f, seconds);
         if (subtitle != null)
             tw.TweenProperty(subtitle, "modulate:a", 0.0f, seconds);
+        var scrim = GetNodeOrNull<CanvasItem>("NightTitleScrim");
+        if (scrim != null)
+            tw.TweenProperty(scrim, "modulate:a", 0.0f, seconds);
         if (onDone != null)
             tw.Chain().TweenCallback(Callable.From(onDone));
     }
@@ -281,6 +324,7 @@ public partial class ChapterBase : Control
         {
             subtitleLabel.Text = ChapterSubtitle;
         }
+        ApplyNightTitleContrast();
 
         // 绑定返回按钮
         if (backButton != null)

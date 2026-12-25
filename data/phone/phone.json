@@ -2,7 +2,7 @@
   "apps": [
     {
       "id": "wechat",
-      "name": "微信",
+      "name": "消息",
       "glyph": "微",
       "color": "#12C253",
       "kind": "real",
@@ -10,7 +10,7 @@
     },
     {
       "id": "music",
-      "name": "网易云音乐",
+      "name": "音乐",
       "glyph": "♪",
       "color": "#E03333",
       "kind": "real",
@@ -26,7 +26,7 @@
     },
     {
       "id": "mail",
-      "name": "QQ邮箱",
+      "name": "邮箱",
       "glyph": "邮",
       "color": "#2E7CD6",
       "kind": "real",
@@ -34,7 +34,7 @@
     },
     {
       "id": "ai",
-      "name": "DeepSeek",
+      "name": "问问",
       "glyph": "深",
       "color": "#3D5BE0",
       "kind": "real",
@@ -42,7 +42,7 @@
     },
     {
       "id": "douyin",
-      "name": "抖音",
+      "name": "短视频",
       "glyph": "抖",
       "color": "#1C1C1E",
       "kind": "demo",
@@ -55,7 +55,7 @@
     },
     {
       "id": "baidu",
-      "name": "百度",
+      "name": "搜索",
       "glyph": "度",
       "color": "#2C63D9",
       "kind": "real",
@@ -67,7 +67,7 @@
     },
     {
       "id": "alipay",
-      "name": "支付宝",
+      "name": "钱包",
       "glyph": "支",
       "color": "#1677FF",
       "kind": "demo",
@@ -79,7 +79,7 @@
     },
     {
       "id": "meituan",
-      "name": "美团",
+      "name": "外卖",
       "glyph": "美",
       "color": "#FFC300",
       "kind": "demo",
@@ -92,7 +92,7 @@
     },
     {
       "id": "xhs",
-      "name": "小红书",
+      "name": "笔记社区",
       "glyph": "书",
       "color": "#F5333F",
       "kind": "demo",
@@ -104,7 +104,7 @@
     },
     {
       "id": "qq",
-      "name": "QQ",
+      "name": "好友",
       "glyph": "Q",
       "color": "#12B7F5",
       "kind": "real",
@@ -113,7 +113,7 @@
     },
     {
       "id": "taobao",
-      "name": "淘宝",
+      "name": "购物",
       "glyph": "淘",
       "color": "#FF5A00",
       "kind": "demo",
@@ -311,7 +311,7 @@
     },
     {
       "id": "ch03_void",
-      "photo": "res://assets/art/backgrounds/ch03_void_v2.jpg",
+      "photo": "res://assets/art/backgrounds/ch03_void_v3.jpg",
       "caption": "天平两端，一边是过去，一边是现在。",
       "date": "研一冬",
       "kind": "story",
@@ -360,7 +360,7 @@
     {
       "id": "ch12_road",
       "photo": "res://assets/art/backgrounds/ch12_road_v3.jpg",
-      "caption": "三百八十九公里，一条国道直着往南。",
+      "caption": "九十九公里，一条省道直着往南。",
       "date": "向南那天",
       "kind": "story",
       "afterChapter": 12
@@ -459,7 +459,7 @@
     },
     {
       "id": "keep_lighter",
-      "photo": "res://assets/art/backgrounds/ch03_void_v2.jpg",
+      "photo": "res://assets/art/backgrounds/ch03_void_v3.jpg",
       "caption": "一只蓝色的打火机。当时没想明白为什么留下。",
       "date": "天平前后",
       "kind": "keepsake",
@@ -576,8 +576,8 @@
     },
     {
       "afterChapter": 12,
-      "query": "电动车 续航400公里 真假",
-      "note": "半路充了三次电，但到了。"
+      "query": "复古摩托 油箱小 能跑多远",
+      "note": "半路加了三次油，但到了。"
     },
     {
       "afterChapter": 13,
