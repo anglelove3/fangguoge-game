@@ -24,6 +24,9 @@ public partial class BarSingGame : Control
     private Button closeBtn;
     private ColorRect flash;
     private Action onClosed;
+    private Texture2D stageBgTex;
+    private Texture2D spotlightTex;
+    private float spotlightPulse;
 
     private class NoteView
     {
@@ -134,6 +137,8 @@ public partial class BarSingGame : Control
         scoreLabel.Text = $"跟拍 {hits} / {notes.Count} · 完美 {perfects}";
         if (judged >= notes.Count && notes.Count > 0)
             Finish();
+        if (spotlightPulse > 0f)
+            spotlightPulse = Mathf.MoveToward(spotlightPulse, 0f, (float)delta * 0.7f);
         QueueRedraw();
     }
 
@@ -162,7 +167,17 @@ public partial class BarSingGame : Control
     {
         float w = Size.X;
         float h = Size.Y;
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.10f, 0.08f, 0.07f, 0.96f));
+        EnsureStageArt();
+        if (stageBgTex != null)
+            DrawTextureRect(stageBgTex, new Rect2(Vector2.Zero, Size), false);
+        else
+            DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.10f, 0.08f, 0.07f, 0.96f));
+        if (spotlightTex != null)
+        {
+            float glow = 0.50f + spotlightPulse;
+            DrawTextureRect(spotlightTex, new Rect2(Vector2.Zero, Size), false, new Color(1, 1, 1, glow));
+        }
+        spotlightPulse = Mathf.MoveToward(spotlightPulse, 0f, 0.02f);
         float hitY = h * 0.68f;
         DrawLine(new Vector2(w * 0.22f, hitY), new Vector2(w * 0.78f, hitY), new Color(0.92f, 0.78f, 0.46f, 0.85f), 3f);
         DrawCircle(new Vector2(w * 0.38f, hitY), 18f, new Color(0.86f, 0.62f, 0.32f, 0.9f));
@@ -217,6 +232,8 @@ public partial class BarSingGame : Control
         if (perfect)
             perfects++;
         AudioManager.Instance?.PlaySfx(perfect ? AudioManager.SfxConfirmSoft : AudioManager.SfxMetalTap, -10f, 0.04f);
+        if (perfect)
+            spotlightPulse = 0.22f;
         Pulse(perfect ? new Color(0.95f, 0.86f, 0.50f, 0.16f) : new Color(0.80f, 0.74f, 0.50f, 0.10f));
         if (!string.IsNullOrEmpty(best.Data.Lyric))
             lyricLabel.Text = best.Data.Lyric;
@@ -243,6 +260,16 @@ public partial class BarSingGame : Control
         QueueFree();
         layer?.QueueFree();
         cb?.Invoke();
+    }
+
+    private void EnsureStageArt()
+    {
+        if (stageBgTex != null || spotlightTex != null)
+            return;
+        if (ResourceLoader.Exists("res://assets/art/minigames/barsing/barsing_stage_bg.jpg"))
+            stageBgTex = GD.Load<Texture2D>("res://assets/art/minigames/barsing/barsing_stage_bg.jpg");
+        if (ResourceLoader.Exists("res://assets/art/minigames/barsing/barsing_spotlight_glow.png"))
+            spotlightTex = GD.Load<Texture2D>("res://assets/art/minigames/barsing/barsing_spotlight_glow.png");
     }
 
     private void Pulse(Color c)

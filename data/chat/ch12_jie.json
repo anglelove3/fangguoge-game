@@ -8,7 +8,7 @@
 
     { "sender": "me", "type": "text", "text": "别等开学了。明天我去找你。", "gateChoice": "ch12_gate_eve_a" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "？？？", "gateChoice": "ch12_gate_eve_a" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "你疯了？？389 公里！！", "gateChoice": "ch12_gate_eve_a" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "你疯了？？99 公里！！", "gateChoice": "ch12_gate_eve_a" },
 
     { "sender": "me", "type": "text", "text": "你们那边有什么好吃的？我查查。", "gateChoice": "ch12_gate_eve_b" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "糖水铺！老字号粉店！还有一家炒螺，晚上去要排队！", "gateChoice": "ch12_gate_eve_b" },
@@ -19,7 +19,7 @@
 
     { "type": "divider", "text": "周日 早上 7:05", "gateChoice": "ch12_gate_road1_a" },
     { "sender": "me", "type": "text", "text": "出发了。", "gateChoice": "ch12_gate_road1_a" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "收到。雨衣穿好，充电别糊弄，随时报位置。", "gateChoice": "ch12_gate_road1_a" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "收到。雨衣穿好，油别糊弄，随时报位置。", "gateChoice": "ch12_gate_road1_a" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "[太阳]", "gateChoice": "ch12_gate_road1_a" },
 
     { "type": "divider", "text": "周日 早上 7:05", "gateChoice": "ch12_gate_road1_b" },
@@ -33,7 +33,7 @@
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "行吧。路上冷，多穿。", "gateChoice": "ch12_gate_road1_c" },
 
     { "type": "divider", "text": "周日 中午 12:32", "gateChoice": "ch12_gate_shop_a" },
-    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "充电呢？别糊弄，截图。", "gateChoice": "ch12_gate_shop_a" },
+    { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "加油了没？别糊弄，拍给我看。", "gateChoice": "ch12_gate_shop_a" },
     { "sender": "me", "type": "text", "text": "[图片]", "gateChoice": "ch12_gate_shop_a" },
     { "sender": "other", "type": "text", "senderName": "江晚萤", "text": "行。吃完再走，不用赶。我等你到就行。", "gateChoice": "ch12_gate_shop_a" },
 

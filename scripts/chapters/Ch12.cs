@@ -95,7 +95,7 @@ public partial class Ch12 : ChapterBase
 
     protected override void OnChapterReady()
     {
-        GD.Print("第十二章：向南 —— 389 公里");
+        GD.Print("第十二章：向南 —— 99 公里");
 
         // 回声：「出门全靠走」你回得认真——她笑了好久（选择门控）
         LiveEvents.Fire(this, ChapterId, "echo_ch12_jie_why");
@@ -145,7 +145,7 @@ public partial class Ch12 : ChapterBase
         flavorShop = MakeFlavorLayer("ch12_shop");
 
         // 骑行层：底图 + 电机声先备好（层默认隐藏）
-        ride.SetBackground(GD.Load<Texture2D>("res://assets/art/backgrounds/ch12_road_v3.jpg"));
+        ride.SetBackground(GD.Load<Texture2D>("res://assets/art/ride/v2_99km/backdrop_morning_1080p.jpg"));
         if (!string.IsNullOrEmpty(cfg.ScooterSfx))
             ride.SetEngineStream(GD.Load<AudioStream>(cfg.ScooterSfx));
 
@@ -421,7 +421,7 @@ public partial class Ch12 : ChapterBase
         hotspotsRoot.Visible = false;
         flavorDorm.Visible = false;
         hintLabel.Visible = false;
-        ChapterObjectives.SetBeat(12, "骑行：看路、看电、看她的消息");
+        ChapterObjectives.SetBeat(12, "骑行：看路、看油表、看她的消息");
 
         // 骑行层上场：清晨天光 + 出发（0.8s 音画过渡；公路 BGM 接班，宿舍那首交出去）
         bgDorm.Modulate = new Color(1, 1, 1, 0);
@@ -430,10 +430,10 @@ public partial class Ch12 : ChapterBase
         ride.SetTint("morning");
         ride.EnableRideGameplay();
         ride.SetDuskDrain(false);
-        ride.SetBattery(100f, "满电出门");
+        ride.SetBattery(100f, "满油出发");
         ride.Start();
-        ride.SetObjective("本关目标 · 清晨国道：躲开水洼，电量会自己往下走");
-        ride.AddSign("G205 往南", 1.2f);
+        ride.SetObjective("本关目标 · 清晨省道：躲开水洼，油量会自己往下走");
+        ride.AddSign("S211 往南", 1.2f);
         ride.AddFlavor("服务区的橘猫睡得四仰八叉", 5.5f);
         ride.AddFlavor("前车货车贴着：离我远点，拉着一车玻璃心", 11f);
         AudioManager.Instance?.PlayBgm(AudioManager.BgmRoad, -13f, 2.5f);
@@ -451,13 +451,14 @@ public partial class Ch12 : ChapterBase
             dm.PlaySequence(ChapterId, "road1_ride", () =>
             {
                 ride.PauseForChoice();
-                ride.SetObjective("节点 · 充电抉择：稳充满电，或赌一把续航");
-                ride.AddSign("关卡节点 · 充电抉择", 0.15f);
-                ride.AddFlavor("电量见底之前，先选稳一点还是赌一把", 0.4f);
-                SoftFeedbackFx.PlayThought(this, "桩就在前面。稳一点，还是赌一把？");
+                ride.SetObjective("节点 · 加油抉择：稳，加满再走，或赌一把油量");
+                ride.AddSign("关卡节点 · 加油抉择", 0.15f);
+                ride.AddSign("临江 68 km", 1.4f, 1.1f);
+                ride.AddFlavor("油表见底之前，先选稳一点还是赌一把", 0.4f);
+                SoftFeedbackFx.PlayThought(this, "加油站就在前面。稳一点，还是赌一把？");
                 dm.ShowMetaToast(
-                    "公路 · 充电节点",
-                    "稳充满电 / 赌一把续航——会连锁到雨后第三次充电。");
+                    "公路 · 加油节点",
+                    "稳，加满再走 / 赌一把油量——会连锁到雨后第三次加油。");
                 dm.ShowChoice(ChapterId, "charge1", OnCharge1Chosen);
             });
         });
@@ -475,7 +476,7 @@ public partial class Ch12 : ChapterBase
             if (index == 0)
                 ride.SetBattery(100f);
             else
-                ride.SetBattery(Mathf.Max(8f, ride.BatteryPercent), ride.BatteryPercent < 20f ? "电量低" : "");
+                ride.SetBattery(Mathf.Max(8f, ride.BatteryPercent), ride.BatteryPercent < 20f ? "油量低" : "");
 
             dm.PlaySequence(ChapterId, "road1_end", StartShop);
         });
@@ -587,7 +588,8 @@ public partial class Ch12 : ChapterBase
             ? Mathf.Max(ride.BatteryPercent, 86f)
             : Mathf.Clamp(Mathf.Max(ride.BatteryPercent, 48f), 36f, 68f));
         ride.Start();
-        ride.SetObjective("本关目标 · 雨段：路更沉，躲开水洼，电量继续往下走");
+        ride.SetObjective("本关目标 · 雨段：路更沉，躲开水洼，油量继续往下走");
+        ride.AddSign("临江 35 km", 1.1f, 1.1f);
         ride.AddFlavor("FM 96.7：今晚到明晚，沿江地区有雾", 4f);
         ride.AddFlavor("路边小卖部的狗对你摇了摇尾巴", 9f);
 
@@ -656,10 +658,9 @@ public partial class Ch12 : ChapterBase
         ride.ShowBanner(cfg.JieContact, "到哪了？天烧起来了。");
 
         ride.SetObjective(chargeIndex == 0
-            ? "本关目标 · 黄昏临江：电量够，骑到街口"
-            : "本关目标 · 黄昏临江：电量见底，可能要推车");
-        ride.AddSign("临江 20km", 0.8f, 1.1f);
-        ride.AddSign("临江 5km", 4.5f, 1.0f);
+            ? "本关目标 · 黄昏临江：油还够，骑到街口"
+            : "本关目标 · 黄昏临江：油快见底，可能要推车");
+        ride.AddSign("临江 12 km", 0.8f, 1.1f);
         ride.AddFlavor("远处广场舞的音乐，风里飘过来一半", 3f);
 
         dm.PlaySequence(ChapterId, "dusk_arrive", () =>
@@ -681,6 +682,7 @@ public partial class Ch12 : ChapterBase
                 {
                     dm.PlaySequence(ChapterId, $"arrive_{whyIndex}", () =>
                     {
+                        ride.ShowBagCloseup();
                         dm.PlaySequence(ChapterId, "dusk_end", PlayOutro);
                     });
                 });

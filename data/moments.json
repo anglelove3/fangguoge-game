@@ -246,7 +246,7 @@
       "time": "5 小时前",
       "text": "实验室的又一个深夜，窗外的景色居然还不错。",
       "images": [
-        "res://assets/art/chat/photo_office_v1.png"
+        "res://assets/art/chat/photo_lab_night_v1.png"
       ],
       "likes": [
         "三金师兄"
@@ -521,7 +521,7 @@
       "afterChapter": 13,
       "requiresChoice": "ch12_charge1",
       "requiresValue": 1,
-      "text": "有人骑车往南走，电量见底了还往前冲。问他怕不怕，他说风在后面推。",
+      "text": "有人骑摩托往南走，油快见底了还往前冲。问他怕不怕，他说风在后面推。",
       "images": [],
       "likes": [
         "申哥（老家发小）"
@@ -822,7 +822,7 @@
       "afterChapter": 14,
       "requiresChoice": "ch13_firstword",
       "requiresValue": 1,
-      "text": "有人见面第一句话，先报了个账：389 公里，三次电，一场雨。……傻子。",
+      "text": "有人见面第一句话，先报了个账：99 公里，三箱油，一场雨。……傻子。",
       "images": [],
       "likes": [],
       "comments": [],

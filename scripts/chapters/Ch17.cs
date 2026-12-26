@@ -228,10 +228,10 @@ public partial class Ch17 : ChapterBase
     {
         string path = GameManager.Instance.GetEndingType() switch
         {
-            EndingType.SunnyDay => "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
-            EndingType.SouthWind => "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
-            EndingType.NowIUnderstand => "res://assets/art/backgrounds/ch17_meet_v2.jpg",
-            _ => "res://assets/art/backgrounds/dorm_break_night_v4.jpg",
+            EndingType.SunnyDay => "res://assets/art/backgrounds/ending_sunny_cg.jpg",
+            EndingType.SouthWind => "res://assets/art/backgrounds/ending_south_cg.jpg",
+            EndingType.NowIUnderstand => "res://assets/art/backgrounds/ending_hidden_cg.jpg",
+            _ => "res://assets/art/backgrounds/ending_hermit_cg.jpg",
         };
         if (home != null && ResourceLoader.Exists(path))
             home.Texture = GD.Load<Texture2D>(path);

@@ -87,7 +87,7 @@
       ]
     },
     "12": {
-      "beat": "准备上路：电量与雨都算事",
+      "beat": "准备上路：油量与雨都算事",
       "goals": [
         { "id": "pack", "text": "在宿舍点齐要带的", "done_choice": "obj_ch12_pack" },
         { "id": "ride", "text": "骑完向南这一段", "done_choice": "obj_ch12_ride" }

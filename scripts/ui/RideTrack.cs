@@ -2,23 +2,25 @@
 using System.Collections.Generic;
 
 /// <summary>
-/// 公路滚行层。Module 5 把程序色块公路换成江南水彩远景：
-/// 清晨 / 雨 / 黄昏三张手绘底图交叉淡入，雾带把天际和路面收成一张画。
+/// 公路滚行层。第十二章改成 99 公里复古摩托横版水彩卷轴：
+/// 远景视差、无缝路面、辐条轮和骑手/推车循环，雨幕与车灯按天光开关。
 ///
 /// 【与章节脚本的关系】Ch12 是导演，RideTrack 是舞台。
 /// 旧 API（Start/Stop/SetTint/SetRain/SetBattery/AddSign/AddMarker/PauseForChoice/Resume）
-/// 全部保留，章节脚本零破坏。
+/// 全部保留，章节脚本零破坏。内部仍用 battery 字段表示油量。
 ///
-/// 【Module 3】EnableRideGameplay() 之后：电量随骑行连续下降；水洼/路障可躲，
-/// 撞上只轻罚 -2% 并晃一下；雨天更慢、转向更沉。赌一把若黄昏电量耗尽，
+/// 【Module 3】EnableRideGameplay() 之后：油量随骑行连续下降；水洼/路障可躲，
+/// 撞上只轻罚 -2% 并晃一下；雨天更慢、转向更沉。赌一把若黄昏油量耗尽，
 /// 无缝切到推车前行，不弹失败重来。
 /// </summary>
 public partial class RideTrack : Control
 {
-    public const string BgMorning = "res://assets/ride/ride_bg_morning.jpg";
-    public const string BgRain = "res://assets/ride/ride_bg_rain.jpg";
-    public const string BgDusk = "res://assets/ride/ride_bg_dusk.jpg";
+    public const string BgMorning = "res://assets/art/ride/v2_99km/backdrop_morning_1080p.jpg";
+    public const string BgRain = "res://assets/art/ride/v2_99km/backdrop_rain_1080p.jpg";
+    public const string BgDusk = "res://assets/art/ride/v2_99km/backdrop_dusk_1080p.jpg";
     public const string PaperGrain = "res://assets/ride/paper_grain.jpg";
+    public const string RainOverlayPath = "res://assets/art/ride/v2_99km/rain_overlay.png";
+    public const string BagCloseupPath = "res://assets/art/ride/v2_99km/bag_easter_egg_closeup.png";
 
     private TextureRect bgMorning;
     private TextureRect bgRain;
@@ -47,7 +49,11 @@ public partial class RideTrack : Control
     private Label objectiveLabel;
     private Tween batteryLowTw;
     private float batteryPercent = 100f;
-    private float kmLeft = 389f;
+    private float kmLeft = 99f;
+    private TextureRect rainOverlayA;
+    private TextureRect rainOverlayB;
+    private TextureRect bagCloseup;
+    private float rainScroll;
 
     private bool rideGameplay;
     private bool pushing;
@@ -117,6 +123,7 @@ public partial class RideTrack : Control
 
         rain = BuildRain();
         AddChild(rain);
+        BuildRainOverlays();
 
         paperGrain = new TextureRect
         {
@@ -398,9 +405,14 @@ public partial class RideTrack : Control
         rain.Emitting = on;
         var tw = CreateTween();
         tw.TweenProperty(rain, "amount_ratio", on ? 1.0f : 0.0f, fade);
+        if (rainOverlayA != null)
+        {
+            tw.Parallel().TweenProperty(rainOverlayA, "modulate:a", on ? 0.72f : 0f, fade);
+            tw.Parallel().TweenProperty(rainOverlayB, "modulate:a", on ? 0.48f : 0f, fade);
+        }
         if (on)
             AddFlavor(rideGameplay
-                ? "雨砸下来了 · 路更沉，水洼也更多，躲开比硬闯省电"
+                ? "雨砸下来了 · 路更沉，水洼也更多，躲开比硬闯省油"
                 : "雨里路更滑 · 骑慢一点也没关系", 0.35f);
     }
 
@@ -420,7 +432,7 @@ public partial class RideTrack : Control
     {
         rideGameplay = true;
         SetObjective(string.IsNullOrEmpty(objectiveLabel?.Text)
-            ? "骑行 · ← → 或点左右半屏躲开水洼，电量会自己往下走"
+            ? "骑行 · ← → 或点左右半屏躲开水洼，油量会自己往下走"
             : objectiveLabel.Text);
         RefreshKmHud();
     }
@@ -433,9 +445,9 @@ public partial class RideTrack : Control
         if (pushing)
             return;
         pushing = true;
-        SetBattery(0f, "电量耗尽 · 推车前行");
+        SetBattery(0f, "油尽熄火 · 推车前行");
         SetObjective("推车前行 · 最后一段路，一步一步走进去");
-        AddFlavor("仪表盘黑了。你下车，把车把握紧。", 0.08f);
+        AddFlavor("发动机咳了两声，熄了。你下车，把车把握紧。", 0.08f);
         if (engine.Playing)
         {
             var tw = CreateTween();
@@ -454,13 +466,13 @@ public partial class RideTrack : Control
         ApplyBattery(next, "");
         string sfx = kind == 0 ? "res://assets/audio/sfx/sfx_rain.wav" : AudioManager.SfxMetalTap;
         AudioManager.Instance?.PlaySfx(sfx, -11f, 0.06f);
-        AddFlavor(kind == 0 ? "水洼溅起来，车把晃了一下 · 电量 −2%" : "路上的东西磕了一下，稳住 · 电量 −2%", 0.04f);
+        AddFlavor(kind == 0 ? "水洼溅起来，车把晃了一下 · 油量 −2%" : "路上的东西磕了一下，稳住 · 油量 −2%", 0.04f);
         if (next <= 0.05f)
         {
             if (duskDrain)
                 BeginPushFinale();
             else
-                ApplyBattery(1f, "电量告急");
+                ApplyBattery(1f, "油量告急");
         }
     }
 
@@ -479,17 +491,17 @@ public partial class RideTrack : Control
         if (pushing)
             batteryLabel.Text = "推车前行";
         else
-            batteryLabel.Text = string.IsNullOrEmpty(text) ? $"电量 {percent:0}%" : text;
+            batteryLabel.Text = string.IsNullOrEmpty(text) ? $"油量 {percent:0}%" : text;
         if (batteryHint != null)
         {
             batteryHint.Visible = pushing || percent <= 35f;
             batteryHint.Text = pushing
-                ? "没电了 · 推着走也没关系"
+                ? "没油了 · 推着走也没关系"
                 : percent <= 12f
-                    ? "快没电了 · 下一桩别赌了"
+                    ? "快没油了 · 下一站别赌了"
                     : percent <= 20f
-                        ? "电量告急 · 先找桩再赶路"
-                        : "电量偏低 · 留意路边充电桩";
+                        ? "油量告急 · 先找加油站再赶路"
+                        : "油量偏低 · 留意路边加油站";
             batteryHint.AddThemeColorOverride("font_color",
                 pushing || percent <= 12f ? new Color(0.78f, 0.26f, 0.16f)
                 : percent <= 20f ? new Color(0.72f, 0.36f, 0.16f)
@@ -514,15 +526,15 @@ public partial class RideTrack : Control
                 ? new Color(0.86f, 0.62f, 0.34f)
                 : new Color(0.78f, 0.38f, 0.28f);
         batteryFill.Color = c;
-        batteryLabel.Text = string.IsNullOrEmpty(text) ? $"电量 {percent:0}%" : text;
+        batteryLabel.Text = string.IsNullOrEmpty(text) ? $"油量 {percent:0}%" : text;
         if (batteryHint != null)
         {
             batteryHint.Visible = percent <= 35f;
             batteryHint.Text = percent <= 12f
-                ? "快没电了 · 下一桩别赌了"
+                ? "快没油了 · 下一站别赌了"
                 : percent <= 20f
-                    ? "电量告急 · 先找桩再赶路"
-                    : "电量偏低 · 留意路边充电桩";
+                    ? "油量告急 · 先找加油站再赶路"
+                    : "油量偏低 · 留意路边加油站";
             batteryHint.AddThemeColorOverride("font_color",
                 percent <= 12f ? new Color(0.78f, 0.26f, 0.16f)
                 : percent <= 20f ? new Color(0.72f, 0.36f, 0.16f)
@@ -768,6 +780,7 @@ public partial class RideTrack : Control
         if (!IsVisibleInTree()) return;
         float dt = (float)delta;
         TickParallax(dt);
+        TickRainOverlay(dt);
 
         for (int i = passers.Count - 1; i >= 0; i--)
         {
@@ -800,9 +813,9 @@ public partial class RideTrack : Control
                 spawnTimer = 0;
                 signCountdown = rng.Next(5, 10);
                 int km = Mathf.Max(1, (int)kmLeft - rng.Next(0, 4));
-                AddMarker($"G205 {km}", 0f, 1f);
+                AddMarker($"S211 {km}", 0f, 1f);
             }
-            float kmRate = pushing ? 1.6f : raining ? 3.4f : 5.2f;
+            float kmRate = pushing ? 0.42f : raining ? 0.88f : 1.32f;
             if (practiceDrain)
                 kmRate *= 2.4f;
             kmLeft = Mathf.Max(0f, kmLeft - dt * kmRate);
@@ -818,22 +831,100 @@ public partial class RideTrack : Control
             return;
         parallaxT += dt;
         float steer = road?.Steer ?? 0f;
-        float drift = Mathf.Sin(parallaxT * 0.18f) * 10f;
-        float near = steer * -22f + drift;
-        float far = steer * -10f + drift * 0.45f;
+        float scroll = road?.ScrollPixels ?? 0f;
+        float far = -Mathf.PosMod(scroll * 0.18f, 96f) + steer * -8f;
         ApplyParallax(bgMorning, far);
-        ApplyParallax(bgRain, far * 1.05f);
+        ApplyParallax(bgRain, far * 1.04f);
         ApplyParallax(bgDusk, far);
         if (mistBand != null)
-            mistBand.OffsetLeft = near * 0.25f;
+            mistBand.OffsetLeft = steer * -6f;
     }
 
     private static void ApplyParallax(TextureRect rect, float x)
     {
         if (rect == null)
             return;
-        rect.OffsetLeft = -48 + x;
-        rect.OffsetRight = 48 + x;
+        rect.OffsetLeft = -72 + x;
+        rect.OffsetRight = 72 + x;
+    }
+
+    private void BuildRainOverlays()
+    {
+        rainOverlayA = MakeRainOverlay("RainOverlayA", 0.0f);
+        rainOverlayB = MakeRainOverlay("RainOverlayB", 0.35f);
+        AddChild(rainOverlayA);
+        AddChild(rainOverlayB);
+    }
+
+    private TextureRect MakeRainOverlay(string name, float phase)
+    {
+        var rect = new TextureRect
+        {
+            Name = name,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Tile,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Modulate = new Color(1, 1, 1, 0),
+            ZIndex = 12,
+        };
+        rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        rect.SetMeta("phase", phase);
+        if (ResourceLoader.Exists(RainOverlayPath))
+            rect.Texture = GD.Load<Texture2D>(RainOverlayPath);
+        return rect;
+    }
+
+    private void TickRainOverlay(float dt)
+    {
+        if (!raining || GameSettings.Instance?.ReduceMotion == true)
+            return;
+        rainScroll += dt * 220f;
+        if (rainOverlayA != null)
+        {
+            rainOverlayA.OffsetLeft = -Mathf.PosMod(rainScroll, 240f);
+            rainOverlayA.OffsetTop = Mathf.PosMod(rainScroll * 0.55f, 180f) - 40f;
+        }
+        if (rainOverlayB != null)
+        {
+            rainOverlayB.OffsetLeft = -Mathf.PosMod(rainScroll * 1.35f + 80f, 280f);
+            rainOverlayB.OffsetTop = Mathf.PosMod(rainScroll * 0.72f + 40f, 200f) - 50f;
+        }
+    }
+
+    /// <summary>黄昏尾声：邮差包印章特写轻轻叠上来。</summary>
+    public void ShowBagCloseup(float seconds = 2.6f)
+    {
+        if (!ResourceLoader.Exists(BagCloseupPath))
+            return;
+        bagCloseup?.QueueFree();
+        bagCloseup = new TextureRect
+        {
+            Name = "BagCloseup",
+            Texture = GD.Load<Texture2D>(BagCloseupPath),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Modulate = new Color(1, 1, 1, 0),
+            ZIndex = 22,
+        };
+        bagCloseup.AnchorLeft = 0.5f;
+        bagCloseup.AnchorRight = 0.5f;
+        bagCloseup.AnchorTop = 0.5f;
+        bagCloseup.AnchorBottom = 0.5f;
+        bagCloseup.OffsetLeft = -210;
+        bagCloseup.OffsetRight = 210;
+        bagCloseup.OffsetTop = -210;
+        bagCloseup.OffsetBottom = 210;
+        AddChild(bagCloseup);
+        var tw = CreateTween();
+        tw.TweenProperty(bagCloseup, "modulate:a", 0.92f, 0.55f).SetEase(Tween.EaseType.Out);
+        tw.TweenInterval(seconds);
+        tw.TweenProperty(bagCloseup, "modulate:a", 0f, 0.7f).SetEase(Tween.EaseType.In);
+        tw.TweenCallback(Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(bagCloseup))
+                bagCloseup.QueueFree();
+        }));
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -878,7 +969,7 @@ public partial class RideTrack : Control
             if (duskDrain)
                 BeginPushFinale();
             else
-                ApplyBattery(1f, "电量告急");
+                ApplyBattery(1f, "油量告急");
         }
         else
             ApplyBattery(next, "");
@@ -946,7 +1037,7 @@ public partial class RideTrack : Control
 
         kmLabel = new Label
         {
-            Text = "还剩 389 公里",
+            Text = "还剩 99 公里",
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
@@ -977,7 +1068,7 @@ public partial class RideTrack : Control
 
         batteryLabel = new Label
         {
-            Text = "电量",
+            Text = "油量",
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
@@ -1059,6 +1150,7 @@ public partial class RideTrack : Control
         private float steer;
         private float steerInput;
         public float Steer => steer;
+        public float ScrollPixels => scrollT * 1920f + tSec * 40f;
 
         private class Obstacle { public float X; public float Z; public int Kind; public bool Hit; }
         private readonly List<Obstacle> obstacles = new();
@@ -1154,9 +1246,9 @@ public partial class RideTrack : Control
                     var ob = obstacles[i];
                     ob.Z += dt * zSpeed;
                     if (G != null && G.RideGameplayOn && !G.IsPushing && !ob.Hit
-                        && ob.Z > 0.86f && ob.Z < 1.05f)
+                        && ob.Z > 0.62f && ob.Z < 0.82f)
                     {
-                        float hitW = ob.Kind == 3 ? 0.15f : 0.27f;
+                        float hitW = ob.Kind == 3 ? 0.18f : 0.30f;
                         if (Mathf.Abs(ob.X - steer) < hitW)
                         {
                             ob.Hit = true;
@@ -1176,411 +1268,207 @@ public partial class RideTrack : Control
 
         public void SetMoving(bool on) => moving = on;
 
+        private Texture2D roadMorning, roadRain, roadDusk;
+        private Texture2D riderF1, riderF2, pusherF1, pusherF2, pusherF3, wheelTex, headlightTex;
+        private Texture2D puddleMorning, puddleRain, puddleDusk;
+        private Texture2D sign68, sign35, sign12, shopTex, milestoneTex;
+
+        private static Texture2D LoadTex(string path) =>
+            ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+
+        private void EnsureRideArt()
+        {
+            if (roadMorning != null)
+                return;
+            const string root = "res://assets/art/ride/v2_99km/";
+            roadMorning = LoadTex(root + "road_strip_morning_1080p.png");
+            roadRain = LoadTex(root + "road_strip_rain_1080p.png");
+            roadDusk = LoadTex(root + "road_strip_dusk_1080p.png");
+            riderF1 = LoadTex(root + "rider_moto_body_f1.png");
+            riderF2 = LoadTex(root + "rider_moto_body_f2.png");
+            pusherF1 = LoadTex(root + "pusher_moto_f1.png");
+            pusherF2 = LoadTex(root + "pusher_moto_f2.png");
+            pusherF3 = LoadTex(root + "pusher_moto_f3.png");
+            wheelTex = LoadTex(root + "moto_wheel.png");
+            headlightTex = LoadTex(root + "headlight_glow.png");
+            puddleMorning = LoadTex(root + "puddle_morning.png");
+            puddleRain = LoadTex(root + "puddle_rain.png");
+            puddleDusk = LoadTex(root + "puddle_dusk.png");
+            sign68 = LoadTex(root + "sign_linjiang_68km.png");
+            sign35 = LoadTex(root + "sign_linjiang_35km.png");
+            sign12 = LoadTex(root + "sign_linjiang_12km.png");
+            shopTex = LoadTex(root + "prop_roadside_shop.png");
+            milestoneTex = LoadTex(root + "prop_milestone.png");
+        }
+
         public override void _Draw()
         {
+            EnsureRideArt();
             float w = Size.X;
             float h = Size.Y;
-            float horizon = h * 0.58f;
-
-            float vanishX = w * 0.5f + steer * w * 0.08f;
-            float riderX = w * 0.5f + steer * w * 0.30f;
-            float roadHalfNear = w * 0.36f;
-            float roadHalfFar = w * 0.028f;
-
             float rainW = G?.MoodRain ?? 0f;
             float duskW = G?.MoodDusk ?? 0f;
             float mornW = G?.MoodMorning ?? 1f;
+            float roadY = h * 0.62f;
+            float roadH = h * 0.38f;
+            float scrollPx = moving ? scrollT * 1920f : 0f;
 
-            Color roadCol = Mix(
-                new Color(0.70f, 0.62f, 0.48f, 0.42f),
-                new Color(0.42f, 0.46f, 0.50f, 0.50f),
-                new Color(0.62f, 0.44f, 0.28f, 0.46f),
-                mornW, rainW, duskW);
-            Color lineCol = Mix(
-                new Color(0.94f, 0.88f, 0.70f, 0.55f),
-                new Color(0.78f, 0.82f, 0.86f, 0.42f),
-                new Color(0.96f, 0.78f, 0.48f, 0.58f),
-                mornW, rainW, duskW);
+            DrawRoadStrip(roadMorning, mornW, w, roadY, roadH, scrollPx);
+            DrawRoadStrip(roadRain, rainW, w, roadY, roadH, scrollPx);
+            DrawRoadStrip(roadDusk, duskW, w, roadY, roadH, scrollPx);
 
-            float Hash(int i) => Mathf.Abs(Mathf.Sin(i * 12.9898f) * 43758.5453f) % 1f;
-            float RoadEdgeAt(float y, int side)
-            {
-                float k = Mathf.Clamp((y - horizon) / Mathf.Max(1f, h - horizon), 0f, 1f);
-                return Mathf.Lerp(vanishX + side * roadHalfFar, w * 0.5f + side * roadHalfNear, k);
-            }
+            DrawScrollingProp(shopTex, w, h, scrollPx * 0.72f, 0.18f, 168f, 0.70f);
+            DrawScrollingProp(milestoneTex, w, h, scrollPx * 0.84f, 0.61f, 78f, 0.72f);
+            Texture2D sign = mornW >= rainW && mornW >= duskW ? sign68 : rainW >= duskW ? sign35 : sign12;
+            DrawScrollingProp(sign, w, h, scrollPx * 0.90f, 0.42f, 128f, 0.71f);
 
-            // 水彩底图自己带着田野和村子。这里只铺一层很淡的路肩水色，不盖住画。
-            Color shoulder = Mix(
-                new Color(0.62f, 0.60f, 0.46f, 0.10f),
-                new Color(0.46f, 0.52f, 0.50f, 0.14f),
-                new Color(0.52f, 0.40f, 0.28f, 0.12f),
-                mornW, rainW, duskW);
-            DrawRect(new Rect2(0, horizon + h * 0.04f, w, h - horizon), shoulder);
-
-            // 芦苇：多在左侧，风里轻轻偏
-            for (int i = 0; i < 28; i++)
-            {
-                float t = (Hash(i * 11 + 4) + scrollT * 0.70f) % 1f;
-                float y = Mathf.Lerp(horizon + h * 0.03f, h * 1.02f, t * t * (3f - 2f * t));
-                float edge = RoadEdgeAt(y, -1);
-                float x = edge - (10f + 70f * Hash(i * 5)) * (0.3f + t);
-                if (x < -30f || x > w + 30f)
-                    continue;
-                float len = Mathf.Lerp(8f, 46f, t) * (0.7f + 0.5f * Hash(i + 2));
-                float sway = Mathf.Sin(tSec * 1.6f + i) * len * 0.18f;
-                var reed = Mix(
-                    new Color(0.42f, 0.46f, 0.30f, 0.28f + 0.40f * t),
-                    new Color(0.34f, 0.40f, 0.36f, 0.30f + 0.38f * t),
-                    new Color(0.40f, 0.32f, 0.20f, 0.30f + 0.38f * t),
-                    mornW, rainW, duskW);
-                DrawLine(new Vector2(x, y), new Vector2(x + sway, y - len), reed, Mathf.Lerp(1.1f, 2.6f, t));
-            }
-
-            // 右侧偶发树丛，不和左边对称
-            for (int i = 0; i < 7; i++)
-            {
-                float t = (i / 7f + scrollT * 0.55f + 0.13f) % 1f;
-                if (Hash(i + 21) < 0.35f)
-                    continue;
-                float y = Mathf.Lerp(horizon + h * 0.04f, h * 0.98f, t * t);
-                float x = RoadEdgeAt(y, 1) + Mathf.Lerp(18f, 90f, t);
-                float r = Mathf.Lerp(6f, 38f, t);
-                var clump = Mix(
-                    new Color(0.34f, 0.42f, 0.30f, 0.22f + 0.28f * t),
-                    new Color(0.28f, 0.36f, 0.34f, 0.24f + 0.28f * t),
-                    new Color(0.32f, 0.24f, 0.16f, 0.26f + 0.28f * t),
-                    mornW, rainW, duskW);
-                DrawColoredPolygon(new[]
-                {
-                    new Vector2(x - r * 0.9f, y),
-                    new Vector2(x - r * 0.3f, y - r * 1.3f),
-                    new Vector2(x + r * 0.5f, y - r * 1.1f),
-                    new Vector2(x + r, y - r * 0.2f),
-                    new Vector2(x + r * 0.2f, y + r * 0.15f),
-                }, clump);
-            }
-
-            // 单侧电线杆 / 里程碑：偶尔一根，不再左右成对
-            for (int i = 0; i < 4; i++)
-            {
-                float t = (i / 4f + scrollT * 0.82f + 0.27f) % 1f;
-                float y = Mathf.Lerp(horizon, h, t * t * (3f - 2f * t));
-                bool right = Hash(i + 40) > 0.45f;
-                float poleX = right
-                    ? RoadEdgeAt(y, 1) + Mathf.Lerp(8f, 46f, t)
-                    : RoadEdgeAt(y, -1) - Mathf.Lerp(8f, 40f, t);
-                if (Hash(i + 8) > 0.62f)
-                {
-                    float mh = Mathf.Lerp(5f, 28f, t);
-                    DrawRect(new Rect2(poleX - 5f * t, y - mh, 10f + 8f * t, mh),
-                        new Color(0.72f, 0.68f, 0.58f, 0.35f + 0.35f * t));
-                    continue;
-                }
-                float poleH = Mathf.Lerp(10f, 168f, t * t);
-                var poleCol = new Color(0.28f, 0.24f, 0.20f, 0.28f + 0.42f * t);
-                DrawLine(new Vector2(poleX, y), new Vector2(poleX + (right ? 2f : -2f), y - poleH),
-                    poleCol, Mathf.Lerp(1.2f, 4.2f, t));
-            }
-
-            DrawColoredPolygon(new[]
-            {
-                new Vector2(vanishX - roadHalfFar, horizon),
-                new Vector2(vanishX + roadHalfFar, horizon),
-                new Vector2(w * 0.5f + roadHalfNear, h),
-                new Vector2(w * 0.5f - roadHalfNear, h),
-            }, roadCol);
-
-            EnsureWash();
-            if (washTex != null)
-            {
-                int bands = 48;
-                float texH = washTex.GetHeight();
-                float texW = washTex.GetWidth();
-                float bandSrc = Mathf.Max(8f, texH * 0.12f);
-                Color washTint = Mix(new Color(1.05f, 0.98f, 0.88f, 0.78f),
-                    new Color(0.78f, 0.84f, 0.90f, 0.80f),
-                    new Color(1.08f, 0.86f, 0.62f, 0.78f),
-                    mornW, rainW, duskW);
-                for (int i = 0; i < bands; i++)
-                {
-                    float t0 = i / (float)bands;
-                    float t1 = (i + 1) / (float)bands;
-                    float s0 = t0 * t0 * (3f - 2f * t0);
-                    float s1 = t1 * t1 * (3f - 2f * t1);
-                    float y0 = Mathf.Lerp(horizon, h, s0);
-                    float y1 = Mathf.Lerp(horizon, h, s1);
-                    float mid = (s0 + s1) * 0.5f;
-                    float half = Mathf.Lerp(roadHalfFar, roadHalfNear, mid);
-                    float cx = Mathf.Lerp(vanishX, w * 0.5f, mid);
-                    float srcY = ((1f - mid + scrollT) % 1f) * Mathf.Max(1f, texH - bandSrc);
-                    var dest = new Rect2(cx - half, y0, half * 2f, Mathf.Max(1.2f, y1 - y0 + 0.5f));
-                    var src = new Rect2(0, srcY, texW, bandSrc);
-                    DrawTextureRectRegion(washTex, dest, src, washTint);
-                }
-            }
-
-            // 路面上沿再铺一层雾，把灭点融进远山
-            for (int i = 0; i < 10; i++)
-            {
-                float t = i / 9f;
-                float y = horizon - h * 0.10f + t * h * 0.16f;
-                float a = Mathf.Sin(t * Mathf.Pi) * 0.34f;
-                DrawRect(new Rect2(0, y, w, h * 0.02f + 2f),
-                    Mix(new Color(0.90f, 0.86f, 0.76f, a),
-                        new Color(0.74f, 0.78f, 0.80f, a),
-                        new Color(0.82f, 0.62f, 0.42f, a),
-                        mornW, rainW, duskW));
-            }
-
-            if (rainW > 0.2f)
-            {
-                for (int i = 0; i < 9; i++)
-                {
-                    float t = (Hash(i * 17) + scrollT * 0.9f) % 1f;
-                    float y = Mathf.Lerp(horizon + 20f, h * 0.92f, t * t);
-                    float half = Mathf.Lerp(roadHalfFar, roadHalfNear, t);
-                    float x = Mathf.Lerp(vanishX, w * 0.5f, t) + (Hash(i + 3) - 0.5f) * half * 0.8f;
-                    DrawSetTransform(new Vector2(x, y), 0f, new Vector2(1.6f, 0.38f));
-                    DrawCircle(Vector2.Zero, Mathf.Lerp(6f, 28f, t), new Color(0.62f, 0.70f, 0.78f, 0.18f * rainW));
-                    DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-                }
-                for (int i = 0; i < 18; i++)
-                {
-                    float x = (Hash(i + 60) * w + scrollT * 40f) % w;
-                    float y = horizon + Hash(i + 70) * (h - horizon);
-                    DrawLine(new Vector2(x, y), new Vector2(x - 6f, y + 18f),
-                        new Color(0.78f, 0.84f, 0.90f, 0.16f * rainW), 1.2f);
-                }
-            }
-
-            if (duskW > 0.25f && moving)
-            {
-                DrawColoredPolygon(new[]
-                {
-                    new Vector2(riderX - 20f, h * 0.78f),
-                    new Vector2(vanishX - 40f, horizon + 30f),
-                    new Vector2(vanishX + 50f, horizon + 30f),
-                    new Vector2(riderX + 36f, h * 0.78f),
-                }, new Color(0.98f, 0.78f, 0.42f, 0.10f * duskW));
-            }
-
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float farX = vanishX + side * roadHalfFar;
-                float nearX = w * 0.5f + side * roadHalfNear;
-                DrawLine(new Vector2(farX, horizon), new Vector2(nearX, h), lineCol, 2.6f);
-            }
-
-            for (int i = 0; i < 11; i++)
-            {
-                float t0 = (i / 11f + scrollT) % 1f;
-                float t1 = (t0 + 0.040f) % 1f;
-                if (t1 < t0) t1 += 1f;
-                float y0 = Mathf.Lerp(horizon, h, t0 * t0 * (3f - 2f * t0));
-                float y1 = Mathf.Lerp(horizon, h, t1 * t1 * (3f - 2f * t1));
-                float x0 = Mathf.Lerp(vanishX, w * 0.5f + steer * w * 0.08f, t0);
-                float x1 = Mathf.Lerp(vanishX, w * 0.5f + steer * w * 0.08f, t1);
-                DrawLine(new Vector2(x0, y0), new Vector2(x1, y1), lineCol, Mathf.Lerp(1.2f, 5.2f, t0));
-            }
-
+            Texture2D puddle = rainW > 0.45f ? puddleRain : duskW > 0.45f ? puddleDusk : puddleMorning;
             foreach (var ob in obstacles)
             {
                 float z = ob.Z;
                 if (z <= 0f || z >= 1.12f)
                     continue;
-                float persp = z * z;
-                float y = horizon + (h * 0.86f - horizon) * persp;
-                float halfRoad = Mathf.Lerp(roadHalfFar, roadHalfNear, persp);
-                float x = vanishX + ob.X * halfRoad;
-                float sc = h / 1080f * (0.25f + persp * 1.5f);
-                float alpha = Mathf.Clamp(1.4f - z * 1.3f, 0f, 1f);
-                if (alpha <= 0.02f)
-                    continue;
-
-                switch (ob.Kind)
+                float x = Mathf.Lerp(w + 80f, -90f, z);
+                float lane = Mathf.Clamp((ob.X + 0.55f) / 1.10f, 0f, 1f);
+                float y = Mathf.Lerp(h * 0.70f, h * 0.90f, lane);
+                float alpha = Mathf.Clamp(1.35f - z * 0.55f, 0.25f, 1f);
+                if (ob.Kind == 0 && puddle != null)
                 {
-                    case 0:
-                        DrawSetTransform(new Vector2(x, y), 0f, new Vector2(1f, 0.35f));
-                        DrawCircle(Vector2.Zero, 34f * sc, new Color(0.22f, 0.26f, 0.30f, 0.42f * alpha));
-                        DrawCircle(Vector2.Zero, 22f * sc, new Color(0.55f, 0.62f, 0.70f, 0.28f * alpha));
-                        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-                        break;
-                    case 1:
-                        DrawLine(new Vector2(x - 30 * sc, y), new Vector2(x + 8 * sc, y - 4 * sc),
-                            new Color(0.28f, 0.20f, 0.14f, 0.75f * alpha), 4f * sc);
-                        DrawLine(new Vector2(x + 8 * sc, y - 4 * sc), new Vector2(x + 36 * sc, y - 1 * sc),
-                            new Color(0.30f, 0.22f, 0.15f, 0.70f * alpha), 3f * sc);
-                        break;
-                    case 2:
-                        DrawCircle(new Vector2(x, y), 11f * sc, new Color(0.46f, 0.42f, 0.36f, 0.80f * alpha));
-                        DrawCircle(new Vector2(x + 16 * sc, y + 3 * sc), 7f * sc, new Color(0.42f, 0.38f, 0.32f, 0.75f * alpha));
-                        DrawCircle(new Vector2(x - 14 * sc, y + 2 * sc), 5f * sc, new Color(0.44f, 0.40f, 0.34f, 0.70f * alpha));
-                        break;
-                    case 3:
-                        DrawLine(new Vector2(x, y), new Vector2(x, y - 52 * sc),
-                            new Color(0.36f, 0.30f, 0.24f, 0.85f * alpha), 3f * sc);
-                        DrawColoredPolygon(new[]
-                        {
-                            new Vector2(x, y - 78 * sc),
-                            new Vector2(x - 20 * sc, y - 48 * sc),
-                            new Vector2(x + 20 * sc, y - 48 * sc),
-                        }, new Color(0.82f, 0.66f, 0.32f, 0.80f * alpha));
-                        break;
+                    float pw = 150f;
+                    float ph = 50f;
+                    DrawTextureRect(puddle, new Rect2(x - pw * 0.5f, y - ph * 0.45f, pw, ph), false,
+                        new Color(1, 1, 1, alpha));
+                }
+                else if (ob.Kind == 1)
+                {
+                    DrawLine(new Vector2(x - 28, y), new Vector2(x + 30, y - 4),
+                        new Color(0.28f, 0.20f, 0.14f, 0.75f * alpha), 4f);
+                }
+                else if (ob.Kind == 2)
+                {
+                    DrawCircle(new Vector2(x, y), 10f, new Color(0.46f, 0.42f, 0.36f, 0.80f * alpha));
+                    DrawCircle(new Vector2(x + 16, y + 3), 7f, new Color(0.42f, 0.38f, 0.32f, 0.75f * alpha));
                 }
             }
 
-            DrawRider(h, riderX);
+            DrawRider(w, h);
         }
 
-        private void DrawRider(float h, float riderX)
+        private void DrawRoadStrip(Texture2D tex, float weight, float w, float y, float h, float scrollPx)
         {
-            float baseY = h * 0.90f;
-            float s = h / 1080f;
+            if (tex == null || weight <= 0.02f)
+                return;
+            float tw = tex.GetWidth();
+            float offset = Mathf.PosMod(scrollPx, tw);
+            var tint = new Color(1, 1, 1, weight);
+            DrawTextureRect(tex, new Rect2(-offset, y, tw, h), false, tint);
+            DrawTextureRect(tex, new Rect2(-offset + tw, y, tw, h), false, tint);
+            if (tw < w)
+                DrawTextureRect(tex, new Rect2(-offset + tw * 2f, y, tw, h), false, tint);
+        }
+
+        private void DrawScrollingProp(Texture2D tex, float w, float h, float scrollPx, float phase, float height, float ground)
+        {
+            if (tex == null)
+                return;
+            float span = w + 280f;
+            float x = Mathf.PosMod(phase * span - scrollPx, span) - 140f;
+            float aspect = tex.GetWidth() / Mathf.Max(1f, tex.GetHeight());
+            float drawH = height;
+            float drawW = drawH * aspect;
+            float y = h * ground - drawH;
+            DrawTextureRect(tex, new Rect2(x, y, drawW, drawH), false, Colors.White);
+        }
+
+        private void DrawRider(float w, float h)
+        {
             bool pushingNow = G != null && G.IsPushing;
+            float s = h / 1080f;
             float bobRate = pushingNow ? 4.2f : 8.5f;
-            float bob = moving ? Mathf.Sin(tSec * bobRate) * (pushingNow ? 1.2f : 2.2f) * s : 0f;
+            float bob = moving ? Mathf.Sin(tSec * bobRate) * (pushingNow ? 1.2f : 1.6f) * s : 0f;
             if (G != null && G.Wobble > 0f)
                 bob += Mathf.Sin(tSec * 26f) * 7f * s * G.Wobble;
-            float rx = riderX;
-            baseY += bob;
+
+            float riderX = w * 0.33f + steer * w * 0.04f;
+            float riderY = h * 0.78f + steer * h * 0.055f + bob;
+            float bodyW = 430f * s;
+            float bodyH = 344f * s;
+            float left = riderX - bodyW * 0.42f;
+            float top = riderY - bodyH * 0.78f;
+
+            DrawSetTransform(new Vector2(riderX, riderY + 18f * s), 0f, new Vector2(1.35f, 0.28f));
+            DrawCircle(Vector2.Zero, 92f * s, new Color(0.10f, 0.08f, 0.06f, 0.24f));
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
             if (G != null && G.Splash > 0f)
             {
                 float sa = Mathf.Clamp(G.Splash / 0.72f, 0f, 1f);
-                DrawSetTransform(new Vector2(rx, baseY + 6f * s), 0f, new Vector2(1.4f, 0.38f));
+                DrawSetTransform(new Vector2(riderX, riderY + 10f * s), 0f, new Vector2(1.4f, 0.38f));
                 DrawCircle(Vector2.Zero, 70f * s, new Color(0.62f, 0.70f, 0.78f, 0.26f * sa));
                 DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
             }
 
-            var ink = new Color(0.16f, 0.12f, 0.09f);
-            var inkHi = new Color(0.34f, 0.28f, 0.22f);
-            var rim = new Color(0.92f, 0.84f, 0.68f, 0.50f);
-            var cloth = new Color(0.42f, 0.34f, 0.26f);
+            float wheelSpin = moving ? tSec * (pushingNow ? 3.4f : 9.2f) : 0f;
+            float rearX = left + bodyW * 0.235f;
+            float frontX = left + bodyW * 0.755f;
+            float wheelY = top + bodyH * 0.745f;
+            float wheelSize = 90f * s;
+            // 骑行车身镂空了前后轮，推车帧自带车轮
+            if (!pushingNow)
+            {
+                DrawWheel(rearX, wheelY, wheelSize, wheelSpin);
+                DrawWheel(frontX, wheelY, wheelSize, wheelSpin);
+            }
 
-            DrawSetTransform(new Vector2(rx, baseY + 4f * s), 0f, new Vector2(1f, 0.26f));
-            DrawCircle(Vector2.Zero, 96f * s, new Color(0.10f, 0.08f, 0.06f, 0.26f));
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-
-            float lean = pushingNow ? 0f : steer * -0.22f;
-            DrawSetTransform(new Vector2(rx, baseY), lean, Vector2.One);
-
+            Texture2D body;
             if (pushingNow)
             {
-                // 推车：人在车左侧，双手握住车把，一步一步走
-                DrawCircle(new Vector2(-18f * s, -8f * s), 16f * s, ink);
-                DrawCircle(new Vector2(28f * s, -8f * s), 16f * s, ink);
-                DrawCircle(new Vector2(-18f * s, -8f * s), 8f * s, new Color(0.40f, 0.36f, 0.30f));
-                DrawCircle(new Vector2(28f * s, -8f * s), 8f * s, new Color(0.40f, 0.36f, 0.30f));
-                DrawStyleBox(new StyleBoxFlat
+                int frame = ((int)(tSec * 5f)) % 4;
+                body = frame switch
                 {
-                    BgColor = inkHi,
-                    CornerRadiusTopLeft = 10, CornerRadiusTopRight = 12,
-                    CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-                }, new Rect2(-28 * s, -42 * s, 78 * s, 22 * s));
-                DrawLine(new Vector2(36f * s, -42f * s), new Vector2(48f * s, -62f * s), ink, 4.5f * s);
-
-                float step = Mathf.Sin(tSec * 4.2f) * 6f * s;
-                DrawLine(new Vector2(-52f * s, -8f * s), new Vector2(-48f * s + step, -36f * s), ink, 8f * s);
-                DrawLine(new Vector2(-40f * s, -8f * s), new Vector2(-44f * s - step, -36f * s), ink, 8f * s);
-                DrawColoredPolygon(new[]
-                {
-                    new Vector2(-62f * s, -36f * s),
-                    new Vector2(-34f * s, -38f * s),
-                    new Vector2(-30f * s, -86f * s),
-                    new Vector2(-58f * s, -90f * s),
-                }, cloth);
-                DrawLine(new Vector2(-36f * s, -78f * s), new Vector2(10f * s, -58f * s), ink, 7f * s);
-                DrawCircle(new Vector2(-46f * s, -104f * s), 15f * s, ink);
-                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                    0 => pusherF1,
+                    1 => pusherF2,
+                    2 => pusherF3,
+                    _ => pusherF2,
+                };
             }
             else
             {
-                if (moving)
-                {
-                    DrawColoredPolygon(new[]
-                    {
-                        new Vector2(44f * s, -58f * s),
-                        new Vector2(190f * s, -96f * s),
-                        new Vector2(196f * s, -22f * s),
-                    }, new Color(0.98f, 0.90f, 0.68f, 0.12f));
-                    DrawCircle(new Vector2(45f * s, -58f * s), 7f * s, new Color(1f, 0.94f, 0.76f, 0.85f));
-                }
+                body = ((int)(tSec * 5f) % 2 == 0) ? riderF1 : riderF2;
+            }
+            if (body != null)
+                DrawTextureRect(body, new Rect2(left, top, bodyW, bodyH), false, Colors.White);
 
-                foreach (float wx in new[] { -34f, 36f })
-                {
-                    DrawCircle(new Vector2(wx * s, -8f * s), 17f * s, ink);
-                    DrawCircle(new Vector2(wx * s, -8f * s), 10f * s, new Color(0.40f, 0.36f, 0.30f));
-                    DrawCircle(new Vector2(wx * s, -8f * s), 3.6f * s, new Color(0.18f, 0.14f, 0.11f));
-                }
-
-                DrawStyleBox(new StyleBoxFlat
-                {
-                    BgColor = ink,
-                    CornerRadiusTopLeft = 12, CornerRadiusTopRight = 16,
-                    CornerRadiusBottomLeft = 7, CornerRadiusBottomRight = 7,
-                }, new Rect2(-50 * s, -40 * s, 100 * s, 26 * s));
-                DrawStyleBox(new StyleBoxFlat
-                {
-                    BgColor = inkHi,
-                    CornerRadiusTopLeft = 10, CornerRadiusTopRight = 12,
-                    CornerRadiusBottomLeft = 5, CornerRadiusBottomRight = 5,
-                }, new Rect2(-46 * s, -58 * s, 52 * s, 16 * s));
-                DrawColoredPolygon(new[]
-                {
-                    new Vector2(30f * s, -58f * s),
-                    new Vector2(48f * s, -84f * s),
-                    new Vector2(56f * s, -58f * s),
-                }, new Color(0.78f, 0.80f, 0.76f, 0.40f));
-                DrawLine(new Vector2(-30f * s, -14f * s), new Vector2(-62f * s, -18f * s),
-                    new Color(0.40f, 0.36f, 0.30f), 5f * s);
-                if (moving)
-                    DrawCircle(new Vector2(-50f * s, -34f * s), 5f * s, new Color(0.86f, 0.32f, 0.24f, 0.85f));
-                DrawLine(new Vector2(36f * s, -58f * s), new Vector2(48f * s, -72f * s), ink, 5 * s);
-
-                DrawLine(new Vector2(-4f * s, -40f * s), new Vector2(14f * s, -26f * s), ink, 11 * s);
-                DrawLine(new Vector2(14f * s, -26f * s), new Vector2(6f * s, -10f * s), ink, 9 * s);
-                DrawColoredPolygon(new[]
-                {
-                    new Vector2(-24f * s, -38f * s),
-                    new Vector2(12f * s, -40f * s),
-                    new Vector2(20f * s, -88f * s),
-                    new Vector2(-10f * s, -96f * s),
-                }, cloth);
-                DrawStyleBox(new StyleBoxFlat
-                {
-                    BgColor = new Color(0.30f, 0.26f, 0.22f),
-                    CornerRadiusTopLeft = 8, CornerRadiusTopRight = 8,
-                    CornerRadiusBottomLeft = 8, CornerRadiusBottomRight = 8,
-                }, new Rect2(-34 * s, -92 * s, 30 * s, 34 * s));
-                DrawLine(new Vector2(6f * s, -84f * s), new Vector2(46f * s, -70f * s), ink, 8 * s);
-
-                float flap = Mathf.Sin(tSec * 7f) * 6f * s;
-                DrawColoredPolygon(new[]
-                {
-                    new Vector2(-22f * s, -74f * s),
-                    new Vector2(-58f * s, -66f * s + flap),
-                    new Vector2(-30f * s, -52f * s),
-                }, new Color(0.28f, 0.22f, 0.18f, 0.95f));
-
-                DrawCircle(new Vector2(2f * s, -104f * s), 17f * s, ink);
-                DrawArc(new Vector2(2f * s, -104f * s), 17f * s, Mathf.DegToRad(-40), Mathf.DegToRad(70),
-                    18, new Color(0.86f, 0.82f, 0.72f, 0.35f), 3f * s);
-                DrawLine(new Vector2(-30f * s, -46f * s), new Vector2(26f * s, -46f * s), rim, 2f * s);
-                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            bool lampOn = G != null && (G.IsRaining || (G.MoodDusk > 0.4f) || G.CurrentMood == "night");
+            if (lampOn && headlightTex != null && !pushingNow)
+            {
+                float glowW = 220f * s;
+                float glowH = 110f * s;
+                DrawTextureRect(headlightTex, new Rect2(frontX + 18f * s, wheelY - glowH * 0.72f, glowW, glowH),
+                    false, new Color(1f, 0.92f, 0.72f, 0.78f));
             }
 
             if (moving && Mathf.Abs(steer) < 0.04f)
             {
                 var font = GetThemeDefaultFont();
-                string hint = G != null && G.IsPushing
+                string hint = pushingNow
                     ? "推着车往前走 · ← → 仍可轻轻让一让"
                     : G != null && G.RideGameplayOn
                         ? "← → 或点左右半屏躲开水洼 · 撞上只晃一下"
                         : "← → 轻轻挪动，风里没有对错";
-                DrawString(font, new Vector2(Size.X * 0.5f - 210, h * 0.965f),
+                DrawString(font, new Vector2(w * 0.5f - 210, h * 0.965f),
                     hint, HorizontalAlignment.Left, -1, 19,
                     new Color(0.95f, 0.93f, 0.86f, 0.55f));
             }
+        }
+
+        private void DrawWheel(float x, float y, float size, float spin)
+        {
+            if (wheelTex == null)
+                return;
+            DrawSetTransform(new Vector2(x, y), spin, Vector2.One);
+            DrawTextureRect(wheelTex, new Rect2(-size * 0.5f, -size * 0.5f, size, size), false, Colors.White);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
         private static Color Mix(Color a, Color b, Color c, float wa, float wb, float wc)

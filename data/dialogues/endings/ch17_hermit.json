@@ -17,12 +17,12 @@
       { "speaker": "我", "text": "……好。" }
     ],
     "finale_hermit_ride_safe": [
-      { "speaker": "", "text": "（她没有追问那条国道。只把一杯温水放到他手边。）" },
+      { "speaker": "", "text": "（她没有追问那条省道。只把一杯温水放到他手边。）" },
       { "speaker": "江晚萤", "text": "那次你进站充满。我记得。你到的时候，话很少。", "portrait": "jie_smile" },
       { "speaker": "我", "text": "路走完了。话可以以后再说。" }
     ],
     "finale_hermit_ride_gamble": [
-      { "speaker": "", "text": "（她没有追问那条国道。只把一杯温水放到他手边。）" },
+      { "speaker": "", "text": "（她没有追问那条省道。只把一杯温水放到他手边。）" },
       { "speaker": "江晚萤", "text": "那次你赌电。最后是推着车进的城。我记得。你到的时候，话很少。", "portrait": "jie_smile" },
       { "speaker": "我", "text": "路走完了。话可以以后再说。" }
     ],

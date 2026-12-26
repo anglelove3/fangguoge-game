@@ -64,9 +64,24 @@ public partial class RainLetterGame : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
 
-        var bg = new ColorRect { Color = new Color(0.08f, 0.10f, 0.14f, 0.96f), MouseFilter = MouseFilterEnum.Ignore };
-        bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(bg);
+        if (ResourceLoader.Exists("res://assets/art/minigames/rainletter/rainletter_desk_bg.jpg"))
+        {
+            var bg = new TextureRect
+            {
+                Texture = GD.Load<Texture2D>("res://assets/art/minigames/rainletter/rainletter_desk_bg.jpg"),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(bg);
+        }
+        else
+        {
+            var bg = new ColorRect { Color = new Color(0.08f, 0.10f, 0.14f, 0.96f), MouseFilter = MouseFilterEnum.Ignore };
+            bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(bg);
+        }
 
         titleLabel = MakeLabel(SidePlay.Letter.Title, 30, new Color(0.90f, 0.92f, 0.96f));
         titleLabel.Position = new Vector2(120, 48);
@@ -78,16 +93,31 @@ public partial class RainLetterGame : Control
         sub.Size = new Vector2(1400, 30);
         AddChild(sub);
 
-        var paper = new Panel();
-        paper.AddThemeStyleboxOverride("panel", PaperUi.Panel(new Color(0.95f, 0.91f, 0.82f, 0.96f), 12, 1, 8));
+        Control paper;
+        if (ResourceLoader.Exists("res://assets/art/minigames/rainletter/rainletter_paper_panel.png"))
+        {
+            paper = new TextureRect
+            {
+                Texture = GD.Load<Texture2D>("res://assets/art/minigames/rainletter/rainletter_paper_panel.png"),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.Scale,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+        }
+        else
+        {
+            var fallback = new Panel();
+            fallback.AddThemeStyleboxOverride("panel", PaperUi.Panel(new Color(0.95f, 0.91f, 0.82f, 0.96f), 12, 1, 8));
+            paper = fallback;
+        }
         paper.Position = new Vector2(120, 150);
         paper.Size = new Vector2(780, 760);
         AddChild(paper);
 
         paperLabel = MakeLabel("", 20, PaperUi.Ink);
         paperLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        paperLabel.Position = new Vector2(28, 24);
-        paperLabel.Size = new Vector2(724, 710);
+        paperLabel.Position = new Vector2(42, 36);
+        paperLabel.Size = new Vector2(696, 688);
         paper.AddChild(paperLabel);
 
         askLabel = MakeLabel("", 22, new Color(0.94f, 0.90f, 0.80f));

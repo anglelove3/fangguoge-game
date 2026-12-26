@@ -62,7 +62,7 @@ func _check_ride() -> void:
 		_fail("EnableRideGameplay did not stick")
 	else:
 		_ok("ride gameplay on")
-	ride.call("SetBattery", 100.0, "满电出门")
+	ride.call("SetBattery", 100.0, "满油出发")
 	ride.call("Start", -14.0)
 	ride.call("SetTint", "morning")
 	if str(ride.get("CurrentMood")) != "morning":
