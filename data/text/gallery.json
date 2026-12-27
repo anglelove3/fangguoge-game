@@ -32,8 +32,8 @@
     },
     {
       "chapter": 5,
-      "bg": "res://assets/art/backgrounds/ending_hermit_cg.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ending_hermit.jpg",
+      "bg": "res://assets/art/backgrounds/dorm_break_night_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch05.jpg",
       "caption": "那句晚安，打在输入框里，又删了。"
     },
     {
@@ -116,20 +116,20 @@
     },
     {
       "chapter": 20,
-      "bg": "res://assets/art/backgrounds/ending_south_cg.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ending_south.jpg",
+      "bg": "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch20.jpg",
       "caption": "赣江的夜，风把白天的委屈吹散了。"
     },
     {
       "chapter": 21,
-      "bg": "res://assets/art/backgrounds/ending_sunny_cg.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ending_sunny.jpg",
+      "bg": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch21.jpg",
       "caption": "日子过好了，哪儿都是海边。"
     },
     {
       "chapter": 17,
-      "bg": "res://assets/art/backgrounds/ending_hidden_cg.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ending_hidden.jpg",
+      "bg": "res://assets/art/backgrounds/ch17_meet_v2.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ch17.jpg",
       "caption": "谁也没放下自己的事。人还是在这一张桌上。"
     },
     {
