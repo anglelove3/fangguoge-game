@@ -5,7 +5,7 @@
     { "id": "roommate", "name": "室友", "fromChapter": 2, "socialId": "roommate" },
     { "id": "lab", "name": "实验室同学", "fromChapter": 7, "socialId": "lab" },
     { "id": "band", "name": "驻唱搭子", "fromChapter": 5, "socialId": "band" },
-    { "id": "jie", "name": "江洁", "fromChapter": 9, "socialId": "" }
+    { "id": "jie", "name": "江晚萤", "fromChapter": 9, "socialId": "" }
   ],
   "reactions": [
     {

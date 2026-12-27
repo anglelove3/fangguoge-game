@@ -459,7 +459,7 @@
     },
     {
       "id": "keep_lighter",
-      "photo": "res://assets/art/backgrounds/ch03_void_v3.jpg",
+      "photo": "res://assets/art/items/icon_lighter.png",
       "caption": "一只蓝色的打火机。当时没想明白为什么留下。",
       "date": "天平前后",
       "kind": "keepsake",

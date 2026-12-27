@@ -214,6 +214,10 @@ public partial class Ch15 : ChapterBase
             fade.TweenProperty(neonLabel, "modulate:a", 1.0f, 0.8f);
         }));
 
+        hotspotsRoot.Visible = true;
+        flavorHall.Visible = true;
+        flavorBooth.Visible = false;
+
         DialogueManager.Instance.PlaySequence(ChapterId, "hall", StartBooth);
     }
 
@@ -225,6 +229,7 @@ public partial class Ch15 : ChapterBase
         StoryClock.UseSegment("booth");
         neonLabel.Visible = false;
         flavorHall.Visible = false;
+        hotspotsRoot.Visible = false;
 
         art.Mode = NetcafeArt.ViewMode.Booth;
         var tw = CreateTween();
@@ -358,6 +363,8 @@ public partial class Ch15 : ChapterBase
         finished = true;
         phase = Phase.Done;
         hotspotsRoot.Visible = false;
+        flavorHall.Visible = false;
+        flavorBooth.Visible = false;
         hintLabel.Visible = false;
 
         GameManager.Instance.RecordRelationshipEvent("jie", "ch15_shoulder");
@@ -386,6 +393,9 @@ public partial class Ch15 : ChapterBase
                 bgHall.Modulate = new Color(1, 1, 1, 1);
                 art.Mode = NetcafeArt.ViewMode.Hall;
                 StoryClock.UseSegment("hall");
+                hotspotsRoot.Visible = true;
+                flavorHall.Visible = true;
+                flavorBooth.Visible = false;
                 if (string.IsNullOrEmpty(progress.sequenceId))
                     StartBooth();
                 break;

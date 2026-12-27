@@ -16,6 +16,7 @@ public partial class Ch17 : ChapterBase
     private TextureRect home;
     private Control flavor;
     private bool finished;
+    private bool endingHomeArtApplied;
     private string resumeSequence = "";
 
     protected override void OnChapterReady()
@@ -57,8 +58,7 @@ public partial class Ch17 : ChapterBase
         if (ResumeShowsHome(resumeSequence) && home != null)
         {
             home.Modulate = Colors.White;
-            if (flavor != null)
-                flavor.Visible = true;
+            SetHomeFlavorVisible(true);
         }
         return true;
     }
@@ -184,10 +184,11 @@ public partial class Ch17 : ChapterBase
           .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         tw.TweenCallback(Callable.From(() =>
         {
-            flavor.Visible = true;
+            SetHomeFlavorVisible(true);
             var dm = DialogueManager.Instance;
             // 阳台亮起来时轻提桌面回声，不挡结局分支
-            dm.ShowMetaToast("后来 · 桌面", "耳机、便签、那一点光——屋里还有几处能点。");
+            if (!endingHomeArtApplied)
+                dm.ShowMetaToast("后来 · 桌面", "耳机、便签、那一点光——屋里还有几处能点。");
             dm.PlaySequence(ChapterId, "home", () =>
             {
                 dm.PlaySequence(ChapterId, DeskSequence(), () =>
@@ -234,7 +235,18 @@ public partial class Ch17 : ChapterBase
             _ => "res://assets/art/backgrounds/ending_hermit_cg.jpg",
         };
         if (home != null && ResourceLoader.Exists(path))
+        {
             home.Texture = GD.Load<Texture2D>(path);
+            endingHomeArtApplied = true;
+            SetHomeFlavorVisible(false);
+        }
+    }
+
+    /// <summary>结局 CG 构图和宿舍热点对不上，换图后关掉旧坐标。</summary>
+    private void SetHomeFlavorVisible(bool visible)
+    {
+        if (flavor != null)
+            flavor.Visible = visible && !endingHomeArtApplied;
     }
 
     private static string EndingKey() => GameManager.Instance.GetEndingType() switch

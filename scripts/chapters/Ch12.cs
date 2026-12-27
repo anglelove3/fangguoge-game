@@ -146,7 +146,7 @@ public partial class Ch12 : ChapterBase
 
         // 骑行层：底图 + 电机声先备好（层默认隐藏）
         ride.SetBackground(GD.Load<Texture2D>("res://assets/art/ride/v2_99km/backdrop_morning_1080p.jpg"));
-        if (!string.IsNullOrEmpty(cfg.ScooterSfx))
+        if (!string.IsNullOrEmpty(cfg.ScooterSfx) && ResourceLoader.Exists(cfg.ScooterSfx))
             ride.SetEngineStream(GD.Load<AudioStream>(cfg.ScooterSfx));
 
         UiSounds.WireAll(this);
@@ -620,7 +620,7 @@ public partial class Ch12 : ChapterBase
             // 雨停：第三次充电（按 charge1 分流：A 桩空即充 / B 排队只到 80%）
             ride.Resume();
             ride.SetRain(false);
-            ride.SetTint("noon");
+            ride.SetTint("dusk");
 
             dm.PlaySequence(ChapterId, "rain_end", () =>
             {
@@ -655,7 +655,7 @@ public partial class Ch12 : ChapterBase
         // 黄昏段的聊天解锁 + 到达路牌 + F19 黄昏横幅与彩蛋
         UnlockLineGate("dusk");
         LiveEvents.GiveUnread(cfg.JieContact, 2);
-        ride.ShowBanner(cfg.JieContact, "到哪了？天烧起来了。");
+        ride.ShowBanner(cfg.JieContact, "到哪了？雨停了。");
 
         ride.SetObjective(chargeIndex == 0
             ? "本关目标 · 黄昏临江：油还够，骑到街口"

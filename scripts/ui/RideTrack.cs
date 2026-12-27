@@ -239,6 +239,8 @@ public partial class RideTrack : Control
 
     public void SetEngineStream(AudioStream stream)
     {
+        if (engine == null)
+            return;
         if (stream is AudioStreamWav wav)
         {
             wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
