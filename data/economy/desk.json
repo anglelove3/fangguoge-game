@@ -46,7 +46,7 @@
       "unlock": "item",
       "name": "电影票",
       "hint": "有两张票，其中一张一直没舍得撕。",
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_ticket_train.png",
       "monologue": "两张电影票。她那张一直没舍得撕。票根比电影更长，长到后来你还会在某本书里摸到它。"
     },
     {
@@ -55,7 +55,7 @@
       "unlock": "item",
       "name": "便利贴",
       "hint": "有人用歪歪扭扭的字，叮嘱过吃饭。",
-      "icon": "res://assets/art/cards/card_notes.png",
+      "icon": "res://assets/art/items/icon_sticky_notes.png",
       "monologue": "她写给你的便利贴，字歪歪扭扭：今天记得吃饭。你当时觉得这是小事。后来才知道，被记得吃饭，本身就是一件大事。"
     },
     {
@@ -82,7 +82,7 @@
       "unlock": "item",
       "name": "约会票根",
       "hint": "只有两个人的那一晚，也许会留下票根。",
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_ticket_train.png",
       "monologue": "票根边角被你捏热了。那一桌冷场没有把你们吹散。散场以后，纸还在，人也不用假装只是顺路。"
     },
     {
@@ -100,7 +100,7 @@
       "unlock": "item",
       "name": "金卡",
       "hint": "冷场守到最好的那一桌，桌上会多一张亮的。",
-      "icon": "res://assets/art/items/item_gold_card.jpg",
+      "icon": "res://assets/art/items/item_gold_card.png",
       "monologue": "S 级才拆开的那张。它不证明你会说话，只证明那一晚你没有先逃。"
     },
     {
@@ -109,7 +109,7 @@
       "unlock": "item",
       "name": "去南昌的车票",
       "hint": "有一趟远门，车票会对折放好。",
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_ticket_train.png",
       "monologue": "他把两张车票夹进她书的最后一页。压平，合上，动作很轻。去南昌这件事，从一张纸开始变得具体。"
     },
     {
@@ -172,7 +172,7 @@
       "unlock": "shop",
       "name": "一小束向日葵",
       "hint": "花店收摊前，会剩下一小束朝阳的花。",
-      "icon": "res://assets/art/backgrounds/wallpaper_warm_v2.png",
+      "icon": "res://assets/art/items/gift_sunflower.png",
       "monologue": "花不隆重。插进杯子里，书桌就不再只是论文和充电器。你看了很久，没有拍照。"
     },
     {
@@ -181,7 +181,7 @@
       "unlock": "shop",
       "name": "空白票夹",
       "hint": "先把位置留着。票以后会有的。",
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_ticket_clip.png",
       "monologue": "夹子是空的。空着也没关系。有些约定要先有一个能放下的地方，才会真的发生。"
     },
     {
@@ -199,7 +199,7 @@
       "unlock": "shop",
       "name": "备用拨片",
       "hint": "琴盒夹层里，常常缺一枚薄的拨片。",
-      "icon": "res://assets/art/cards/cold_kazoo.jpg",
+      "icon": "res://assets/art/items/desk_pick.png",
       "monologue": "拨片很轻。扫弦的时候它几乎不存在，停下来才发现它还捏在指间。练琴的夜晚，靠这些小东西续上。"
     },
     {
@@ -208,7 +208,7 @@
       "unlock": "shop",
       "name": "空白磁带",
       "hint": "还有一盘带子，标签上只写了日期。",
-      "icon": "res://assets/art/cards/card_notes.png",
+      "icon": "res://assets/art/items/desk_cassette.png",
       "monologue": "空白磁带比录好的更安静。你没有立刻唱。有些声音要等自己愿意听的时候，再按下去。"
     },
     {
@@ -217,7 +217,7 @@
       "unlock": "shop",
       "name": "夹灯",
       "hint": "书架边缺一盏只照亮一页纸的灯。",
-      "icon": "res://assets/art/items/icon_orb.png",
+      "icon": "res://assets/art/items/desk_lampclip.png",
       "monologue": "夹灯的光很小。它不负责照亮整间宿舍，只负责让你看清眼前这一行。够了。"
     },
     {
@@ -226,7 +226,7 @@
       "unlock": "shop",
       "name": "小铁盒",
       "hint": "书桌上可以先放一只空铁盒。",
-      "icon": "res://assets/art/items/item_shell_pair.jpg",
+      "icon": "res://assets/art/items/desk_shellbox.png",
       "monologue": "铁盒先空着。盖子合上的声音很干脆。你忽然觉得，有些东西值得被单独收好，而不是混在抽屉里。"
     },
     {
@@ -235,7 +235,7 @@
       "unlock": "shop",
       "name": "旧交通卡",
       "hint": "卡套里也许还躺着一张余额不多的交通卡。",
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_metro_card.png",
       "monologue": "刷卡的声音一直没变。城市很大，这张卡只记得你坐过的那几站。你把它放在车票旁边，像给路留一个座位。"
     },
     {
@@ -244,7 +244,7 @@
       "unlock": "shop",
       "name": "变调夹",
       "hint": "驻唱之前，琴颈上也许会多一只夹子。",
-      "icon": "res://assets/art/cards/cold_beads.jpg",
+      "icon": "res://assets/art/items/desk_capo.png",
       "monologue": "夹上三品，同一首歌会亮一点。你唱给自己听的时候，也会用它。调高了，有些低声的句子反而更容易出口。"
     },
     {
@@ -253,7 +253,7 @@
       "unlock": "item",
       "name": "驻唱歌单边角",
       "hint": "酒吧那晚之后，琴盒夹层里多了一角纸。",
-      "icon": "res://assets/art/cards/cold_kazoo.jpg",
+      "icon": "res://assets/art/items/icon_bar_setlist.png",
       "monologue": "歌单边角被汗浸软了。你把今晚跟过的拍子记在空白处。台下不一定听，你还是把尾音收住了。"
     },
     {

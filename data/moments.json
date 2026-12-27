@@ -1,5 +1,5 @@
 {
-  "cover": "res://assets/art/chat/photo_riverside_v1.png",
+  "cover": "res://assets/art/chat/photo_riverside_cover.png",
   "posts": [
     {
       "id": "m6",
@@ -10,7 +10,7 @@
       "afterChapter": 4,
       "text": "又走到江边了。这边的风还是那么大，吹得人睁不开眼。",
       "images": [
-        "res://assets/art/chat/photo_riverside_v1.png"
+        "res://assets/art/chat/photo_riverside_ex.png"
       ],
       "likes": [
         "叶冰玉（高中同学）"
@@ -366,7 +366,7 @@
       "time": "2 天前",
       "text": "傍晚去江边走了走，风很舒服。突然有点想念高中。",
       "images": [
-        "res://assets/art/chat/photo_riverside_v1.png"
+        "res://assets/art/chat/photo_riverside_yebingyu.png"
       ],
       "likes": [
         "诚哥",
