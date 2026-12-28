@@ -398,8 +398,9 @@ public partial class DialogueBox : Control
         ApplyPortraitWash(id);
         KeepPortraitAbovePanel();
         FadePortraitIn(fromHidden: true);
-        // 她/他静帧换脸时轻弹一下圆框（无 Live2D 时也有反馈）
-        if (who != CharacterLive2D.Who.None && GameSettings.Instance?.ReduceMotion != true)
+        StartPortraitBreath();
+        // 换表情时轻弹一下圆框，再淡入（无 Live2D 时也有反馈）
+        if (GameSettings.Instance?.ReduceMotion != true)
             PunchPortraitRoot();
     }
 
@@ -411,10 +412,7 @@ public partial class DialogueBox : Control
     {
         if (portraitRect == null)
             return;
-        bool glossy = id == "luxun_round" || id == "jie_smile";
-        portraitRect.Modulate = glossy
-            ? new Color(1.02f, 0.94f, 0.84f, 1f)
-            : new Color(1.00f, 0.97f, 0.92f, 1f);
+        portraitRect.Modulate = new Color(1.00f, 0.97f, 0.92f, 1f);
         EnsurePortraitPaper();
     }
 
@@ -449,15 +447,37 @@ public partial class DialogueBox : Control
         portraitTween.TweenProperty(portraitRoot, "modulate:a", 1.0f, fromHidden ? 0.18f : 0.12f);
     }
 
+    private Tween breathTween;
+
+    private void StartPortraitBreath()
+    {
+        if (portraitRoot == null || GameSettings.Instance?.ReduceMotion == true)
+            return;
+        breathTween?.Kill();
+        portraitRoot.PivotOffset = portraitRoot.Size * 0.5f;
+        breathTween = CreateTween().SetLoops();
+        breathTween.TweenProperty(portraitRoot, "scale", new Vector2(1.012f, 1.018f), 1.85f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        breathTween.TweenProperty(portraitRoot, "scale", Vector2.One, 1.85f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+    }
+
     private void PunchPortraitRoot()
     {
         if (portraitRoot == null)
             return;
         portraitRoot.PivotOffset = portraitRoot.Size * 0.5f;
-        portraitRoot.Scale = Vector2.One * 1.04f;
+        portraitRoot.Scale = Vector2.One * 1.035f;
         var tw = CreateTween();
         tw.TweenProperty(portraitRoot, "scale", Vector2.One, 0.28f)
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        if (portraitRect != null)
+        {
+            var wash = portraitRect.Modulate;
+            portraitRect.Modulate = new Color(wash.R, wash.G, wash.B, 0.35f);
+            var fade = CreateTween();
+            fade.TweenProperty(portraitRect, "modulate:a", 1f, 0.16f);
+        }
     }
 
     /// <summary>
@@ -515,6 +535,7 @@ public partial class DialogueBox : Control
 
         // 对话框收起时，立绘也跟着收起
         portraitTween?.Kill();
+        breathTween?.Kill();
         portraitRoot.Visible = false;
         if (portraitLive != null)
             portraitLive.Visible = false;

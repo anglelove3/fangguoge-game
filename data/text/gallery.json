@@ -20,7 +20,7 @@
     },
     {
       "chapter": 3,
-      "bg": "res://assets/art/backgrounds/ch03_void_v2.jpg",
+      "bg": "res://assets/art/backgrounds/ch03_void_v3.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch03.jpg",
       "caption": "天平两端，一边是过去，一边是现在。"
     },
@@ -44,9 +44,9 @@
     },
     {
       "chapter": 7,
-      "bg": "res://assets/art/backgrounds/ch07_lab_v4.jpg",
+      "bg": "res://assets/art/backgrounds/ch07_lanting_v13.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch07.jpg",
-      "caption": "雨停的时候，湖边的路灯拖出很长的光。"
+      "caption": "雨还在下。湖对面的灯亮着，木桶里的热气一直没散。"
     },
     {
       "chapter": 8,
@@ -58,7 +58,7 @@
       "chapter": 9,
       "bg": "res://assets/art/backgrounds/ch09_wanjiang_v5.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch09.jpg",
-      "caption": "三点水落进杯子里，涟漪还没散。"
+      "caption": "圆桌上只剩一把空椅子，窗外的桥灯还亮着。"
     },
     {
       "chapter": 10,
@@ -74,9 +74,9 @@
     },
     {
       "chapter": 12,
-      "bg": "res://assets/art/backgrounds/ch12_road_v3.jpg",
+      "bg": "res://assets/art/ride/v2_99km/backdrop_morning_1080p.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch12.jpg",
-      "caption": "389 公里，一条国道直着往南。"
+      "caption": "99 公里，清晨的省道直着往南。"
     },
     {
       "chapter": 13,
@@ -88,19 +88,19 @@
       "chapter": 18,
       "bg": "res://assets/art/backgrounds/ch18_date_v3.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch18.jpg",
-      "caption": "石板路上并肩走着，只有两个人，和一桌冷场要守。"
+      "caption": "玻璃房靠窗只摆了一张桌子，灯是暖的。"
     },
     {
       "chapter": 14,
       "bg": "res://assets/art/backgrounds/ch14_gate_march_v2.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch14.jpg",
-      "caption": "她把 389 公里反过来走完，站在校门口。"
+      "caption": "她把 99 公里反过来走完，站在校门口。"
     },
     {
       "chapter": 15,
-      "bg": "res://assets/art/backgrounds/ch15_street_v4.jpg",
+      "bg": "res://assets/art/backgrounds/ch15_hall_v15.jpg",
       "thumb": "res://assets/art/gallery_thumbs/ch15.jpg",
-      "caption": "网咖通宵，那束光落在两个人脸上。"
+      "caption": "网咖大厅的灯还亮着，那一排屏幕把夜色切开。"
     },
     {
       "chapter": 16,
@@ -145,8 +145,8 @@
     {
       "chapter": 91,
       "name": "后来 · 晴天",
-      "bg": "res://assets/art/backgrounds/ch21_beach_day_v4.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ch21.jpg",
+      "bg": "res://assets/art/backgrounds/ending_sunny_cg.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ending_sunny.jpg",
       "caption": "阳台不大，刚好放两把椅子。天气晴的时候，她还是会先告诉你。",
       "unlockChoice": "ending_seen_1",
       "lockedText": "走到「晴天」那条后来，这里会亮。",
@@ -155,8 +155,8 @@
     {
       "chapter": 92,
       "name": "后来 · 南风",
-      "bg": "res://assets/art/backgrounds/ch20_wheel_night_v4.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ch20.jpg",
+      "bg": "res://assets/art/backgrounds/ending_south_cg.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ending_south.jpg",
       "caption": "风换了个方向。慢一点，也走到了。",
       "unlockChoice": "ending_seen_2",
       "lockedText": "走到「南风」那条后来，这里会亮。",
@@ -165,8 +165,8 @@
     {
       "chapter": 93,
       "name": "后来 · 寄居蟹",
-      "bg": "res://assets/art/backgrounds/dorm_break_night_v4.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ch05.jpg",
+      "bg": "res://assets/art/backgrounds/ending_hermit_cg.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ending_hermit.jpg",
       "caption": "壳换了几个。只是后来有个晴天，你破天荒地先开了一次口。",
       "unlockChoice": "ending_seen_3",
       "lockedText": "走到「寄居蟹」那条后来，这里会亮。",
@@ -175,8 +175,8 @@
     {
       "chapter": 94,
       "name": "后来 · 开始懂了",
-      "bg": "res://assets/art/backgrounds/ch17_meet_v2.jpg",
-      "thumb": "res://assets/art/gallery_thumbs/ch17.jpg",
+      "bg": "res://assets/art/backgrounds/ending_hidden_cg.jpg",
+      "thumb": "res://assets/art/gallery_thumbs/ending_hidden.jpg",
       "caption": "要收好的从来不是东西，是当时没说出口的话。",
       "unlockChoice": "ending_seen_4",
       "lockedText": "走到隐藏结局「开始懂了」，这里会亮。",

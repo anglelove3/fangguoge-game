@@ -1211,7 +1211,7 @@ public partial class AiChatPage : PhoneAppPage
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         var (_, box, _) = MakeHeader(DeepBlue);
-        AddBackAndTitle(box, PhoneData.App("ai")?.Name ?? "DeepSeek", Colors.White);
+        AddBackAndTitle(box, PhoneData.App("ai")?.Name ?? "问问", Colors.White);
 
         scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         scroll.AnchorRight = 1f;
@@ -1610,7 +1610,7 @@ public partial class SearchAppPage : PhoneAppPage
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         var (_, box, _) = MakeHeader(BaiduBlue);
-        AddBackAndTitle(box, PhoneData.App("baidu")?.Name ?? "百度", Colors.White);
+        AddBackAndTitle(box, PhoneData.App("baidu")?.Name ?? "搜索", Colors.White);
 
         var scroll = new ScrollContainer { MouseFilter = MouseFilterEnum.Stop };
         scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

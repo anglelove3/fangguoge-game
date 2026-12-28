@@ -56,7 +56,7 @@
     },
     {
       "id": "shop_umbrella",
-      "icon": "res://assets/art/cards/cold_window.jpg",
+      "icon": "res://assets/art/items/shop_umbrella.png",
       "name": "借来的伞",
       "source": "shop",
       "sourceName": "晚风小卖部",

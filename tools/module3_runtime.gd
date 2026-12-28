@@ -105,7 +105,7 @@ func _check_ride() -> void:
 		ride.call("enable_ride_gameplay")
 	if not ride.get("RideGameplayOn"):
 		_fail("EnableRideGameplay did not stick")
-	ride.call("SetBattery", 100.0, "满电出门")
+	ride.call("SetBattery", 100.0, "满油出发")
 	ride.call("Start", -14.0)
 	var start: float = ride.get("BatteryPercent")
 	for i in 24:

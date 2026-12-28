@@ -11,13 +11,13 @@
       "id": "ticket",
       "nameKey": "ch03.card_ticket",
       "descKey": "ch03.card_ticket_sub",
-      "icon": "res://assets/art/cards/card_ticket.png"
+      "icon": "res://assets/art/items/icon_ticket_train.png"
     },
     {
       "id": "notes",
       "nameKey": "ch03.card_notes",
       "descKey": "ch03.card_notes_sub",
-      "icon": "res://assets/art/cards/card_notes.png"
+      "icon": "res://assets/art/items/icon_sticky_notes.png"
     },
     {
       "id": "scarf",
@@ -59,7 +59,7 @@
       "id": "moment_stub",
       "nameKey": "bag.item_moment_stub",
       "descKey": "bag.item_moment_stub_desc",
-      "icon": "res://assets/art/cards/card_ticket.png"
+      "icon": "res://assets/art/items/icon_ticket_train.png"
     },
     {
       "id": "moment_photo",
@@ -71,7 +71,7 @@
       "id": "gold_card",
       "nameKey": "bag.item_gold_card",
       "descKey": "bag.item_gold_card_desc",
-      "icon": "res://assets/art/items/item_gold_card.jpg"
+      "icon": "res://assets/art/items/item_gold_card.png"
     },
     {
       "id": "cold_album",
@@ -83,7 +83,7 @@
       "id": "train_tickets",
       "nameKey": "bag.item_train_tickets",
       "descKey": "bag.item_train_tickets_desc",
-      "icon": "res://assets/art/cards/card_ticket.png"
+      "icon": "res://assets/art/items/icon_ticket_train.png"
     },
     {
       "id": "ganjiang_photo",
@@ -101,7 +101,7 @@
       "id": "bar_setlist",
       "nameKey": "bag.item_bar_setlist",
       "descKey": "bag.item_bar_setlist_desc",
-      "icon": "res://assets/art/cards/cold_kazoo.jpg"
+      "icon": "res://assets/art/items/icon_bar_setlist.png"
     },
     {
       "id": "rain_letter",

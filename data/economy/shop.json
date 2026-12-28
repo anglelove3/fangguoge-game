@@ -51,7 +51,7 @@
       "name": "一小束向日葵",
       "blurb": "花店收摊前剩下的。不隆重，刚好能拿在手里。",
       "price": 36,
-      "icon": "res://assets/art/backgrounds/wallpaper_warm_v2.png",
+      "icon": "res://assets/art/items/gift_sunflower.png",
       "fromChapter": 9
     },
     {
@@ -60,7 +60,7 @@
       "name": "空白票夹",
       "blurb": "先把位置留着。票以后会有的。",
       "price": 24,
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_ticket_clip.png",
       "fromChapter": 3
     },
     {
@@ -109,7 +109,7 @@
       "name": "借来的伞",
       "blurb": "冷场牌。后排产暖场，血比座位厚，不催人开口。",
       "price": 52,
-      "icon": "res://assets/art/cards/cold_window.jpg",
+      "icon": "res://assets/art/items/shop_umbrella.png",
       "cardId": "shop_umbrella",
       "fromChapter": 7
     },
@@ -178,7 +178,7 @@
       "name": "备用拨片",
       "blurb": "薄的那枚。扫弦时不容易刮到品丝。",
       "price": 18,
-      "icon": "res://assets/art/cards/cold_kazoo.jpg",
+      "icon": "res://assets/art/items/desk_pick.png",
       "fromChapter": 1
     },
     {
@@ -187,7 +187,7 @@
       "name": "空白磁带",
       "blurb": "还没录。标签上只写了日期。",
       "price": 22,
-      "icon": "res://assets/art/cards/card_notes.png",
+      "icon": "res://assets/art/items/desk_cassette.png",
       "fromChapter": 1
     },
     {
@@ -196,7 +196,7 @@
       "name": "夹灯",
       "blurb": "夹在书架边。光只照亮摊开的那一页。",
       "price": 20,
-      "icon": "res://assets/art/items/icon_orb.png",
+      "icon": "res://assets/art/items/desk_lampclip.png",
       "fromChapter": 1
     },
     {
@@ -205,7 +205,7 @@
       "name": "小铁盒",
       "blurb": "先空着。以后也许会放进一对贝壳。",
       "price": 26,
-      "icon": "res://assets/art/items/item_shell_pair.jpg",
+      "icon": "res://assets/art/items/desk_shellbox.png",
       "fromChapter": 1
     },
     {
@@ -214,7 +214,7 @@
       "name": "旧交通卡",
       "blurb": "余额不多。刷卡的声音倒是一直没变。",
       "price": 18,
-      "icon": "res://assets/art/cards/card_ticket.png",
+      "icon": "res://assets/art/items/icon_metro_card.png",
       "fromChapter": 2
     },
     {
@@ -223,7 +223,7 @@
       "name": "变调夹",
       "blurb": "夹上三品，同一首歌会亮一点。",
       "price": 30,
-      "icon": "res://assets/art/cards/cold_beads.jpg",
+      "icon": "res://assets/art/items/desk_capo.png",
       "fromChapter": 5
     }
   ]

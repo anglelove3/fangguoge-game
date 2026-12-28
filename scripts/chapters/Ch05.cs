@@ -18,6 +18,7 @@ public partial class Ch05 : ChapterBase
 {
     private const string ChapterId = "ch05";
 
+    private TextureRect background;
     private Control hotspotsRoot;
     private Label hintLabel;
     private Button phoneBtn;
@@ -36,10 +37,14 @@ public partial class Ch05 : ChapterBase
 
         AudioManager.Instance?.PlayBgm(AudioManager.BgmExDark, -15f, 2.0f); // 分手当夜——沉重比孤独更贴（第二十四轮 F35）
 
+        background = GetNode<TextureRect>("Background");
         hotspotsRoot = GetNode<Control>("Hotspots");
         hintLabel = GetNode<Label>("HintLabel");
         phoneBtn = GetNode<Button>("Hotspots/PhoneBtn");
         bedBtn = GetNode<Button>("Hotspots/BedBtn");
+
+        // 开场还在咖啡馆外的雨夜街口，回到宿舍再切回宿舍夜景。
+        background.Texture = GD.Load<Texture2D>("res://assets/art/backgrounds/ch15_street_v4.jpg");
 
         phoneBtn.Pressed += OnPhonePressed;
         bedBtn.Pressed += OnBedPressed;
@@ -66,19 +71,7 @@ public partial class Ch05 : ChapterBase
         if (TryResumeChapter())
             return;
 
-        DialogueManager.Instance.PlaySequence(ChapterId, "intro", () =>
-        {
-            // 宿舍门口先站一会儿：阳台烟，再进门（arrive）
-            DialogueManager.Instance.PlayLines(new System.Collections.Generic.List<DialogueLine>
-            {
-                new() { Speaker = "我", Text = "（走到宿舍楼下的时候，脚有点沉。）" },
-                new() { Speaker = "我", Text = "（先去阳台站一会儿。烟点着了，火很小。）" },
-            }, () =>
-            {
-                AddChild(new BalconyLight(() =>
-                    DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OnArriveFinished)));
-            });
-        });
+        DialogueManager.Instance.PlaySequence(ChapterId, "intro", ShowDormThenArrive);
     }
 
     public override void _Process(double delta)
@@ -106,6 +99,27 @@ public partial class Ch05 : ChapterBase
             return false;
         OnPhonePressed();
         return true;
+    }
+
+    private void ShowDormThenArrive()
+    {
+        ShowDormBackground();
+        DialogueManager.Instance.PlayLines(new System.Collections.Generic.List<DialogueLine>
+        {
+            new() { Speaker = "我", Text = "（走到宿舍楼下的时候，脚有点沉。）" },
+            new() { Speaker = "我", Text = "（先去阳台站一会儿。烟点着了，火很小。）" },
+        }, () =>
+        {
+            AddChild(new BalconyLight(() =>
+                DialogueManager.Instance.PlaySequence(ChapterId, "arrive", OnArriveFinished)));
+        });
+    }
+
+    private void ShowDormBackground()
+    {
+        if (background == null)
+            return;
+        background.Texture = GD.Load<Texture2D>("res://assets/art/backgrounds/dorm_break_night_v4.jpg");
     }
 
     private void OnArriveFinished()

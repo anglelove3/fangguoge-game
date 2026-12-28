@@ -17,13 +17,13 @@
       { "speaker": "江晚萤", "text": "那就放着。南风又不催人。", "portrait": "jie_shy" }
     ],
     "finale_south_ride_safe": [
-      { "speaker": "", "text": "（窗外的风停了一停。她看着他的手，像还记得那次充电。）" },
-      { "speaker": "江晚萤", "text": "三百八十九公里，你选了先充满。后来我也学会了，不把路走成一口气。", "portrait": "jie_smile" },
+      { "speaker": "", "text": "（窗外的风停了一停。她看着他的手，像还记得那次加油。）" },
+      { "speaker": "江晚萤", "text": "九十九公里，你选了先加满。后来我也学会了，不把路走成一口气。", "portrait": "jie_smile" },
       { "speaker": "我", "text": "慢一点。到了，汤还热。" }
     ],
     "finale_south_ride_gamble": [
-      { "speaker": "", "text": "（窗外的风停了一停。她看着他的手，像还记得那次没电。）" },
-      { "speaker": "江晚萤", "text": "三百八十九公里，最后几里你是推着走的。我在街口看见你，车灯已经暗了。", "portrait": "jie_smile" },
+      { "speaker": "", "text": "（窗外的风停了一停。她看着他的手，像还记得那次油尽。）" },
+      { "speaker": "江晚萤", "text": "九十九公里，最后几里你是推着走的。我在街口看见你，车灯已经暗了。", "portrait": "jie_smile" },
       { "speaker": "我", "text": "推着也算到。南边的路，本来就不只一种走法。" }
     ],
     "finale_south_close": [
