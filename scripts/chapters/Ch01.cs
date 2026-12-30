@@ -48,8 +48,9 @@ public partial class Ch01 : ChapterBase
         glows["group"] = HotspotGlow.Attach(groupBtn);
 
         // 第十五轮：热点按"美术图坐标"登记（窗口不成 16:9 时背景会偏移，热点跟着走）
-        ArtAnchor.TrackFraction(menuBtn, new Rect2(0.37f, 0.03f, 0.14f, 0.20f));
-        ArtAnchor.TrackFraction(groupBtn, new Rect2(0.26f, 0.42f, 0.48f, 0.36f));
+        // 新水彩是 16:9 满幅：菜单热点落在桌面正中，大家热点罩住辣子鸡和席位，不吞整屏。
+        ArtAnchor.TrackFraction(menuBtn, new Rect2(0.355f, 0.752f, 0.270f, 0.072f));
+        ArtAnchor.TrackFraction(groupBtn, new Rect2(0.145f, 0.568f, 0.700f, 0.247f));
 
         // "点万物有回应"：墙上的菜牌、门口的红灯笼、手边的茶碗（data/flavor/ch01.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch01"));
