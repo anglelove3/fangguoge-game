@@ -159,7 +159,7 @@ public static class DataStore
         Cast.Find(c => c.Id == id);
 
     /// <summary>
-    /// 按台词里的称呼取人物。称呼可能写成"俊杰"，而角色卡里叫"俊杰（师弟）"，
+    /// 按台词里的称呼取人物。称呼可能写成"子轩"，而角色卡里叫"子轩（师弟）"，
     /// 所以先剥掉全角括号里的注释，再双向 Contains 比对；别名（aka）同样参与匹配。
     /// </summary>
     public static CharacterEntry CharacterBySpeaker(string speaker)

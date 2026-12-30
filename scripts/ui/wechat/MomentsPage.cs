@@ -501,6 +501,7 @@ public partial class MomentsPage : Control
             Texture = GD.Load<Texture2D>(WeChatData.MyAvatarPath),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             CustomMinimumSize = new Vector2(112, 112),
             MouseFilter = MouseFilterEnum.Ignore,
         };
@@ -930,6 +931,7 @@ public partial class MomentsPage : Control
                 Texture = GD.Load<Texture2D>(post.Avatar),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                TextureFilter = TextureFilterEnum.LinearWithMipmaps,
                 CustomMinimumSize = new Vector2(size, size),
                 SizeFlagsVertical = SizeFlags.ShrinkBegin, // 顶对齐，别被动态高度拉成竖条
                 MouseFilter = MouseFilterEnum.Ignore,
