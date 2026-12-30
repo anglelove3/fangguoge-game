@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// 主菜单抽屉：把「玩法 / 回忆 / 档案」收进一层浮层，外面只留开始/继续/三抽屉/设置/退出。
+/// 主菜单抽屉：玩法 / 养成 / 生活 / 回忆 / 档案从手册右缘纸签打开。
 /// </summary>
 public static class MenuDrawer
 {

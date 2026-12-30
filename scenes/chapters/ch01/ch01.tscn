@@ -132,10 +132,10 @@ theme_override_styles/disabled = SubResource("SB_hot_disabled")
 [node name="GroupBtn" type="Button" parent="Hotspots"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.04
-anchor_top = 0.16
-anchor_right = 0.98
-anchor_bottom = 0.82
+anchor_left = 0.26
+anchor_top = 0.42
+anchor_right = 0.74
+anchor_bottom = 0.78
 grow_horizontal = 2
 grow_vertical = 2
 mouse_default_cursor_shape = 2

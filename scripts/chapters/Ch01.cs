@@ -49,7 +49,7 @@ public partial class Ch01 : ChapterBase
 
         // 第十五轮：热点按"美术图坐标"登记（窗口不成 16:9 时背景会偏移，热点跟着走）
         ArtAnchor.TrackFraction(menuBtn, new Rect2(0.37f, 0.03f, 0.14f, 0.20f));
-        ArtAnchor.TrackFraction(groupBtn, new Rect2(0.04f, 0.16f, 0.94f, 0.66f));
+        ArtAnchor.TrackFraction(groupBtn, new Rect2(0.26f, 0.42f, 0.48f, 0.36f));
 
         // "点万物有回应"：墙上的菜牌、门口的红灯笼、手边的茶碗（data/flavor/ch01.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch01"));

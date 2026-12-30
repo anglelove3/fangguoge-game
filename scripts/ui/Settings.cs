@@ -90,6 +90,20 @@ public partial class Settings : Control
             gs.AmbienceVolume = value;
             AudioManager.Instance?.RefreshVolumes();
         });
+        var ambienceMute = new CheckButton
+        {
+            Text = DataStore.Text("settings.ambience_mute"),
+            ButtonPressed = gs.AmbienceMuted,
+        };
+        ambienceMute.AddThemeFontSizeOverride("font_size", 26);
+        ambienceMute.AddThemeColorOverride("font_color", InkNormal);
+        ambienceMute.Toggled += pressed =>
+        {
+            gs.AmbienceMuted = pressed;
+            gs.Save();
+            AudioManager.Instance?.RefreshVolumes();
+        };
+        box.AddChild(ambienceMute);
         AddSection(box, DataStore.Text("settings.sec_text"));
         AddSliderRow(box, DataStore.Text("settings.dialog_alpha"), (gs.DialogAlpha - 0.55f) / 0.45f, value =>
         {
@@ -422,6 +436,7 @@ public partial class Settings : Control
             gs.MusicVolume = 0.7f;
             gs.SfxVolume = 1.0f;
             gs.AmbienceVolume = 1.0f;
+            gs.AmbienceMuted = false;
             gs.DialogAlpha = 1.0f;
             gs.TextSpeed = 0.45f;
             gs.AutoSpeed = 0.5f;

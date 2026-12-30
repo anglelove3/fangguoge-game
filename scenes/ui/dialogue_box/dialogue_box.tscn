@@ -1,35 +1,45 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/DialogueBox.cs" id="1_box"]
-[ext_resource type="Shader" path="res://assets/shaders/circle_mask.gdshader" id="2_circle"]
+[ext_resource type="Shader" path="res://assets/shaders/portrait_vignette.gdshader" id="2_vig"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 40.0
-content_margin_top = 24.0
+content_margin_top = 22.0
 content_margin_right = 40.0
-content_margin_bottom = 18.0
-bg_color = Color(0.05, 0.05, 0.09, 0.85)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
+content_margin_bottom = 16.0
+bg_color = Color(0.97, 0.94, 0.87, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.46, 0.32, 0.18, 0.55)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
 corner_detail = 18
+shadow_color = Color(0.16, 0.09, 0.04, 0.28)
+shadow_size = 14
+shadow_offset = Vector2(0, 5)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ring"]
-bg_color = Color(0.05, 0.05, 0.09, 0.92)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.831, 0.647, 0.455, 0.95)
-corner_radius_top_left = 132
-corner_radius_top_right = 132
-corner_radius_bottom_right = 132
-corner_radius_bottom_left = 132
-corner_detail = 64
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_polaroid"]
+bg_color = Color(0.96, 0.93, 0.86, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.50, 0.36, 0.55)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.12, 0.07, 0.03, 0.38)
+shadow_size = 12
+shadow_offset = Vector2(0, 5)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_circle"]
-shader = ExtResource("2_circle")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vig"]
+shader = ExtResource("2_vig")
 
 [node name="DialogueBox" type="Control"]
 layout_mode = 3
@@ -49,9 +59,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -720.0
-offset_top = -310.0
+offset_top = -300.0
 offset_right = 720.0
-offset_bottom = -56.0
+offset_bottom = -40.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -112,9 +122,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -700.0
-offset_top = -580.0
-offset_right = -436.0
-offset_bottom = -332.0
+offset_top = -596.0
+offset_right = -468.0
+offset_bottom = -328.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -127,20 +137,21 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_ring")
+theme_override_styles/panel = SubResource("StyleBoxFlat_polaroid")
 
 [node name="Portrait" type="TextureRect" parent="PortraitRoot"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = -42.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-material = SubResource("ShaderMaterial_circle")
+material = SubResource("ShaderMaterial_vig")
 expand_mode = 1
 stretch_mode = 6
+texture_filter = 4
