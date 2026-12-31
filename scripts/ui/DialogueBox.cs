@@ -30,13 +30,17 @@ public partial class DialogueBox : Control
     private Label autoBadge;   // "自动播放中"小角标（第十一轮）
     private Control panel;
 
-    // 立绘（圆形头像）：静帧 TextureRect + 可选 Live2D 槽（江晚萤/陆洵有模型时）
+    // 立绘（拍立得纸框）：静帧 TextureRect + 可选 Live2D 槽（江晚萤/陆洵有模型时）
     private Control portraitRoot;
     private TextureRect portraitRect;
     private Live2DPortraitHost portraitLive;
+    private Control portraitWell;
     private Tween portraitTween;
     private string currentPortraitId = "";
     private CharacterLive2D.Who currentLiveWho = CharacterLive2D.Who.None;
+    private const float BottomGap = 40f;
+    private const float PortraitW = 232f;
+    private const float PortraitH = 268f;
 
     // 立绘贴图缓存：id → 贴图（避免每次说话都重新读盘）
     private static readonly Dictionary<string, Texture2D> portraitCache = new();
@@ -76,6 +80,7 @@ public partial class DialogueBox : Control
         autoBadge = GetNode<Label>("AutoBadge");
         portraitRoot = GetNode<Control>("PortraitRoot");
         portraitRect = GetNode<TextureRect>("PortraitRoot/Portrait");
+        EnsurePolaroidFrame();
         EnsurePortraitLiveHost();
 
         // 文案搬到 data/text/ui_text.json，想改字不用回这里（试玩反馈 C6）
@@ -153,18 +158,18 @@ public partial class DialogueBox : Control
 
         var paper = new StyleBoxFlat
         {
-            BgColor = new Color(0.97f, 0.94f, 0.87f, 0.96f),
-            BorderColor = new Color(0.42f, 0.30f, 0.18f, 0.62f),
-            ShadowColor = new Color(0.22f, 0.12f, 0.06f, 0.22f),
-            ShadowSize = 12,
-            ShadowOffset = new Vector2(0, 4),
+            BgColor = new Color(0.975f, 0.945f, 0.875f, 0.96f),
+            BorderColor = new Color(0.46f, 0.32f, 0.18f, 0.58f),
+            ShadowColor = new Color(0.16f, 0.09f, 0.04f, 0.30f),
+            ShadowSize = 16,
+            ShadowOffset = new Vector2(0, 6),
             ContentMarginLeft = 36,
             ContentMarginTop = 18,
             ContentMarginRight = 36,
             ContentMarginBottom = 14,
         };
         paper.SetBorderWidthAll(1);
-        paper.SetCornerRadiusAll(10);
+        paper.SetCornerRadiusAll(16);
         paperPanel.AddThemeStyleboxOverride("panel", paper);
         nameLabel.AddThemeColorOverride("font_color", new Color(0.40f, 0.28f, 0.14f));
         textLabel.AddThemeColorOverride("default_color", new Color(0.20f, 0.14f, 0.10f));
@@ -178,7 +183,10 @@ public partial class DialogueBox : Control
         if (panel == null || !IsInstanceValid(panel))
             return;
         float h = Mathf.Clamp(panel.GetCombinedMinimumSize().Y, 128f, 420f);
-        panel.OffsetTop = -48f - h;
+        // 底边始终离窗口 36–44px。场景里的 offset_bottom 会被 Fit/弹出动画改掉，这里每帧钉死。
+        panel.GrowVertical = GrowDirection.Begin;
+        panel.OffsetBottom = -BottomGap;
+        panel.OffsetTop = -BottomGap - h;
         panelBasePos = panel.Position;
         panelBaseCaptured = true;
         // "自动播放中"角标贴着面板上沿走
@@ -197,8 +205,7 @@ public partial class DialogueBox : Control
     {
         if (portraitRoot == null || !IsInstanceValid(portraitRoot) || panel == null)
             return;
-        const float portraitH = 248f;
-        const float gap = 22f;
+        const float gap = 18f;
         // 用面板真实上沿，避免弹出动画改 Position 后 OffsetTop 对不上
         float panelTop = panel.GetGlobalRect().Position.Y;
         float parentTop = GetGlobalRect().Position.Y;
@@ -208,9 +215,10 @@ public partial class DialogueBox : Control
         portraitRoot.AnchorTop = 0f;
         portraitRoot.AnchorBottom = 0f;
         portraitRoot.OffsetLeft = -700f;
-        portraitRoot.OffsetRight = -436f;
-        portraitRoot.OffsetTop = bottom - portraitH;
+        portraitRoot.OffsetRight = -700f + PortraitW;
+        portraitRoot.OffsetTop = bottom - PortraitH;
         portraitRoot.OffsetBottom = bottom;
+        portraitRoot.Scale = Vector2.One;
         portraitRoot.MoveToFront();
     }
 
@@ -299,7 +307,7 @@ public partial class DialogueBox : Control
             if (s.X >= 32f && s.Y >= 32f)
                 return s;
         }
-        return new Vector2(248, 248);
+        return new Vector2(204, 204);
     }
 
     private void EnsurePortraitLiveHost()
@@ -314,12 +322,9 @@ public partial class DialogueBox : Control
             Visible = false,
             ClipContents = true,
         };
+        var host = portraitWell ?? portraitRoot;
         portraitLive.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        portraitLive.OffsetLeft = 8;
-        portraitLive.OffsetTop = 8;
-        portraitLive.OffsetRight = -8;
-        portraitLive.OffsetBottom = -8;
-        portraitRoot.AddChild(portraitLive);
+        host.AddChild(portraitLive);
         portraitLive.CustomMinimumSize = size;
     }
 
@@ -398,10 +403,6 @@ public partial class DialogueBox : Control
         ApplyPortraitWash(id);
         KeepPortraitAbovePanel();
         FadePortraitIn(fromHidden: true);
-        StartPortraitBreath();
-        // 换表情时轻弹一下圆框，再淡入（无 Live2D 时也有反馈）
-        if (GameSettings.Instance?.ReduceMotion != true)
-            PunchPortraitRoot();
     }
 
     /// <summary>
@@ -413,29 +414,41 @@ public partial class DialogueBox : Control
         if (portraitRect == null)
             return;
         portraitRect.Modulate = new Color(1.00f, 0.97f, 0.92f, 1f);
-        EnsurePortraitPaper();
+        portraitRect.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
-    private TextureRect portraitPaper;
-
-    private void EnsurePortraitPaper()
+    /// <summary>把旧圆框改成拍立得：1:1 画面、暖白卡纸、底边更厚。</summary>
+    private void EnsurePolaroidFrame()
     {
-        if (portraitRoot == null)
+        if (portraitRoot == null || portraitRect == null)
             return;
-        if (portraitPaper != null && GodotObject.IsInstanceValid(portraitPaper))
+        portraitRoot.ClipContents = false;
+        portraitRect.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        portraitRect.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        portraitRect.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
+
+        if (portraitWell != null && GodotObject.IsInstanceValid(portraitWell))
             return;
-        portraitPaper = new TextureRect
+
+        portraitWell = new Control
         {
-            Name = "PortraitPaper",
+            Name = "PhotoWell",
             MouseFilter = MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Tile,
-            Modulate = new Color(1f, 0.96f, 0.88f, 0.18f),
+            ClipContents = true,
         };
-        portraitPaper.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        if (ResourceLoader.Exists("res://assets/ride/paper_grain.jpg"))
-            portraitPaper.Texture = GD.Load<Texture2D>("res://assets/ride/paper_grain.jpg");
-        portraitRoot.AddChild(portraitPaper);
+        portraitWell.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        portraitWell.OffsetLeft = 14;
+        portraitWell.OffsetTop = 14;
+        portraitWell.OffsetRight = -14;
+        portraitWell.OffsetBottom = -42;
+        portraitRoot.AddChild(portraitWell);
+
+        portraitRect.Reparent(portraitWell, false);
+        portraitRect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        portraitRect.OffsetLeft = 0;
+        portraitRect.OffsetTop = 0;
+        portraitRect.OffsetRight = 0;
+        portraitRect.OffsetBottom = 0;
     }
 
     private void FadePortraitIn(bool fromHidden = true)
@@ -445,39 +458,6 @@ public partial class DialogueBox : Control
             portraitRoot.Modulate = new Color(1, 1, 1, 0);
         portraitTween = CreateTween();
         portraitTween.TweenProperty(portraitRoot, "modulate:a", 1.0f, fromHidden ? 0.18f : 0.12f);
-    }
-
-    private Tween breathTween;
-
-    private void StartPortraitBreath()
-    {
-        if (portraitRoot == null || GameSettings.Instance?.ReduceMotion == true)
-            return;
-        breathTween?.Kill();
-        portraitRoot.PivotOffset = portraitRoot.Size * 0.5f;
-        breathTween = CreateTween().SetLoops();
-        breathTween.TweenProperty(portraitRoot, "scale", new Vector2(1.012f, 1.018f), 1.85f)
-            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        breathTween.TweenProperty(portraitRoot, "scale", Vector2.One, 1.85f)
-            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-    }
-
-    private void PunchPortraitRoot()
-    {
-        if (portraitRoot == null)
-            return;
-        portraitRoot.PivotOffset = portraitRoot.Size * 0.5f;
-        portraitRoot.Scale = Vector2.One * 1.035f;
-        var tw = CreateTween();
-        tw.TweenProperty(portraitRoot, "scale", Vector2.One, 0.28f)
-            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        if (portraitRect != null)
-        {
-            var wash = portraitRect.Modulate;
-            portraitRect.Modulate = new Color(wash.R, wash.G, wash.B, 0.35f);
-            var fade = CreateTween();
-            fade.TweenProperty(portraitRect, "modulate:a", 1f, 0.16f);
-        }
     }
 
     /// <summary>
@@ -508,7 +488,11 @@ public partial class DialogueBox : Control
             .SetEase(Tween.EaseType.Out)
             .SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(panel, "modulate:a", 1.0f, 0.18f);
-        tween.Chain().TweenCallback(Callable.From(KeepPortraitAbovePanel));
+        tween.Chain().TweenCallback(Callable.From(() =>
+        {
+            FitPanel();
+            KeepPortraitAbovePanel();
+        }));
         KeepPortraitAbovePanel();
     }
 
@@ -535,8 +519,8 @@ public partial class DialogueBox : Control
 
         // 对话框收起时，立绘也跟着收起
         portraitTween?.Kill();
-        breathTween?.Kill();
         portraitRoot.Visible = false;
+        portraitRoot.Scale = Vector2.One;
         if (portraitLive != null)
             portraitLive.Visible = false;
         currentPortraitId = "";
@@ -554,6 +538,13 @@ public partial class DialogueBox : Control
     public override void _Process(double delta)
     {
         if (!Visible) return;
+
+        if (panel != null && panel.Visible)
+        {
+            // 窗口拉伸后仍钉住底边呼吸缝，避免又贴回 0px
+            if (!Mathf.IsEqualApprox(panel.OffsetBottom, -BottomGap))
+                FitPanel();
+        }
 
         if (portraitRoot != null && portraitRoot.Visible)
             KeepPortraitAbovePanel();

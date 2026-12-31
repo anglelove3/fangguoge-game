@@ -129,16 +129,22 @@ public partial class DialogueManager : CanvasLayer
 		var tree = GetTree();
 		if (tree == null)
 			return;
-		foreach (var n in new[] { "BagButton", "BackButton", "ChapterObjectiveHud" })
+		foreach (var n in new[] { "BagButton", "BackButton", "ChapterObjectiveHud", "ChapterTipHud", "TipButton" })
 		{
 			var node = tree.Root.FindChild(n, recursive: true, owned: false);
 			if (node is CanvasItem ci)
 				ci.Visible = visible;
 		}
 		if (!visible)
+		{
 			ChapterObjectiveHud.SetVisibleGlobal(false);
+			ChapterTipHud.SetVisibleGlobal(false);
+		}
 		else
+		{
 			ChapterObjectiveHud.SetVisibleGlobal(true);
+			ChapterTipHud.SetVisibleGlobal(true);
+		}
 	}
 
 	/// <summary>数值飘字（选项之外的地方加了好感/勇气时也能提示玩家）</summary>

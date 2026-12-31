@@ -33,6 +33,9 @@ public partial class GameSettings : Node
     /// <summary>环境音音量（第四轨：雨声/风声/江水底噪，独立于音效）</summary>
     public float AmbienceVolume { get; set; } = 1.0f;
 
+    /// <summary>关闭环境音：滑条仍记住上次音量，打开后立刻恢复</summary>
+    public bool AmbienceMuted { get; set; } = false;
+
     /// <summary>对话框底板不透明度（0.55~1：纸感场景里有人喜欢更透）</summary>
     public float DialogAlpha { get; set; } = 1.0f;
 
@@ -121,6 +124,7 @@ public partial class GameSettings : Node
         MusicVolume = (float)cfg.GetValue(Section, "music", MusicVolume);
         SfxVolume = (float)cfg.GetValue(Section, "sfx", SfxVolume);
         AmbienceVolume = (float)cfg.GetValue(Section, "ambience", AmbienceVolume);
+        AmbienceMuted = (bool)cfg.GetValue(Section, "ambience_muted", AmbienceMuted);
         DialogAlpha = Mathf.Clamp((float)cfg.GetValue(Section, "dialog_alpha", DialogAlpha), 0.55f, 1f);
         ReduceMotion = (bool)cfg.GetValue(Section, "reduce_motion", ReduceMotion);
         ShowcaseHints = (bool)cfg.GetValue(Section, "showcase_hints", ShowcaseHints);
@@ -143,6 +147,7 @@ public partial class GameSettings : Node
         cfg.SetValue(Section, "music", MusicVolume);
         cfg.SetValue(Section, "sfx", SfxVolume);
         cfg.SetValue(Section, "ambience", AmbienceVolume);
+        cfg.SetValue(Section, "ambience_muted", AmbienceMuted);
         cfg.SetValue(Section, "dialog_alpha", DialogAlpha);
         cfg.SetValue(Section, "reduce_motion", ReduceMotion);
         cfg.SetValue(Section, "showcase_hints", ShowcaseHints);

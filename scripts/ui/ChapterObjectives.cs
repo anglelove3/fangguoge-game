@@ -100,12 +100,16 @@ public static class ChapterObjectives
     }
 }
 
-/// <summary>左上角纸笺目标条：本幕一句 + 2～3 条勾选。</summary>
+/// <summary>左上角纸笺目标条：本幕一句 + 2～3 条勾选。可收成一条窄纸签。</summary>
 public partial class ChapterObjectiveHud : Control
 {
     private int chapter;
     private Label beatLabel;
     private VBoxContainer goalBox;
+    private PanelContainer panel;
+    private Button foldBtn;
+    private bool collapsed;
+    private const float HudWidth = 304f;
     private static readonly List<ChapterObjectiveHud> Live = new();
 
     public static void Show(ChapterBase host)
@@ -157,11 +161,6 @@ public partial class ChapterObjectiveHud : Control
         GameManager.ChoiceRecorded += OnChoice;
     }
 
-    public override void _ExitTree()
-    {
-        Live.Remove(this);
-        GameManager.ChoiceRecorded -= OnChoice;
-    }
 
     private void OnChoice(string _id, int _opt) => Refresh();
 
@@ -171,31 +170,60 @@ public partial class ChapterObjectiveHud : Control
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsPreset(LayoutPreset.TopLeft);
         OffsetLeft = 24;
-        OffsetTop = 118; // 让开左上角「背包」按钮，避免叠成一团
-        OffsetRight = 360;
-        OffsetBottom = 314;
+        OffsetTop = 86; // 让开左上角「背包」按钮，避免叠成一团
+        OffsetRight = 24 + HudWidth;
+        OffsetBottom = 280;
+        CustomMinimumSize = new Vector2(HudWidth, 0);
 
-        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+        panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
         panel.AddThemeStyleboxOverride("panel", PanelStyle());
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        panel.CustomMinimumSize = new Vector2(HudWidth, 0);
         AddChild(panel);
 
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         col.AddThemeConstantOverride("separation", 6);
+        col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         panel.AddChild(col);
+
+        var head = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        head.AddThemeConstantOverride("separation", 8);
+        col.AddChild(head);
 
         var title = new Label
         {
             Text = "这一章",
             MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         title.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(14));
         title.AddThemeColorOverride("font_color", PaperUi.Muted);
-        col.AddChild(title);
+        head.AddChild(title);
+
+        foldBtn = new Button
+        {
+            Text = "收起",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+            CustomMinimumSize = new Vector2(52, 26),
+        };
+        foldBtn.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(13));
+        foldBtn.AddThemeColorOverride("font_color", PaperUi.InkSoft);
+        foldBtn.AddThemeStyleboxOverride("normal", FoldStyle(new Color(0.93f, 0.88f, 0.78f, 0.9f)));
+        foldBtn.AddThemeStyleboxOverride("hover", FoldStyle(new Color(0.98f, 0.94f, 0.86f, 0.96f)));
+        foldBtn.AddThemeStyleboxOverride("pressed", FoldStyle(new Color(0.86f, 0.78f, 0.64f, 0.96f)));
+        foldBtn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        foldBtn.Pressed += ToggleCollapsed;
+        head.AddChild(foldBtn);
+        DialogueManager.RegisterPriorityControl(foldBtn);
+        DialogueManager.RegisterPriorityControl(panel);
 
         beatLabel = new Label
         {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(HudWidth - 28f, 0),
         };
         beatLabel.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(17));
         beatLabel.AddThemeColorOverride("font_color", PaperUi.Ink);
@@ -203,9 +231,47 @@ public partial class ChapterObjectiveHud : Control
 
         goalBox = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         goalBox.AddThemeConstantOverride("separation", 3);
+        goalBox.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         col.AddChild(goalBox);
 
         Refresh();
+        CallDeferred(nameof(FitHeight));
+    }
+
+    public override void _ExitTree()
+    {
+        Live.Remove(this);
+        GameManager.ChoiceRecorded -= OnChoice;
+        if (foldBtn != null)
+            DialogueManager.UnregisterPriorityControl(foldBtn);
+        if (panel != null)
+            DialogueManager.UnregisterPriorityControl(panel);
+    }
+
+    private void ToggleCollapsed()
+    {
+        collapsed = !collapsed;
+        ApplyCollapsed();
+    }
+
+    private void ApplyCollapsed()
+    {
+        if (beatLabel != null)
+            beatLabel.Visible = !collapsed && !string.IsNullOrEmpty(beatLabel.Text);
+        if (goalBox != null)
+            goalBox.Visible = !collapsed;
+        if (foldBtn != null)
+            foldBtn.Text = collapsed ? "展开" : "收起";
+        FitHeight();
+    }
+
+    private void FitHeight()
+    {
+        if (panel == null)
+            return;
+        float h = Mathf.Max(collapsed ? 40f : 88f, panel.GetCombinedMinimumSize().Y);
+        OffsetBottom = OffsetTop + h;
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
     }
 
     public void Refresh()
@@ -243,6 +309,8 @@ public partial class ChapterObjectiveHud : Control
                     Text = (done ? "✓ " : "· ") + g.Text + (g.Optional && !done ? "（可做）" : ""),
                     AutowrapMode = TextServer.AutowrapMode.WordSmart,
                     MouseFilter = MouseFilterEnum.Ignore,
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    CustomMinimumSize = new Vector2(HudWidth - 28f, 0),
                 };
                 row.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(15));
                 row.AddThemeColorOverride("font_color",
@@ -266,6 +334,9 @@ public partial class ChapterObjectiveHud : Control
             done.AddThemeColorOverride("font_color", PaperUi.Muted);
             goalBox.AddChild(done);
         }
+
+        ApplyCollapsed();
+        CallDeferred(nameof(FitHeight));
     }
 
     private static StyleBoxFlat PanelStyle()
@@ -286,6 +357,23 @@ public partial class ChapterObjectiveHud : Control
             ContentMarginRight = 12,
             ContentMarginTop = 8,
             ContentMarginBottom = 10,
+            ShadowColor = new Color(0.12f, 0.07f, 0.03f, 0.22f),
+            ShadowSize = 8,
+            ShadowOffset = new Vector2(0, 3),
         };
+    }
+
+    private static StyleBoxFlat FoldStyle(Color bg)
+    {
+        var sb = new StyleBoxFlat
+        {
+            BgColor = bg,
+            ContentMarginLeft = 6,
+            ContentMarginRight = 6,
+            ContentMarginTop = 2,
+            ContentMarginBottom = 2,
+        };
+        sb.SetCornerRadiusAll(6);
+        return sb;
     }
 }

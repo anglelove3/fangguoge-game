@@ -2410,6 +2410,7 @@ public partial class ChatOverlay : Control
             Texture = GD.Load<Texture2D>(path),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             CustomMinimumSize = new Vector2(size, size),
             SizeFlagsVertical = SizeFlags.ShrinkBegin, // 顶部对齐气泡
             MouseFilter = MouseFilterEnum.Ignore,

@@ -152,7 +152,14 @@ public partial class ChapterBase : Control
         // 空映射也要淡出旧氛围音，避免夜市/风雨垫到下一章或菜单底
         // 序章 BGM 偏轻，环境音再压一档，避免听成「歌里有杂音」
         string amb = AmbienceFor(ChapterIndex) ?? "";
-        float ambDb = ChapterIndex == 0 ? -34f : -27f;
+        // 室内章把环境音再压一档，避免街道垫底糊住 BGM
+        float ambDb = ChapterIndex switch
+        {
+            0 => -34f,
+            1 => -36f,
+            2 => -33f,
+            _ => -27f,
+        };
         AudioManager.Instance?.PlayAmbience(amb, ambDb, string.IsNullOrEmpty(amb) ? 1.2f : 2.5f);
     }
 
@@ -227,8 +234,8 @@ public partial class ChapterBase : Control
     public static string AmbienceFor(int chapterIndex) => chapterIndex switch
     {
         0 => AudioManager.AmbNight,    // 序章·那首歌：深夜实验室（勿叠街道环，易像杂音）
-        1 => AudioManager.AmbStreet,   // 寄居蟹：白天校园外
-        2 => AudioManager.AmbStreet,   // 一千公里：白天→深夜章内切
+        1 => AudioManager.AmbStreet,   // 寄居蟹：室内小馆，街道只留很轻的底
+        2 => AudioManager.AmbNight,    // 一千公里：深夜宿舍室内
         3 => AudioManager.AmbNight,    // 天平：深夜
         4 => AudioManager.AmbStreet,   // 星月：广场深夜（喷泉+街道底噪）
         5 => AudioManager.AmbNight,    // 晚安：深夜
@@ -381,9 +388,8 @@ public partial class ChapterBase : Control
         GameManager.Instance.ChapterSceneReady = true;
         GameManager.Instance.SaveGame();
 
-        // 首局上手：序章或第一章一次性轻提示（可关：看过就记 onboarding_tips）
-        if (ChapterIndex is 0 or 1)
-            CallDeferred(nameof(MaybeShowOnboardingTips));
+        // 上手提示改由右上角「？」纸签自己点开，进章和标题卡期间不再自动弹 toast
+        CallDeferred(nameof(AttachChapterTips));
 
         // 薄章闲笔提示：避开分手/晚安/海边等重锤章（4/5/7），只留真·薄场
         if (ChapterIndex is 1 or 6 or 17 or 19 or 20 or 21)
@@ -418,6 +424,13 @@ public partial class ChapterBase : Control
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
             return;
         ChapterObjectives.AttachToChapter(this);
+    }
+
+    private void AttachChapterTips()
+    {
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+            return;
+        ChapterTipHud.Attach(this);
     }
 
     /// <summary>关卡骨架一句：只挂演示向关键章，首次进章轻提。</summary>
@@ -486,35 +499,6 @@ public partial class ChapterBase : Control
         _ => "",
     };
 
-    private void MaybeShowOnboardingTips()
-    {
-        var gm = GameManager.Instance;
-        if (gm == null || gm.HasChoice("onboarding_tips"))
-            return;
-        gm.RecordChoice("onboarding_tips", 1);
-        // E2：新档首进——关系养成 / 玩法轨 / 章目标各指一次（错开，不抢对白）
-        GetTree().CreateTimer(0.6).Timeout += () =>
-        {
-            if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-                return;
-            DialogueManager.Instance?.ShowMetaToast(
-                "顺手一点",
-                ChapterIndex == 0
-                    ? "角落可以点。左上角有章目标；手机在背包里。"
-                    : "手机在背包 · H 回想 · S 跳过已读。");
-        };
-        if (ChapterIndex == 0)
-        {
-            GetTree().CreateTimer(3.2).Timeout += () =>
-            {
-                if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
-                    return;
-                DialogueManager.Instance?.ShowMetaToast(
-                    "主菜单还有两扇门",
-                    "「关系养成」管今日与精力；「10 分钟玩法轨」少对白直接摸系统。");
-            };
-        }
-    }
 
     private void MaybeNudgeThinChapterFlavor()
     {

@@ -59,6 +59,11 @@ public partial class MainMenu : Control
         if (HasSecondRun())
             startButton.Text = "开始二周目";
 
+        // 有存档时「继续」排在最前，左页只留四颗主按钮
+        var menuBox = GetNode<VBoxContainer>("VBoxContainer");
+        if (continueButton != null && continueButton.Visible)
+            menuBox.MoveChild(continueButton, startButton.GetIndex());
+
         // 继续按钮带上"玩到哪了"：章名 + 成长阶段；二周目开局写明，避免误以为档丢了
         if (continueButton != null && continueButton.Visible)
         {
@@ -129,32 +134,8 @@ public partial class MainMenu : Control
             if (hour >= 23 || hour < 5)
                 GameManager.Instance?.RecordChoice("opened_late_night", 1);
         }
-        // 主菜单收纳：外面只留短标签；10 分钟轨 / 作品集塞进「玩法」抽屉
-        {
-            var vbox = GetNode<VBoxContainer>("VBoxContainer");
-            void AddDrawer(string label, System.Action open)
-            {
-                var btn = new Button
-                {
-                    Text = label,
-                    FocusMode = FocusModeEnum.None,
-                    MouseDefaultCursorShape = CursorShape.PointingHand,
-                    CustomMinimumSize = new Vector2(0, 54),
-                };
-                btn.AddThemeFontSizeOverride("font_size", 26);
-                ApplyMenuButtonChrome(btn, startButton);
-                vbox.AddChild(btn);
-                vbox.MoveChild(btn, settingsButton.GetIndex());
-                btn.Pressed += () => open();
-                WireButtonJuice(btn);
-            }
-
-            AddDrawer("玩法", OpenPlayDrawer);
-            AddDrawer("养成", () => CultivatePanel.Show(this));
-            AddDrawer("生活", OpenLifeDrawer);
-            AddDrawer("回忆", OpenMemoryDrawer);
-            AddDrawer("档案", OpenArchiveDrawer);
-        }
+        // 次要入口改成手册右缘的彩色纸签，左页不再叠十颗按钮
+        BuildBookmarkTabs();
 
         // 绑定按钮事件
         startButton.Pressed += OnStartGamePressed;
@@ -494,7 +475,6 @@ public partial class MainMenu : Control
             new() { Text = "成就 · 这一路点亮的印子", Action = () => AchievementsScreen.Show(this) },
             new() { Text = "回廊 · 走过的画面", Action = () => GalleryPanel.Show(this) },
             new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },
-            new() { Text = "书桌陈列柜 · 纪念物与小卖部收藏", Action = () => DeskShowcase.Show(this) },
             new() { Text = SidePlay.HasLetter ? "深夜的信 · 再读一遍" : "深夜的信 · 还没有写完的信", Action = () => RainLetterGame.ShowArchive(this) },
         };
         MenuDrawer.Show(this, "回忆", "总览、画廊、歌单——这一路留下的，都在这儿。", entries);
@@ -511,9 +491,8 @@ public partial class MainMenu : Control
                 int max = g.Cleared || g.FurthestChapter >= 99 ? 99 : g.FurthestChapter;
                 ChapterJump.ShowPanel(this, max);
             } },
-            new() { Text = "剧情树 · 章节与结局一览", Action = () => StoryTree.Show(this) },
         };
-        MenuDrawer.Show(this, "档案", "继续直进当前章；想重玩某一段，从这里选章。", entries);
+        MenuDrawer.Show(this, "档案", "继续直进当前章；想重玩某一段，从这里选章。剧情树在「回忆」纸签里。", entries);
     }
 
     /// <summary>
@@ -1060,17 +1039,143 @@ public partial class MainMenu : Control
             Text = text,
             FocusMode = FocusModeEnum.None,
             MouseDefaultCursorShape = CursorShape.PointingHand,
-            CustomMinimumSize = new Vector2(0, 40),
+            CustomMinimumSize = new Vector2(0, 28),
+            Flat = false,
         };
-        hint.AddThemeFontSizeOverride("font_size", 20);
-        ApplyMenuButtonChrome(hint, continueButton);
-        // 副文案略淡一档，但仍保持悬停可读（不用 Flat，避免主题默认深色 hover）
-        hint.AddThemeColorOverride("font_color", new Color(0.32f, 0.22f, 0.14f, 0.92f));
-        hint.AddThemeColorOverride("font_hover_color", new Color(0.22f, 0.12f, 0.06f, 1f));
-        hint.AddThemeColorOverride("font_pressed_color", new Color(0.99f, 0.96f, 0.9f, 1f));
+        hint.AddThemeFontSizeOverride("font_size", 16);
+        var tag = new StyleBoxFlat
+        {
+            BgColor = new Color(0.93f, 0.86f, 0.72f, 0.55f),
+            ContentMarginLeft = 12,
+            ContentMarginRight = 12,
+            ContentMarginTop = 3,
+            ContentMarginBottom = 3,
+        };
+        tag.SetCornerRadiusAll(8);
+        hint.AddThemeStyleboxOverride("normal", tag);
+        hint.AddThemeStyleboxOverride("hover", tag);
+        hint.AddThemeStyleboxOverride("pressed", tag);
+        hint.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        hint.AddThemeColorOverride("font_color", new Color(0.38f, 0.26f, 0.16f, 0.88f));
+        hint.AddThemeColorOverride("font_hover_color", new Color(0.24f, 0.14f, 0.08f, 1f));
+        hint.AddThemeColorOverride("font_pressed_color", new Color(0.24f, 0.14f, 0.08f, 1f));
         hint.Pressed += () => open();
         box.AddChild(hint);
         box.MoveChild(hint, continueButton.GetIndex() + 1);
+    }
+
+    /// <summary>手册右缘五枚彩色纸签：玩法 / 养成 / 生活 / 回忆 / 档案。</summary>
+    private void BuildBookmarkTabs()
+    {
+        var rail = new Control
+        {
+            Name = "BookmarkRail",
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        rail.SetAnchorsPreset(LayoutPreset.TopLeft);
+        rail.AnchorLeft = 0.804f;
+        rail.AnchorRight = 0.804f;
+        rail.AnchorTop = 0.24f;
+        rail.AnchorBottom = 0.24f;
+        rail.OffsetLeft = 0;
+        rail.OffsetTop = 0;
+        rail.OffsetRight = 132;
+        rail.OffsetBottom = 430;
+        AddChild(rail);
+
+        (string Label, Color Paper, System.Action Open)[] tabs =
+        {
+            ("玩法", new Color(0.86f, 0.62f, 0.52f, 0.96f), OpenPlayDrawer),
+            ("养成", new Color(0.62f, 0.72f, 0.52f, 0.96f), () => CultivatePanel.Show(this)),
+            ("生活", new Color(0.86f, 0.70f, 0.42f, 0.96f), OpenLifeDrawer),
+            ("回忆", new Color(0.58f, 0.68f, 0.78f, 0.96f), OpenMemoryDrawer),
+            ("档案", new Color(0.78f, 0.56f, 0.46f, 0.96f), OpenArchiveDrawer),
+        };
+
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            var spec = tabs[i];
+            float top = i * 82f;
+            var tab = new Button
+            {
+                Name = "Bookmark_" + spec.Label,
+                Text = spec.Label,
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+            };
+            tab.AnchorLeft = 0f;
+            tab.AnchorRight = 0f;
+            tab.AnchorTop = 0f;
+            tab.AnchorBottom = 0f;
+            tab.OffsetLeft = 0;
+            tab.OffsetRight = 108;
+            tab.OffsetTop = top;
+            tab.OffsetBottom = top + 68;
+            tab.AddThemeFontSizeOverride("font_size", 24);
+            tab.AddThemeColorOverride("font_color", new Color(0.24f, 0.14f, 0.08f));
+            tab.AddThemeColorOverride("font_hover_color", new Color(0.16f, 0.08f, 0.04f));
+            tab.AddThemeColorOverride("font_pressed_color", new Color(0.16f, 0.08f, 0.04f));
+            tab.AddThemeStyleboxOverride("normal", BookmarkStyle(spec.Paper, 4));
+            tab.AddThemeStyleboxOverride("hover", BookmarkStyle(spec.Paper.Lightened(0.08f), 10));
+            tab.AddThemeStyleboxOverride("pressed", BookmarkStyle(spec.Paper.Darkened(0.08f), 2));
+            tab.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+            tab.Pressed += () => spec.Open();
+            rail.AddChild(tab);
+            WireBookmarkSlide(tab);
+        }
+    }
+
+    private static StyleBoxFlat BookmarkStyle(Color bg, int shadow)
+    {
+        var sb = new StyleBoxFlat
+        {
+            BgColor = bg,
+            BorderColor = new Color(0.38f, 0.26f, 0.16f, 0.40f),
+            ShadowColor = new Color(0.16f, 0.09f, 0.04f, 0.28f),
+            ShadowSize = shadow,
+            ShadowOffset = new Vector2(2, 3),
+            ContentMarginLeft = 16,
+            ContentMarginRight = 14,
+            ContentMarginTop = 10,
+            ContentMarginBottom = 10,
+        };
+        sb.SetBorderWidthAll(1);
+        sb.CornerRadiusTopLeft = 4;
+        sb.CornerRadiusBottomLeft = 4;
+        sb.CornerRadiusTopRight = 12;
+        sb.CornerRadiusBottomRight = 12;
+        return sb;
+    }
+
+    private static void WireBookmarkSlide(Button tab)
+    {
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        tab.MouseEntered += () =>
+        {
+            if (calm)
+            {
+                tab.OffsetLeft = 14;
+                tab.OffsetRight = 122;
+                return;
+            }
+            var tw = tab.CreateTween();
+            tw.SetParallel(true);
+            tw.TweenProperty(tab, "offset_left", 16f, 0.14f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+            tw.TweenProperty(tab, "offset_right", 124f, 0.14f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        };
+        tab.MouseExited += () =>
+        {
+            if (calm)
+            {
+                tab.OffsetLeft = 0;
+                tab.OffsetRight = 108;
+                return;
+            }
+            var tw = tab.CreateTween();
+            tw.SetParallel(true);
+            tw.TweenProperty(tab, "offset_left", 0f, 0.16f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+            tw.TweenProperty(tab, "offset_right", 108f, 0.16f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        };
     }
 
     /// <summary>把「开始游戏」那套纸笺按钮样式抄给动态按钮，悬停不再掉进引擎默认深灰。</summary>

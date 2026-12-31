@@ -238,9 +238,19 @@ public partial class AudioManager : Node
 	/// <summary>玩家设置的音量（分贝偏移），设置没加载时用 0（不影响默认音量）</summary>
 	private static float MusicVolDb => GameSettings.Instance?.MusicDb(0f) ?? 0f;
 	private static float SfxVolDb => GameSettings.Instance?.SfxDb(0f) ?? 0f;
-	/// <summary>环境音第四轨（设置页独立滑条，默认 1.0 = 与旧表现一致）</summary>
-	private static float AmbVolDb => GameSettings.Instance != null
-		? Mathf.LinearToDb(Mathf.Max(0.0001f, GameSettings.Instance.AmbienceVolume)) : 0f;
+	/// <summary>环境音第四轨（设置页独立滑条；静音时压到听不见）</summary>
+	private static float AmbVolDb
+	{
+		get
+		{
+			var gs = GameSettings.Instance;
+			if (gs == null)
+				return 0f;
+			if (gs.AmbienceMuted)
+				return -80f;
+			return Mathf.LinearToDb(Mathf.Max(0.0001f, gs.AmbienceVolume));
+		}
+	}
 
 	/// <summary>
 	/// 播放背景音乐（已经在放同一首就什么都不做）

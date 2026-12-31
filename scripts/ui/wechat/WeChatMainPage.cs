@@ -671,6 +671,7 @@ public partial class WeChatMainPage : Control
             Texture = GD.Load<Texture2D>(WeChatData.MyAvatarPath),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             CustomMinimumSize = new Vector2(128, 128),
             MouseFilter = MouseFilterEnum.Ignore,
         };
@@ -832,6 +833,7 @@ public partial class WeChatMainPage : Control
                 Texture = GD.Load<Texture2D>(c.Avatar),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                TextureFilter = TextureFilterEnum.LinearWithMipmaps,
                 CustomMinimumSize = new Vector2(size, size),
                 SizeFlagsVertical = SizeFlags.ShrinkBegin, // 顶对齐，别被行高拉成竖条
                 MouseFilter = MouseFilterEnum.Ignore,
@@ -1012,6 +1014,7 @@ public partial class GroupAvatar : Control
         paths = avatarPaths;
         size = avatarSize;
         CustomMinimumSize = new Vector2(avatarSize, avatarSize);
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
     public override void _Draw()
