@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://mainmenu001"]
+[gd_scene load_steps=13 format=3 uid="uid://mainmenu001"]
 
 [ext_resource type="Script" path="res://scripts/main_menu/MainMenu.cs" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/main_menu_memory_v6.jpg" id="2_bg"]
@@ -41,59 +41,11 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="StyleBoxFlat" id="SB_btn_normal"]
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-bg_color = Color(0.98, 0.95, 0.9, 0.72)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.42, 0.32, 0.22, 0.45)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-corner_detail = 16
-shadow_color = Color(0.22, 0.12, 0.05, 0.35)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
-
-[sub_resource type="StyleBoxFlat" id="SB_btn_hover"]
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-bg_color = Color(1, 0.98, 0.94, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.42, 0.30, 0.18, 0.7)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-corner_detail = 16
-shadow_color = Color(0.22, 0.12, 0.05, 0.38)
-shadow_size = 10
-shadow_offset = Vector2(0, 4)
-
-[sub_resource type="StyleBoxFlat" id="SB_btn_pressed"]
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-bg_color = Color(0.9, 0.84, 0.74, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-corner_detail = 16
-
 [sub_resource type="StyleBoxEmpty" id="SB_empty"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -176,7 +128,7 @@ offset_right = 210.0
 offset_bottom = 250.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 18
 
 [node name="Title" type="Label" parent="VBoxContainer"]
 layout_mode = 2
@@ -205,67 +157,75 @@ custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 
 [node name="StartButton" type="Button" parent="VBoxContainer"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.33, 0.2, 0.11, 1)
-theme_override_colors/font_hover_color = Color(0.24, 0.13, 0.06, 1)
-theme_override_colors/font_pressed_color = Color(0.99, 0.96, 0.9, 1)
-theme_override_colors/font_focus_color = Color(0.33, 0.2, 0.11, 1)
+theme_override_colors/font_color = Color(0.227, 0.184, 0.157, 0.88)
+theme_override_colors/font_hover_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.16, 0.11, 0.08, 1)
 theme_override_fonts/font = SubResource("FV_btn")
-theme_override_font_sizes/font_size = 30
-theme_override_styles/normal = SubResource("SB_btn_normal")
-theme_override_styles/hover = SubResource("SB_btn_hover")
-theme_override_styles/pressed = SubResource("SB_btn_pressed")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("SB_empty")
+theme_override_styles/hover = SubResource("SB_empty")
+theme_override_styles/pressed = SubResource("SB_empty")
 theme_override_styles/focus = SubResource("SB_empty")
+flat = true
 text = "开始游戏"
 
 [node name="ContinueButton" type="Button" parent="VBoxContainer"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.33, 0.2, 0.11, 1)
-theme_override_colors/font_hover_color = Color(0.24, 0.13, 0.06, 1)
-theme_override_colors/font_pressed_color = Color(0.99, 0.96, 0.9, 1)
-theme_override_colors/font_focus_color = Color(0.33, 0.2, 0.11, 1)
+theme_override_colors/font_color = Color(0.227, 0.184, 0.157, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.16, 0.11, 0.08, 1)
 theme_override_fonts/font = SubResource("FV_btn")
-theme_override_font_sizes/font_size = 30
-theme_override_styles/normal = SubResource("SB_btn_normal")
-theme_override_styles/hover = SubResource("SB_btn_hover")
-theme_override_styles/pressed = SubResource("SB_btn_pressed")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("SB_empty")
+theme_override_styles/hover = SubResource("SB_empty")
+theme_override_styles/pressed = SubResource("SB_empty")
 theme_override_styles/focus = SubResource("SB_empty")
+flat = true
 text = "继续游戏"
 
 [node name="SettingsButton" type="Button" parent="VBoxContainer"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.33, 0.2, 0.11, 1)
-theme_override_colors/font_hover_color = Color(0.24, 0.13, 0.06, 1)
-theme_override_colors/font_pressed_color = Color(0.99, 0.96, 0.9, 1)
-theme_override_colors/font_focus_color = Color(0.33, 0.2, 0.11, 1)
+theme_override_colors/font_color = Color(0.227, 0.184, 0.157, 0.88)
+theme_override_colors/font_hover_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.16, 0.11, 0.08, 1)
 theme_override_fonts/font = SubResource("FV_btn")
-theme_override_font_sizes/font_size = 30
-theme_override_styles/normal = SubResource("SB_btn_normal")
-theme_override_styles/hover = SubResource("SB_btn_hover")
-theme_override_styles/pressed = SubResource("SB_btn_pressed")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("SB_empty")
+theme_override_styles/hover = SubResource("SB_empty")
+theme_override_styles/pressed = SubResource("SB_empty")
 theme_override_styles/focus = SubResource("SB_empty")
+flat = true
 text = "设置"
 
 [node name="QuitButton" type="Button" parent="VBoxContainer"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.33, 0.2, 0.11, 1)
-theme_override_colors/font_hover_color = Color(0.24, 0.13, 0.06, 1)
-theme_override_colors/font_pressed_color = Color(0.99, 0.96, 0.9, 1)
-theme_override_colors/font_focus_color = Color(0.33, 0.2, 0.11, 1)
+theme_override_colors/font_color = Color(0.227, 0.184, 0.157, 0.88)
+theme_override_colors/font_hover_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.11, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.16, 0.11, 0.08, 1)
 theme_override_fonts/font = SubResource("FV_btn")
-theme_override_font_sizes/font_size = 30
-theme_override_styles/normal = SubResource("SB_btn_normal")
-theme_override_styles/hover = SubResource("SB_btn_hover")
-theme_override_styles/pressed = SubResource("SB_btn_pressed")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("SB_empty")
+theme_override_styles/hover = SubResource("SB_empty")
+theme_override_styles/pressed = SubResource("SB_empty")
 theme_override_styles/focus = SubResource("SB_empty")
+flat = true
 text = "退出游戏"
 
 [node name="FxFront" type="Node2D" parent="."]
