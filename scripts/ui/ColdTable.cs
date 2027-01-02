@@ -257,6 +257,8 @@ public partial class ColdTable : Control
     private Label titleLabel, waveLabel, atmosphereLabel, warmthLabel, scoreLabel, collectLabel;
     private Label statusLabel;
     private Label interruptCue;
+    private Label waveBanner;
+    private Tween waveBannerTween;
     private Label handCaption;
     private Label dailyHudLabel;
     private readonly Button[] enemySlots = new Button[3];
@@ -587,6 +589,13 @@ public partial class ColdTable : Control
         interruptCue = MakeLabel("可以说一句", 19, PaperUi.Accent);
         interruptCue.Visible = false;
         head.AddChild(interruptCue);
+
+        waveBanner = MakeLabel("", 28, new Color(0.42f, 0.24f, 0.12f));
+        waveBanner.HorizontalAlignment = HorizontalAlignment.Center;
+        waveBanner.Visible = false;
+        waveBanner.ZIndex = 40;
+        waveBanner.MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(waveBanner);
         head.AddChild(collectLabel);
         col.AddChild(head);
 
@@ -702,6 +711,8 @@ public partial class ColdTable : Control
 
         BuildSettlement();
         BuildTutorial();
+        if (waveBanner != null)
+            MoveChild(waveBanner, GetChildCount() - 1);
     }
 
     // ==================== 结算与教学浮层 ====================
@@ -1003,6 +1014,55 @@ public partial class ColdTable : Control
         control.Modulate = color;
         var tween = CreateTween();
         tween.TweenProperty(control, "modulate", Colors.White, 0.4f);
+    }
+
+    private void ApplyCardLift(Control wrap, bool selectedNow, bool hover)
+    {
+        if (wrap == null || !GodotObject.IsInstanceValid(wrap))
+            return;
+        wrap.PivotOffset = (wrap.Size.X > 1f ? wrap.Size : wrap.CustomMinimumSize) * 0.5f;
+        float lift = selectedNow ? 1.08f : hover ? 1.05f : 1f;
+        float y = selectedNow ? -10f : hover ? -6f : 0f;
+        if (GameSettings.Instance?.ReduceMotion == true)
+        {
+            wrap.Scale = Vector2.One * (selectedNow ? 1.03f : 1f);
+            wrap.Position = new Vector2(wrap.Position.X, y);
+            return;
+        }
+        var tw = wrap.CreateTween().SetParallel();
+        tw.TweenProperty(wrap, "scale", Vector2.One * lift, 0.12f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        tw.TweenProperty(wrap, "position:y", y, 0.12f)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
+
+    private void ShowWaveBanner(string text)
+    {
+        if (waveBanner == null)
+            return;
+        waveBanner.Text = text;
+        waveBanner.Visible = true;
+        waveBanner.Modulate = new Color(1, 1, 1, 0);
+        waveBanner.AnchorLeft = 0.5f;
+        waveBanner.AnchorRight = 0.5f;
+        waveBanner.AnchorTop = 0.18f;
+        waveBanner.AnchorBottom = 0.18f;
+        waveBanner.OffsetLeft = -280;
+        waveBanner.OffsetRight = 280;
+        waveBanner.OffsetTop = -8;
+        waveBanner.OffsetBottom = 40;
+        waveBannerTween?.Kill();
+        waveBannerTween = CreateTween();
+        waveBannerTween.TweenProperty(waveBanner, "modulate:a", 1f, 0.18f);
+        waveBannerTween.TweenInterval(0.85f);
+        waveBannerTween.TweenProperty(waveBanner, "modulate:a", 0f, 0.28f);
+        waveBannerTween.TweenCallback(Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(waveBanner))
+                waveBanner.Visible = false;
+        }));
+        if (waveLabel != null)
+            Punch(waveLabel, 1.12f);
     }
 
     private void Sfx(string path, float volumeDb = -14f, float pitch = 1f)
@@ -1364,6 +1424,7 @@ public partial class ColdTable : Control
         phase = Phase.Auto;
         interruptCue.Text = $"第 {wave} 波 · 留一句话的位置";
         Log($"第 {wave} 波 · {def.Title}。{def.Intro}");
+        ShowWaveBanner($"第 {wave} 波 · {def.Title}");
         // 首波开打：收掉「布阵一次」旁白，后续波留给连携提示
         if (wave == 1)
             GameManager.Instance?.RecordChoice("ch18_deploy_taught", 1);
@@ -1434,15 +1495,18 @@ public partial class ColdTable : Control
                         enemy.Hp -= real;
                         damageDealt += real;
                         tickHit = true;
-                        FloatText(enemySlots[lane], $"-{real}",
+                        FloatText(enemySlots[lane], crit ? $"-{real}  ×1.8" : $"-{real}",
                             crit ? new Color(1f, 0.8f, 0.3f) : new Color(1f, 0.55f, 0.5f),
                             crit ? 30 : 22);
                         PulseHpBar(enemyBars[lane]);
                         if (crit)
                         {
                             Log($"「{inst.Def.Name}」：她先笑了一下——暴击 {real}。");
-                            FloatText(enemySlots[lane], "她先笑了一下", new Color(1f, 0.8f, 0.3f), 20);
-                            Punch(enemySlots[lane], 1.18f);
+                            FloatText(enemySlots[lane], "她先笑了一下", new Color(1f, 0.8f, 0.3f), 22);
+                            Flash(enemySlots[lane], new Color(1.55f, 1.28f, 0.55f));
+                            Punch(enemySlots[lane], 1.22f);
+                            if (warmthLabel != null)
+                                Flash(warmthLabel, new Color(1.45f, 1.28f, 0.72f));
                         }
                         if (!hitLanes.Contains(lane))
                             hitLanes.Add(lane);
@@ -1472,6 +1536,8 @@ public partial class ColdTable : Control
                     if (killedLanes.Contains(lane))
                         Punch(enemySlots[lane], 1.22f);
                 }
+                if (comboStreak >= 3 && comboStreak % 2 == 1 && atmosphereLabel != null)
+                    FloatText(atmosphereLabel, $"连击 ×{comboFactor:0.00}", new Color(0.95f, 0.72f, 0.34f), 18);
                 if (hitLanes.Count > 0)
                     Sfx(AudioManager.SfxMetalTap, -16f, killedLanes.Count > 0 ? 0.9f : 1.05f);
 
@@ -1849,6 +1915,7 @@ public partial class ColdTable : Control
         DrawCards(1);
         ShowActionChoices();
         Log("选一张行动卡，再布下一波的阵。");
+        ShowWaveBanner(cleared ? $"第 {wave} 波守住了" : $"第 {wave} 波散了 · 气氛还在");
         Refresh();
     }
 
@@ -2118,13 +2185,21 @@ public partial class ColdTable : Control
             {
                 int index = i;
                 var card = hand[i];
+                var wrap = new Control
+                {
+                    CustomMinimumSize = new Vector2(156, 176),
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
                 var btn = new Button
                 {
                     CustomMinimumSize = new Vector2(156, 168),
                     FocusMode = FocusModeEnum.None,
                     Disabled = phase != Phase.Deploy,
                 };
+                btn.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                wrap.AddChild(btn);
                 StyleCardButton(btn, SourceColor(card.Source), selected == index);
+                ApplyCardLift(wrap, selected == index, hover: false);
                 var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
                 col.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
                 col.OffsetLeft = 8; col.OffsetRight = -8; col.OffsetTop = 6; col.OffsetBottom = -6;
@@ -2156,10 +2231,12 @@ public partial class ColdTable : Control
                 {
                     if (phase != Phase.Deploy)
                         return;
+                    ApplyCardLift(wrap, selected == index, hover: true);
                     statusLabel.Text = string.IsNullOrEmpty(comboHint)
                         ? card.Text
                         : $"{card.Text}  {comboHint}";
                 };
+                btn.MouseExited += () => ApplyCardLift(wrap, selected == index, hover: false);
                 btn.FocusEntered += () =>
                 {
                     if (phase == Phase.Deploy)
@@ -2177,7 +2254,7 @@ public partial class ColdTable : Control
                         Log(comboHint);
                     Refresh();
                 };
-                handRow.AddChild(btn);
+                handRow.AddChild(wrap);
             }
         }
 
@@ -2696,6 +2773,12 @@ public partial class ColdTable : Control
                     break;
                 case "warmth3":
                     warmth += 3;
+                    if (warmthLabel != null)
+                    {
+                        FloatText(warmthLabel, "暖场 +3", new Color(0.95f, 0.78f, 0.38f), 22);
+                        Flash(warmthLabel, new Color(1.5f, 1.32f, 0.72f));
+                        Punch(warmthLabel, 1.16f);
+                    }
                     break;
                 case "draw1":
                     DrawCards(1);
