@@ -132,6 +132,14 @@
       "fromChapter": 4
     },
     {
+      "id": "recorder",
+      "name": "录音机",
+      "glyph": "录",
+      "color": "#8A5A32",
+      "kind": "real",
+      "fromChapter": 1
+    },
+    {
       "id": "jobs",
       "name": "日常兼职",
       "glyph": "职",
