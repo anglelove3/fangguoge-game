@@ -119,7 +119,10 @@ public static class Achievements
             bool hit = false;
             try { hit = def.When(gm); } catch { /* 判定异常不挡游戏 */ }
             if (hit)
+            {
                 gm.UnlockAchievement(def.Id, def.Name, def.Desc);
+                SteamManager.NotifyUnlock(def.Id);
+            }
         }
     }
 
@@ -135,7 +138,10 @@ public static class Achievements
             bool hit = false;
             try { hit = def.When(gm); } catch { }
             if (hit)
+            {
                 gm.GrantAchievementSilent(def.Id);
+                SteamManager.NotifyUnlock(def.Id, silent: true);
+            }
         }
     }
 }
