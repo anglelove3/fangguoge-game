@@ -464,6 +464,15 @@ public partial class ChatOverlay : Control
         // 顶栏名字走 WeChatData.DisplayName：玩家改过备注的话，这里显示的就是备注
         string displayName = WeChatData.DisplayName(contact);
         nameLabel.Text = contact.Members > 0 ? $"{displayName}（{contact.Members}）" : displayName;
+        if (contact.Id == "jie")
+        {
+            DelayedEchoes.ReinjectNotes();
+            string bio = DelayedEchoes.CurrentBio();
+            if (!string.IsNullOrEmpty(bio))
+                nameLabel.Text = displayName + "  ·  " + bio;
+        }
+        else
+            DelayedEchoes.ReinjectNotes();
         ApplyReadOnlyMode(contact);
         if (ActiveReadOnly)
             inputField.Text = ""; // 只读会话不允许残留草稿（幽灵打字从空白开始）
@@ -708,6 +717,7 @@ public partial class ChatOverlay : Control
     /// <summary>按当前联系人重建消息流</summary>
     private void RebuildChatRows()
     {
+        DelayedEchoes.ReinjectNotes();
         foreach (var child in rows.GetChildren())
             child.QueueFree();
         messageIndex = 0;
@@ -1826,7 +1836,11 @@ public partial class ChatOverlay : Control
     private void ShowTypingChip(string contactId)
     {
         if (currentContact?.Id == contactId && !closing && quickBar is { Visible: false })
+        {
+            if (contactId == "jie" && typingChip.GetChildCount() > 0 && typingChip.GetChild(0) is Label typingLabel)
+                typingLabel.Text = DelayedEchoes.TypingHint();
             typingChip.Visible = true;
+        }
     }
 
     private void HideTypingChip()

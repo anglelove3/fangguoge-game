@@ -1,0 +1,140 @@
+{
+  "_comment": "延迟回声与活反馈。角色名用子轩。陆洵是主角。江晚萤的签名与约会回声按礼物和自由日小事慢慢浮出来。",
+  "defaultBio": "把今天过完，再说明天。",
+  "gifts": [
+    {
+      "id": "rock_cassette",
+      "deed": "gift_cassette",
+      "name": "二手摇滚卡带",
+      "bio": "有些歌，要旧一点才听得进。",
+      "echo": "她把耳机分了你一只，后半段忽然跟着那盘旧卡带轻轻哼。",
+      "diary": "她把二手摇滚卡带收进常用的那一层。过了几天，签名换成了带子里的一句。"
+    },
+    {
+      "id": "movie_postcard",
+      "deed": "gift_postcard",
+      "name": "老电影明信片",
+      "bio": "这张光，还夹在书里。",
+      "echo": "她从笔记本里抽出那张老电影明信片，边角已经被翻软了。",
+      "diary": "明信片没有被随手搁下。她夹进正在读的那一页，像把那天的光留下。"
+    },
+    {
+      "id": "hand_cream",
+      "deed": "gift_handcream",
+      "name": "暖冬护手霜",
+      "bio": "手不冷了。你的也是。",
+      "echo": "她伸手理书包带时，护手霜的味道很淡，像冬天被捂热的袖口。",
+      "diary": "后来的冷天里，她手上有你买的那支护手霜。她没提，你却闻见了。"
+    },
+    {
+      "id": "hot_cocoa",
+      "deed": "gift_cocoa",
+      "name": "热可可",
+      "bio": "杯沿还暖着。",
+      "echo": "她看见热饮摊，脚步慢了半拍，说下次换她请。",
+      "diary": "那杯热可可她喝得很慢。后来再路过摊位，她会先看你一眼。"
+    }
+  ],
+  "deeds": [
+    {
+      "id": "umbrella_shared",
+      "diary": "雨夜里你把伞偏过去。她后来拉了拉你的袖口，什么也没说破。"
+    },
+    {
+      "id": "reconciled_honestly",
+      "diary": "冷战以后，你把道歉一块一块拼回去。她回得比昨天快了半拍。"
+    },
+    {
+      "id": "rewrote_honestly",
+      "diary": "深夜那条硬邦邦的草稿被你删掉了。发出去的是一句老实话。"
+    },
+    {
+      "id": "picked_her_in_rain",
+      "diary": "你少挣了那两百块，去图书馆接她。雨没有停，人却到了。"
+    },
+    {
+      "id": "kept_dinner_promise",
+      "diary": "傍晚你赴了她早早约好的晚饭。金艮那边，你事后才补了一句。"
+    }
+  ],
+  "dateEchoes": [
+    {
+      "need": "gift_handcream",
+      "locations": ["chuanyu", "campus", "riverside"],
+      "slots": ["evening", "night"],
+      "line": "今晚有点冷。她把手缩进袖口，又伸出来，指节上还留着那支护手霜的味道。"
+    },
+    {
+      "need": "gift_cassette",
+      "locations": ["bookstore", "riverside", "bar"],
+      "slots": ["afternoon", "evening", "night"],
+      "line": "她忽然哼了半句。你听出来了，是那盘二手摇滚卡带里的副歌。"
+    },
+    {
+      "need": "gift_postcard",
+      "locations": ["campus", "bookstore", "chuanyu"],
+      "slots": ["afternoon", "evening"],
+      "line": "她翻开笔记本，老电影明信片还夹在中间。她按了按边角，没有解释。"
+    },
+    {
+      "need": "umbrella_shared",
+      "locations": ["campus", "riverside"],
+      "slots": ["evening", "night"],
+      "line": "风又起来的时候，她下意识往你这边靠了靠，像还记得那把偏过去的伞。"
+    }
+  ],
+  "living": {
+    "spark": "她看你的时间长了一息。",
+    "trust": "她的语气软了下来，像松了口气。",
+    "chemistry": "她悄悄把耳机分了你一只。",
+    "bond": "你们之间那点别扭，薄了一层。",
+    "mood": "心里那块地方亮了一点。",
+    "moneyGain": "口袋里多了一点今晚的分量。",
+    "moneySpend": "钱包轻了一截，心里却暖烘烘的。",
+    "moneySpendCold": "钱包轻了一截。今晚只能把这句话记下。",
+    "energy": "肩上的沉慢慢散开。",
+    "singing": "嗓子比刚才开了一点。",
+    "replyFast": "回微信的速度比昨天快了半拍。",
+    "quiet": "这一段没有改账。风还是原来的风。"
+  },
+  "wechat": {
+    "bioLabel": "签名",
+    "stages": [
+      {
+        "lv": 1,
+        "address": "陆洵",
+        "typing": "对方正在输入…",
+        "delayScale": 1.0,
+        "fallback": ["嗯，看到了。", "你说。", "我在。"]
+      },
+      {
+        "lv": 2,
+        "address": "陆洵",
+        "typing": "她正在想怎么回…",
+        "delayScale": 0.92,
+        "fallback": ["嗯，我在听。", "然后呢。", "你慢慢说。"]
+      },
+      {
+        "lv": 3,
+        "address": "你",
+        "typing": "她停了一下，又开始打字…",
+        "delayScale": 0.78,
+        "fallback": ["行啊，你倒是会挑时候。", "我看到了。别装没事。", "说重点，我又不笑你。"]
+      },
+      {
+        "lv": 4,
+        "address": "你",
+        "typing": "她很快就在输入…",
+        "delayScale": 0.64,
+        "fallback": ["我在。你说。", "今晚风有点大，你到哪了。", "嗯。我听着。"]
+      },
+      {
+        "lv": 5,
+        "address": "阿洵",
+        "typing": "她几乎立刻就在输入…",
+        "delayScale": 0.5,
+        "fallback": ["阿洵，我在。", "你回来再说。我等你。", "嗯。今晚也要吃饭。"]
+      }
+    ]
+  }
+}

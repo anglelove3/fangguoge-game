@@ -277,7 +277,10 @@ public partial class WeChatMainPage : Control
         hbox.AddChild(mid);
 
         mid.AddChild(MakeLabel(WeChatData.DisplayName(c), 28, TextDark));
-        var preview = MakeLabel(PreviewOf(c), 24, TextGray);
+        string previewText = PreviewOf(c);
+        if (c.Id == "jie" && DelayedEchoes.BioChanged() && string.IsNullOrEmpty(ChatOverlay.LastMessagePreview(c.Id)))
+            previewText = DelayedEchoes.CurrentBio();
+        var preview = MakeLabel(previewText, 24, TextGray);
         preview.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         preview.MaxLinesVisible = 1;
         mid.AddChild(preview);

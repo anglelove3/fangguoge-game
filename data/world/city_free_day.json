@@ -165,7 +165,9 @@
             {
               "id": "dorm_ex_honest",
               "text": "跟她说清楚，那只是还没丢掉的旧纸",
-              "hint": "信任大+ / 心境+",
+              "hint": "把话说开",
+              "moment": "reconcile",
+              "deed": "reconciled_honestly",
               "trust": 8,
               "mood": 3,
               "chemistry": 2,
@@ -201,7 +203,9 @@
             {
               "id": "ms_makeup_talk",
               "text": "认真道歉，把别扭说开",
-              "hint": "里程碑 / 信任+ / 默契+",
+              "hint": "把撕开的对话拼回去",
+              "moment": "reconcile",
+              "deed": "reconciled_honestly",
               "trust": 10,
               "chemistry": 6,
               "spark": 4,
@@ -391,7 +395,9 @@
             {
               "id": "campus_pickup_wait",
               "text": "在门口等她，一起走回公寓",
-              "hint": "默契+ / 心动+ / 江晚萤在",
+              "hint": "雨若下来，就把伞偏过去",
+              "moment": "umbrella",
+              "deed": "umbrella_shared",
               "chemistry": 6,
               "spark": 4,
               "trust": 3,
@@ -757,7 +763,9 @@
             {
               "id": "bar_late_reply_now",
               "text": "马上回她，说刚才在台上",
-              "hint": "信任+ / 默契+",
+              "hint": "先把那句硬的改掉",
+              "moment": "rewrite",
+              "deed": "rewrote_honestly",
               "trust": 6,
               "chemistry": 3,
               "mood": 2,
@@ -1315,6 +1323,124 @@
           ]
         }
       ]
+    }
+  ],
+  "dilemmas": [
+    {
+      "id": "evening_farewell_or_dinner",
+      "slot": "evening",
+      "title": "傍晚两难",
+      "blurb": "金艮发来消息：三金师兄今晚走，东站还有一班。同一分钟，江晚萤也问你，川渝人家的位子还留不留。两边都是早说好的。",
+      "left": {
+        "id": "evening_go_station",
+        "text": "陪金艮和三金师兄赶去马鞍山东站",
+        "hint": "朋友今晚要走。晚饭只能改期。",
+        "result": "东站的风比校园里硬。三金师兄把车票捏紧，金艮说就是说，你能来就行。你回程时才看见江晚萤那条消息。",
+        "followUp": "晚饭我先吃了。你们送到就好，回来跟我说一声。",
+        "followContact": "jie",
+        "followName": "江晚萤",
+        "deed": "",
+        "money": -8,
+        "energy": -8,
+        "mood": 2,
+        "memory": "东站送别金艮和三金师兄",
+        "calendarTitle": "傍晚去了东站"
+      },
+      "right": {
+        "id": "evening_keep_dinner",
+        "text": "留下来赴江晚萤早早约好的川渝人家晚饭",
+        "hint": "她订过位子。朋友那边只能事后再补。",
+        "result": "川渝人家的灯还是暖的。她把菜单转过来，问你怎么晚到了几分钟。你说路上回了金艮一句。她点头，没有再问。",
+        "followUp": "就是说，你先陪她。东站这边我们自己走。到了说一声。",
+        "followContact": "jingen",
+        "followName": "金艮",
+        "deed": "kept_dinner_promise",
+        "money": -28,
+        "energy": -6,
+        "mood": 3,
+        "spark": 4,
+        "trust": 3,
+        "chemistry": 3,
+        "memory": "赴了江晚萤约好的川渝晚饭",
+        "calendarTitle": "傍晚赴了川渝人家"
+      }
+    },
+    {
+      "id": "night_bar_or_rain",
+      "slot": "night",
+      "title": "今晚 20:00 · 两难抉择",
+      "blurb": "晚风酒吧临时加场，老板说今晚能多拿两百，房租刚好紧。窗外雨已经斜了。江晚萤还在振华图书馆，晚自习快散。",
+      "left": {
+        "id": "night_take_bar_gig",
+        "text": "晚风酒吧临时加场，先把这两百挣了",
+        "hint": "房租救急。图书馆那边只能让她自己走。",
+        "result": "加场唱完，口袋厚了一点。雨还没停。你站在后门，手机亮着，没有立刻点开。",
+        "followUp": "没事，我自己打车回宿舍了，你驻唱完早点休息，别淋雨。",
+        "followContact": "jie",
+        "followName": "江晚萤",
+        "money": 200,
+        "energy": -12,
+        "mood": -1,
+        "trust": -2,
+        "memory": "雨夜接了酒吧加场",
+        "calendarTitle": "雨夜去了酒吧加场"
+      },
+      "right": {
+        "id": "night_rain_pickup",
+        "text": "大雨去振华图书馆接江晚萤下晚自习",
+        "hint": "少挣两百。把伞偏过去。",
+        "result": "图书馆台阶上全是水光。她把书包抱紧，看见你来了，先愣了一下。伞不大，刚好够两个人走慢一点。",
+        "followUp": "行，那我找别人顶场，下周房租你自己留心点。",
+        "followContact": "",
+        "followName": "晚风酒吧老板",
+        "moment": "umbrella",
+        "deed": "picked_her_in_rain",
+        "money": 0,
+        "energy": -10,
+        "mood": 4,
+        "spark": 5,
+        "trust": 8,
+        "chemistry": 7,
+        "memory": "雨夜去图书馆接她",
+        "calendarTitle": "雨夜去图书馆接江晚萤"
+      }
+    },
+    {
+      "id": "night_practice_or_rewrite",
+      "slot": "night",
+      "title": "夜里两难",
+      "blurb": "明天还有一场要唱。江晚萤却在这时发来一句很短的：你还醒着吗。谱子摊着，对话框也亮着。",
+      "left": {
+        "id": "night_keep_practice",
+        "text": "先把明天的副歌练完",
+        "hint": "嗓子要紧。消息可以晚一点。",
+        "result": "副歌顺了。你合上谱子时，那条未回的消息还停在屏幕上。",
+        "followUp": "没事。你先忙。我就是忽然想问一句。",
+        "followContact": "jie",
+        "followName": "江晚萤",
+        "energy": -8,
+        "mood": 1,
+        "memory": "夜里先把副歌练完",
+        "calendarTitle": "夜里先练琴"
+      },
+      "right": {
+        "id": "night_rewrite_wechat",
+        "text": "先回她。把那句硬邦邦的草稿改掉",
+        "hint": "按住删改，写成老实话。",
+        "result": "草稿删干净以后，发出去的句子短，却是真的。她回得不快，也不冷。",
+        "followUp": "明天的场你自己留心嗓子。今晚先睡。",
+        "followContact": "jie",
+        "followName": "江晚萤",
+        "moment": "rewrite",
+        "deed": "rewrote_honestly",
+        "energy": -4,
+        "mood": 3,
+        "spark": 3,
+        "trust": 5,
+        "chemistry": 3,
+        "memory": "深夜把微信改成老实话",
+        "calendarTitle": "深夜改了一条微信"
+      }
     }
   ],
   "stages": [

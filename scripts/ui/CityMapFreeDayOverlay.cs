@@ -28,6 +28,9 @@ public partial class CityMapFreeDayOverlay : Control
     private CityFreeDayData.EventDef openEvent;
     private CityFreeDayState.ActionResult lastResult;
     private bool skipMinigames;
+    private CityFreeDayData.DilemmaDef openDilemma;
+    private string lastLivingCue = "";
+    private string lastFollowUp = "";
 
     public static void Show(Control host, Action closed = null)
     {
@@ -153,6 +156,8 @@ public partial class CityMapFreeDayOverlay : Control
         if (!esc)
             return;
         GetViewport().SetInputAsHandled();
+        if (EmotionalMoments.IsOpen())
+            return;
         if (eventLayer != null)
         {
             CloseEventCard();
@@ -171,7 +176,10 @@ public partial class CityMapFreeDayOverlay : Control
     public void DebugReset()
     {
         CityFreeDayState.Reset();
+        DelayedEchoes.Reset();
         LifeLedgerData.Reset();
+        var momentLayer = GetTree()?.Root?.GetNodeOrNull(EmotionalMoments.LayerName);
+        momentLayer?.QueueFree();
         CloseEventCard();
         if (diaryLayer != null)
         {
@@ -222,6 +230,57 @@ public partial class CityMapFreeDayOverlay : Control
 
     public void DebugOpenCouplePanel() => ShowCouplePanel();
     public void DebugSkipMinigames() => skipMinigames = true;
+    public void DebugAllowMoments() => skipMinigames = false;
+    public void DebugShowDilemma()
+    {
+        lastResult = null;
+        lastFollowUp = "";
+        lastLivingCue = "";
+        ShowDilemmaCard();
+    }
+    public bool DebugHasDilemma() => openDilemma != null && eventLayer != null && IsInstanceValid(eventLayer);
+    public string DebugPendingDilemma() => CityFreeDayState.PendingDilemma()?.Id ?? "";
+    public string DebugLivingCue() => lastLivingCue;
+    public string DebugFollowUp() => lastFollowUp;
+    public string DebugBio() => DelayedEchoes.CurrentBio();
+    public void DebugGift(string itemId)
+    {
+        CityFreeDayState.BuyItem(itemId);
+        CityFreeDayState.GiftItem(itemId);
+        RefreshAll();
+    }
+    public void DebugBeginNextDay()
+    {
+        CityFreeDayState.DebugFinishDay();
+        CityFreeDayState.BeginNextDay();
+        RefreshAll();
+    }
+    public void DebugOpenMoment(string kind)
+    {
+        var moment = kind switch
+        {
+            "umbrella" => EmotionalMoments.Kind.Umbrella,
+            "rewrite" => EmotionalMoments.Kind.Rewrite,
+            _ => EmotionalMoments.Kind.Reconcile,
+        };
+        EmotionalMoments.Show(this, moment, _ => { });
+    }
+    public void DebugResolveDilemma(bool right)
+    {
+        var dilemma = CityFreeDayState.PendingDilemma();
+        if (dilemma == null)
+            return;
+        ResolveDilemma(right);
+    }
+    public void DebugForceFinishMoment()
+    {
+        var tree = GetTree();
+        var layer = tree?.Root?.GetNodeOrNull(EmotionalMoments.LayerName);
+        var game = layer?.GetChildOrNull<EmotionalMoments>(0);
+        game?.DebugAutoComplete();
+        if (layer != null && GodotObject.IsInstanceValid(layer))
+            layer.QueueFree();
+    }
     public void DebugOpenShop() => CityShopInventoryPanel.Show(this, RefreshAll);
     public void DebugBarGig()
     {
@@ -466,6 +525,11 @@ public partial class CityMapFreeDayOverlay : Control
             DialogueManager.Instance?.ShowMetaToast(loc.ShortName, string.IsNullOrEmpty(loc.ClosedHint) ? "这里现在没开门。" : loc.ClosedHint);
             return;
         }
+        if (!skipMinigames && CityFreeDayState.PendingDilemma() != null)
+        {
+            ShowDilemmaCard();
+            return;
+        }
         var ev = CityFreeDayState.PickEvent(loc);
         if (ev == null)
         {
@@ -475,6 +539,8 @@ public partial class CityMapFreeDayOverlay : Control
         openLoc = loc;
         openEvent = ev;
         lastResult = null;
+        lastLivingCue = "";
+        lastFollowUp = "";
         if (loc.Id == "bookstore" && !skipMinigames)
         {
             BookstoreSearchMiniGame.Show(this, mini =>
@@ -532,6 +598,9 @@ public partial class CityMapFreeDayOverlay : Control
             col.AddChild(MakeCardLabel("约会", 18, PaperUi.Accent, true));
         col.AddChild(MakeCardLabel(openEvent.Title, 24, PaperUi.Ink, true));
         col.AddChild(MakeCardLabel(openEvent.Blurb, 18, PaperUi.Muted, false));
+        string echo = DelayedEchoes.DateEchoLine(openLoc.Id, CityFreeDayState.Slot);
+        if (!string.IsNullOrEmpty(echo) && openEvent.Kind is "date" or "milestone" or "friction")
+            col.AddChild(MakeCardLabel(echo, 18, PaperUi.Accent, false));
 
         if (lastResult == null)
         {
@@ -567,7 +636,9 @@ public partial class CityMapFreeDayOverlay : Control
         else
         {
             col.AddChild(MakeCardLabel(lastResult.ResultText, 20, PaperUi.Ink, false));
-            col.AddChild(MakeCardLabel(FormatDelta(lastResult), 18, PaperUi.Accent, false));
+            col.AddChild(MakeCardLabel(string.IsNullOrEmpty(lastLivingCue) ? DelayedEchoes.LivingCue(lastResult) : lastLivingCue, 18, PaperUi.Accent, false));
+            if (!string.IsNullOrEmpty(lastFollowUp))
+                col.AddChild(MakeCardLabel("后来收到：" + lastFollowUp, 17, PaperUi.InkSoft, false));
             if (lastResult.StageUp)
                 col.AddChild(MakeCardLabel($"关系进到 {CityFreeDayState.StageLabel}", 18, PaperUi.Accent, false));
             if (!string.IsNullOrEmpty(lastResult.Memory))
@@ -594,6 +665,8 @@ public partial class CityMapFreeDayOverlay : Control
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
             MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(860, 0),
         };
         label.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(size));
         label.AddThemeColorOverride("font_color", color);
@@ -622,8 +695,16 @@ public partial class CityMapFreeDayOverlay : Control
                 lastResult = null;
                 return;
             }
+            lastLivingCue = DelayedEchoes.LivingCue(lastResult);
             ShowEventCard();
             RefreshAll();
+        }
+
+        string moment = !string.IsNullOrEmpty(choice.Moment) ? choice.Moment : openEvent.Moment;
+        if (!skipMinigames && !string.IsNullOrEmpty(moment))
+        {
+            EmotionalMoments.Show(this, ParseMoment(moment), _ => FinishChoice(null));
+            return;
         }
 
         if (!skipMinigames && openEvent.Id == "bar_sing")
@@ -675,6 +756,112 @@ public partial class CityMapFreeDayOverlay : Control
         openLoc = null;
         openEvent = null;
         lastResult = null;
+        openDilemma = null;
+        lastLivingCue = "";
+        lastFollowUp = "";
+    }
+
+    private static EmotionalMoments.Kind ParseMoment(string moment) => moment switch
+    {
+        "umbrella" => EmotionalMoments.Kind.Umbrella,
+        "rewrite" => EmotionalMoments.Kind.Rewrite,
+        _ => EmotionalMoments.Kind.Reconcile,
+    };
+
+    private void ShowDilemmaCard()
+    {
+        var dilemma = CityFreeDayState.PendingDilemma();
+        if (dilemma == null)
+            return;
+        CloseEventCard(clearSelection: false);
+        openDilemma = dilemma;
+        lastResult = null;
+        eventLayer = new Control { Name = "DilemmaCardLayer", MouseFilter = MouseFilterEnum.Stop };
+        eventLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(eventLayer);
+
+        var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.55f }, MouseFilter = MouseFilterEnum.Stop };
+        dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        eventLayer.AddChild(dim);
+
+        var card = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        card.AddThemeStyleboxOverride("panel", PaperUi.TravelNote(16));
+        card.AnchorLeft = 0.5f;
+        card.AnchorRight = 0.5f;
+        card.AnchorTop = 0.5f;
+        card.AnchorBottom = 0.5f;
+        card.OffsetLeft = -460;
+        card.OffsetRight = 460;
+        card.OffsetTop = -320;
+        card.OffsetBottom = 320;
+        eventLayer.AddChild(card);
+
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 10);
+        card.AddChild(col);
+        col.AddChild(MakeCardLabel("不可兼得的两难时刻", 18, PaperUi.Accent, true));
+        col.AddChild(MakeCardLabel(dilemma.Title, 28, PaperUi.Ink, true));
+        col.AddChild(MakeCardLabel(dilemma.Blurb, 18, PaperUi.InkSoft, false));
+
+        if (lastResult == null)
+        {
+            var left = new Button { Text = dilemma.Left.Text + "\n" + dilemma.Left.Hint, CustomMinimumSize = new Vector2(0, 72), Alignment = HorizontalAlignment.Left };
+            PaperUi.StyleDrawerRow(left, 20, true);
+            left.Pressed += () => ResolveDilemma(false);
+            col.AddChild(left);
+            var right = new Button { Text = dilemma.Right.Text + "\n" + dilemma.Right.Hint, CustomMinimumSize = new Vector2(0, 72), Alignment = HorizontalAlignment.Left };
+            PaperUi.StyleDrawerRow(right, 20, true);
+            right.Pressed += () => ResolveDilemma(true);
+            col.AddChild(right);
+            var back = new Button { Text = "先回地图" };
+            PaperUi.StyleGhostButton(back, 18);
+            back.Pressed += () => CloseEventCard();
+            col.AddChild(back);
+        }
+        else
+        {
+            col.AddChild(MakeCardLabel(lastResult.ResultText, 20, PaperUi.Ink, false));
+            col.AddChild(MakeCardLabel(lastLivingCue, 18, PaperUi.Accent, false));
+            if (!string.IsNullOrEmpty(lastFollowUp))
+                col.AddChild(MakeCardLabel("后来收到：" + lastFollowUp, 17, PaperUi.InkSoft, false));
+            var next = new Button { Text = lastResult.DayFinished ? "看今日手账" : "回到地图" };
+            PaperUi.StylePrimaryButton(next, 20);
+            next.Pressed += () =>
+            {
+                bool finished = lastResult.DayFinished;
+                CloseEventCard();
+                RefreshAll();
+                if (finished)
+                    ShowDiary();
+            };
+            col.AddChild(next);
+        }
+    }
+
+    private void ResolveDilemma(bool right)
+    {
+        var dilemma = openDilemma ?? CityFreeDayState.PendingDilemma();
+        if (dilemma == null)
+            return;
+        var side = right ? dilemma.Right : dilemma.Left;
+        var other = right ? dilemma.Left : dilemma.Right;
+
+        void Finish()
+        {
+            lastResult = CityFreeDayState.ApplyDilemma(dilemma, side, other);
+            lastLivingCue = DelayedEchoes.LivingCue(lastResult);
+            lastFollowUp = DelayedEchoes.LastFollowUp;
+            openDilemma = dilemma;
+            ShowDilemmaCard();
+            RefreshAll();
+        }
+
+        if (!skipMinigames && !string.IsNullOrEmpty(side.Moment))
+        {
+            EmotionalMoments.Show(this, ParseMoment(side.Moment), _ => Finish());
+            return;
+        }
+        Finish();
     }
 
     private void ShowDiary()
@@ -770,16 +957,16 @@ public partial class CityMapFreeDayOverlay : Control
                 CloseCouplePanel();
         };
 
-        var card = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        var card = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, ClipContents = true };
         card.AddThemeStyleboxOverride("panel", PaperUi.TravelNote(18));
         card.AnchorLeft = 0.5f;
         card.AnchorRight = 0.5f;
         card.AnchorTop = 0.5f;
         card.AnchorBottom = 0.5f;
-        card.OffsetLeft = -480;
-        card.OffsetRight = 480;
-        card.OffsetTop = -360;
-        card.OffsetBottom = 360;
+        card.OffsetLeft = -500;
+        card.OffsetRight = 500;
+        card.OffsetTop = -400;
+        card.OffsetBottom = 400;
         coupleLayer.AddChild(card);
 
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -788,17 +975,34 @@ public partial class CityMapFreeDayOverlay : Control
 
         col.AddChild(MakeCardLabel("恋爱纪念日历", 30, PaperUi.Ink, true));
         col.AddChild(MakeCardLabel(CityFreeDayState.StageLabel, 20, PaperUi.Accent, true));
-        col.AddChild(MakeRomanceBar("心动", CityFreeDayState.Spark, new Color(0.86f, 0.46f, 0.42f)));
-        col.AddChild(MakeRomanceBar("信任", CityFreeDayState.Trust, new Color(0.52f, 0.64f, 0.48f)));
-        col.AddChild(MakeRomanceBar("默契", CityFreeDayState.Chemistry, new Color(0.78f, 0.58f, 0.32f)));
-        col.AddChild(MakeCardLabel(CityFreeDayState.NextStageHint(), 16, PaperUi.Muted, false));
 
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 280), MouseFilter = MouseFilterEnum.Stop };
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(920, 560),
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            MouseFilter = MouseFilterEnum.Stop,
+        };
         scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
         col.AddChild(scroll);
-        var list = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        list.AddThemeConstantOverride("separation", 6);
+        var list = new VBoxContainer
+        {
+            MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(900, 0),
+        };
+        list.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(list);
+
+        list.AddChild(MakeRomanceBar("心动", CityFreeDayState.Spark, new Color(0.86f, 0.46f, 0.42f)));
+        list.AddChild(MakeRomanceBar("信任", CityFreeDayState.Trust, new Color(0.52f, 0.64f, 0.48f)));
+        list.AddChild(MakeRomanceBar("默契", CityFreeDayState.Chemistry, new Color(0.78f, 0.58f, 0.32f)));
+        list.AddChild(MakeCardLabel(CityFreeDayState.NextStageHint(), 16, PaperUi.Muted, false));
+        list.AddChild(MakeCardLabel("被她悄悄记住的小事", 20, PaperUi.Ink, false));
+        list.AddChild(MakeCardLabel("她此刻的签名：" + DelayedEchoes.CurrentBio(), 17, PaperUi.Accent, false));
+        if (!string.IsNullOrEmpty(DelayedEchoes.LastLivingCue))
+            list.AddChild(MakeCardLabel(DelayedEchoes.LastLivingCue, 16, PaperUi.InkSoft, false));
+        foreach (var line in DelayedEchoes.RememberedLines())
+            list.AddChild(MakeCardLabel("· " + line, 16, PaperUi.InkSoft, false));
 
         if (CityFreeDayState.Calendar.Count == 0)
             list.AddChild(MakeCardLabel("日历还空着。去赴一场约会，或把一次别扭说开。", 17, PaperUi.Muted, false));
@@ -811,9 +1015,13 @@ public partial class CityMapFreeDayOverlay : Control
                     "milestone" => "里程碑",
                     "friction" => "磨合",
                     "date" => "约会",
+                    "dilemma" => "两难",
+                    "gift" => "心意",
                     _ => "记下",
                 };
-                list.AddChild(MakeCardLabel($"第 {entry.Day} 天 · {entry.SlotName} · {kind}\n{entry.Title}\n{entry.Detail}", 16, PaperUi.InkSoft, false));
+                var entryLabel = MakeCardLabel($"第 {entry.Day} 天 · {entry.SlotName} · {kind}\n{entry.Title}\n{entry.Detail}", 16, PaperUi.InkSoft, false);
+                entryLabel.CustomMinimumSize = new Vector2(860, 108);
+                list.AddChild(entryLabel);
             }
         }
 
