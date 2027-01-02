@@ -43,6 +43,10 @@ public static class StoryTree
 
         col.AddChild(MakeLabel("剧情树", 32, PaperUi.Ink, true));
         col.AddChild(MakeLabel("走过的章可以再进去。四种后来，走到过的会亮起来。", 18, PaperUi.Muted, true));
+        var timelineBtn = new Button { Text = "时间线与分叉树", FocusMode = Control.FocusModeEnum.All, CustomMinimumSize = new Vector2(0, 40) };
+        PaperUi.StyleDrawerRow(timelineBtn, 18, false);
+        timelineBtn.Pressed += () => { layer.QueueFree(); TimelineTreeOverlay.Show(host); };
+        col.AddChild(timelineBtn);
 
         var scroll = new ScrollContainer { MouseFilter = Control.MouseFilterEnum.Stop };
         scroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;

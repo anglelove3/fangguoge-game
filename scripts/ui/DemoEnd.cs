@@ -247,6 +247,12 @@ public partial class DemoEnd : Control
         backBtn.GetParent().AddChild(replayBtn);
         backBtn.GetParent().MoveChild(replayBtn, backBtn.GetIndex());
 
+        var timelineBtn = new Button { Text = "时间线与分叉树", FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand };
+        timelineBtn.AddThemeFontSizeOverride("font_size", 22);
+        timelineBtn.Pressed += () => TimelineTreeOverlay.Show(this);
+        backBtn.GetParent().AddChild(timelineBtn);
+        backBtn.GetParent().MoveChild(timelineBtn, replayBtn.GetIndex() + 1);
+
         // 「我的后来」分享卡：把这一局的结局渲成一张纸片图，存下来给玩家带走
         var shareBtn = new Button
         {
@@ -257,7 +263,7 @@ public partial class DemoEnd : Control
         shareBtn.AddThemeFontSizeOverride("font_size", 22);
         shareBtn.Pressed += ShowShareCard;
         backBtn.GetParent().AddChild(shareBtn);
-        backBtn.GetParent().MoveChild(shareBtn, replayBtn.GetIndex() + 1);
+        backBtn.GetParent().MoveChild(shareBtn, replayBtn.GetIndex() + 2);
 
         // 按钮音效
         UiSounds.WireAll(this);
