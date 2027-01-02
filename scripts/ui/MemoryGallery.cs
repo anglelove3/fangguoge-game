@@ -61,12 +61,16 @@ public static class MemoryGallery
         Control letters = BuildHintPage("深夜的信",
             SidePlay.HasLetter ? "写过的信还在。点下面再读一遍。" : "还没有写完的信。走到能写信的章节后，生活抽屉里可以写。",
             () => RainLetterGame.ShowArchive(host));
+        Control memos = BuildHintPage("没发出去的青春",
+            "备忘录里划掉的句子、留下的句子，还有你补上的脚注，会按走过的顺序串在一起。",
+            () => MidnightMemoAppPage.ShowArchive(host));
 
         pages.AddChild(stills);
         pages.AddChild(endings);
         pages.AddChild(music);
         pages.AddChild(letters);
-        foreach (var page in new[] { stills, endings, music, letters })
+        pages.AddChild(memos);
+        foreach (var page in new[] { stills, endings, music, letters, memos })
             page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         void ShowPage(int idx)
@@ -75,9 +79,10 @@ public static class MemoryGallery
             endings.Visible = idx == 1;
             music.Visible = idx == 2;
             letters.Visible = idx == 3;
+            memos.Visible = idx == 4;
         }
 
-        string[] names = { "画面", "后来", "留声机", "信" };
+        string[] names = { "画面", "后来", "留声机", "信", "备忘" };
         for (int i = 0; i < names.Length; i++)
         {
             int pick = i;
