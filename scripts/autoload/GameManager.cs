@@ -1015,6 +1015,7 @@ public partial class GameManager : Node
             economy = Economy.Export(),
             minigames = SidePlay.Export(),
             albumUnlocked = MemoryAlbum.Export(),
+            cityFreeDay = CityFreeDayState.Export(),
             chapterProgress = CaptureChapterProgress(),
         };
 
@@ -1295,6 +1296,7 @@ public partial class GameManager : Node
             Economy.Import(saveData.economy);
             SidePlay.Import(saveData.minigames);
             MemoryAlbum.Import(saveData.albumUnlocked);
+            CityFreeDayState.Import(saveData.cityFreeDay);
             MemoryAlbum.Backfill();
             Achievements.SyncSilent(this);
 
@@ -1541,6 +1543,7 @@ public partial class GameManager : Node
         usedItems.Clear();      // 全新的一局：礼花筒还没拉过
         Economy.Reset();        // 生活费 / 兼职 / 小卖部 / 书桌，跟这一局一起重来
         SidePlay.Reset();       // 驻唱成绩与雨夜信件，跟这一局一起重来
+        CityFreeDayState.Reset();
         MemoryAlbum.Reset();
         MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
@@ -1635,6 +1638,9 @@ public class SaveData
 
     /// <summary>纪念相册已解锁条目（老存档没有 → null → 读档时按进度回填）</summary>
     public System.Collections.Generic.List<string> albumUnlocked { get; set; }
+
+    /// <summary>自由活动日地图进度（老存档没有 → null → 按新开一局处理）</summary>
+    public CityFreeDayState.CityFreeDaySave cityFreeDay { get; set; }
 
     /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
     public ChapterProgressSave chapterProgress { get; set; }

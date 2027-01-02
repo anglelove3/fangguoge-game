@@ -1,0 +1,718 @@
+{
+  "_comment": "自由活动日：马鞍山长江东岸 + 秀山校区东区手绘地图 + 三日程。角色名用子轩，不用旧名。玄武湖同行是陆洵、金艮、三金师兄。",
+  "title": "自由活动日",
+  "mapTitle": "马鞍山 · 秀山校区",
+  "start": {
+    "money": 96,
+    "energy": 78,
+    "singing": 18,
+    "mood": 52,
+    "bond": 8
+  },
+  "slots": [
+    { "id": "morning", "name": "上午", "hint": "课间与晨光" },
+    { "id": "evening", "name": "傍晚", "hint": "下课以后" },
+    { "id": "night", "name": "夜晚", "hint": "灯一盏盏亮" }
+  ],
+  "locations": [
+    {
+      "id": "dorm",
+      "name": "宿舍 / 租房书桌",
+      "shortName": "研究生公寓",
+      "pinX": 0.32,
+      "pinY": 0.27,
+      "slots": ["morning", "evening", "night"],
+      "closedHint": "",
+      "scene": {
+        "morning": "窗帘只拉开一条缝。书桌上还摊着昨晚没合上的谱子，热水壶轻轻响了一声。",
+        "evening": "走廊里有人拖着行李箱。你把吉他靠回墙边，窗外的天已经偏金。",
+        "night": "楼道灯灭了一半。桌上那盏小台灯还亮着，像给今天留了一小块地方。"
+      },
+      "npcBySlot": {
+        "morning": [],
+        "evening": [],
+        "night": []
+      },
+      "events": [
+        {
+          "id": "dorm_guitar",
+          "slots": ["morning", "evening", "night"],
+          "title": "练一会儿吉他",
+          "blurb": "手指还记得那几个和弦。唱功不会自己涨，得把嗓子打开。",
+          "choices": [
+            {
+              "id": "dorm_guitar_full",
+              "text": "认真练四十分钟",
+              "hint": "耗精力 / 唱功+",
+              "energy": -14,
+              "singing": 4,
+              "mood": 2,
+              "result": "副歌那一句终于没有破。你把谱子折了个角，像给今天盖了个小章。"
+            },
+            {
+              "id": "dorm_guitar_soft",
+              "text": "只把和弦过一遍",
+              "hint": "少耗精力 / 唱功微+",
+              "energy": -6,
+              "singing": 2,
+              "mood": 1,
+              "result": "没有唱出声。指腹按在弦上，房间里只剩木头轻轻的回音。"
+            }
+          ]
+        },
+        {
+          "id": "dorm_nap",
+          "slots": ["morning", "evening", "night"],
+          "title": "补觉",
+          "blurb": "眼睛发干。今天若还想出门，得先把精力捡回来一点。",
+          "choices": [
+            {
+              "id": "dorm_nap_sleep",
+              "text": "拉上窗帘睡一觉",
+              "hint": "回精力 / 心境微+",
+              "energy": 22,
+              "mood": 3,
+              "result": "醒来时窗外已经换了一种颜色。你坐起来，觉得自己又像个人了。"
+            },
+            {
+              "id": "dorm_nap_rest",
+              "text": "靠着椅背闭目养神",
+              "hint": "回一点精力",
+              "energy": 10,
+              "mood": 1,
+              "result": "没有真正睡着。肩颈松了一些，桌上的笔还停在昨天那一行。"
+            }
+          ]
+        },
+        {
+          "id": "dorm_notes",
+          "slots": ["morning", "evening", "night"],
+          "title": "整理旧笔记",
+          "blurb": "抽屉里有一叠边角卷起的纸。有的是课，有的是随手写下的句子。",
+          "choices": [
+            {
+              "id": "dorm_notes_sort",
+              "text": "把能用的句子抄进本子",
+              "hint": "心境+ / 唱功微+",
+              "energy": -5,
+              "mood": 4,
+              "singing": 1,
+              "memory": "旧笔记里夹着一句没写完的词",
+              "result": "你把那句没写完的词描了一遍。字迹还是你的，心情却不像当时那么紧。"
+            },
+            {
+              "id": "dorm_notes_keep",
+              "text": "先原样收好，不急着看",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "纸页重新叠齐。有些东西现在翻开，只会把自己又拉回去。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "campus",
+      "name": "校园操场与林荫道",
+      "shortName": "操场林荫道",
+      "pinX": 0.34,
+      "pinY": 0.66,
+      "slots": ["morning", "evening"],
+      "closedHint": "夜里操场灯关了，林荫道只剩风。",
+      "scene": {
+        "morning": "跑道上还有薄薄一层潮气。梧桐叶子把阳光切成碎金，有人已经在热身。",
+        "evening": "下课铃过去很久。林荫道上自行车铃一声一声，影子被拉得很长。",
+        "night": "操场空着。远处宿舍楼的窗一格一格亮。"
+      },
+      "npcBySlot": {
+        "morning": ["同桌"],
+        "evening": ["子轩"],
+        "night": []
+      },
+      "events": [
+        {
+          "id": "campus_jog",
+          "slots": ["morning", "evening"],
+          "title": "慢跑两圈",
+          "blurb": "腿有点沉，可胸口那股闷气需要被风吹开。",
+          "choices": [
+            {
+              "id": "campus_jog_two",
+              "text": "按自己的节奏跑完",
+              "hint": "耗精力 / 心境+",
+              "energy": -12,
+              "mood": 6,
+              "result": "第二圈时呼吸顺了。你在直道上放慢，听见自己的心跳慢慢回来。"
+            },
+            {
+              "id": "campus_jog_walk",
+              "text": "改成快走，不勉强",
+              "hint": "少耗精力 / 心境微+",
+              "energy": -5,
+              "mood": 3,
+              "result": "没有出汗。风从领口进去，人却轻了一点。"
+            }
+          ]
+        },
+        {
+          "id": "campus_meet",
+          "slots": ["morning", "evening"],
+          "title": "偶遇熟人",
+          "blurb": "有人从另一侧走过来，步子不快，像是刚好有空。",
+          "choices": [
+            {
+              "id": "campus_meet_talk",
+              "text": "停下来聊几句",
+              "hint": "心境+ / 耗一点精力",
+              "energy": -4,
+              "mood": 5,
+              "resultMorning": "同桌把耳机摘下一边，问你最近是不是又熬夜。你说还行。他笑了一下，没拆穿。",
+              "resultEvening": "子轩抱着一摞实验记录，叫你师兄，问酒吧那首歌还唱不唱。你说看嗓子。他比了个加油的手势。",
+              "result": "你们站在树荫里说了几句闲话。没有谁急着走。"
+            },
+            {
+              "id": "campus_meet_nod",
+              "text": "点头打个招呼就走",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "招呼打过了。今天你更想一个人走完这段路。"
+            }
+          ]
+        },
+        {
+          "id": "campus_stroll",
+          "slots": ["morning", "evening"],
+          "title": "课后散步",
+          "blurb": "林荫道通向图书馆那边。水声很浅，像有人把心事放轻了。",
+          "choices": [
+            {
+              "id": "campus_stroll_long",
+              "text": "沿林荫道走到小桥",
+              "hint": "心境+ / 耗精力",
+              "energy": -6,
+              "mood": 5,
+              "result": "桥下的校园溪水拐了个弯。你站了一会儿，把今天要做的事在心里排了排队。"
+            },
+            {
+              "id": "campus_stroll_bench",
+              "text": "在长椅上坐一会儿",
+              "hint": "回一点精力 / 心境微+",
+              "energy": 4,
+              "mood": 3,
+              "result": "椅面还带着太阳的温度。你没有看手机，只看叶子翻面。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chuanyu",
+      "name": "校门外 · 川渝人家",
+      "shortName": "川渝人家",
+      "pinX": 0.54,
+      "pinY": 0.86,
+      "slots": ["morning", "evening", "night"],
+      "closedHint": "",
+      "scene": {
+        "morning": "店还没到饭点。老板在门口择菜，红油香已经先一步飘到公交站。",
+        "evening": "正是人最多的时候。玻璃上蒙着一层热气，里面有人把筷子搁得很响。",
+        "night": "灯还亮着。最后几桌说话声低下去，像把一天慢慢收进碗里。"
+      },
+      "npcBySlot": {
+        "morning": [],
+        "evening": ["江晚萤"],
+        "night": ["三金师兄"]
+      },
+      "events": [
+        {
+          "id": "chuanyu_treat",
+          "slots": ["morning", "evening", "night"],
+          "title": "坐下吃一顿",
+          "blurb": "菜单边角起了毛。你摸了摸口袋里的零花钱，决定今天怎么吃。",
+          "choices": [
+            {
+              "id": "chuanyu_treat_share",
+              "text": "多点一份，请遇见的人",
+              "hint": "花 ¥38 / 心境+ / 陪伴+",
+              "money": -38,
+              "mood": 6,
+              "bond": 4,
+              "energy": 6,
+              "requireNpc": true,
+              "memory": "川渝人家多出来的那一双筷子",
+              "result": "热气把眼镜或发丝都熏软了。你们没有说什么大道理，只把最后一块排骨让来让去。"
+            },
+            {
+              "id": "chuanyu_treat_self",
+              "text": "自己点一份家常的",
+              "hint": "花 ¥22 / 心境+ / 回精力",
+              "money": -22,
+              "mood": 4,
+              "energy": 8,
+              "result": "米饭很烫。你吃得很慢，像把这一段空白认真填上。"
+            }
+          ]
+        },
+        {
+          "id": "chuanyu_alone",
+          "slots": ["morning", "evening", "night"],
+          "title": "独自解馋",
+          "blurb": "有时候只是想吃一口辣的，把脑子里的噪声压下去。",
+          "choices": [
+            {
+              "id": "chuanyu_alone_spicy",
+              "text": "要一份水煮，微微辣",
+              "hint": "花 ¥26 / 心境+ / 回精力",
+              "money": -26,
+              "mood": 5,
+              "energy": 7,
+              "result": "第一口下去，鼻尖出了汗。你忽然觉得，活着这件事也可以很具体。"
+            },
+            {
+              "id": "chuanyu_alone_noodle",
+              "text": "只要一碗素面",
+              "hint": "花 ¥12 / 回一点精力",
+              "money": -12,
+              "mood": 2,
+              "energy": 5,
+              "result": "汤很清。你把碗捧着，看门口的公交一辆辆开走。"
+            }
+          ]
+        },
+        {
+          "id": "chuanyu_senior",
+          "slots": ["evening", "night"],
+          "title": "饭桌上的闲话",
+          "blurb": "邻桌有人抬手。若是三金师兄，他大概已经吃到一半。",
+          "choices": [
+            {
+              "id": "chuanyu_senior_sit",
+              "text": "过去坐一会儿",
+              "hint": "花 ¥8 加菜 / 心境+",
+              "money": -8,
+              "mood": 4,
+              "energy": -2,
+              "result": "三金师兄问你论文到哪了，又说仪器的事可以下周再约。你们把一碟花生吃完，谁也没提难处。",
+              "requireNpcName": "三金师兄"
+            },
+            {
+              "id": "chuanyu_senior_jie",
+              "text": "若她在，就问要不要拼桌",
+              "hint": "花 ¥18 / 陪伴+ / 心境+",
+              "money": -18,
+              "mood": 5,
+              "bond": 5,
+              "memory": "川渝人家窗边的拼桌",
+              "result": "江晚萤把菜单转过来，说这家的土豆丝可以。她吃饭很安静，临走时把纸巾盒推回你这边。",
+              "requireNpcName": "江晚萤"
+            },
+            {
+              "id": "chuanyu_senior_leave",
+              "text": "吃完就走，不打扰别人",
+              "hint": "心境微+",
+              "mood": 1,
+              "result": "你把碗筷叠好。门外的风比店里凉，人却是暖的。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "校门外 · 晚风驻唱酒吧",
+      "shortName": "晚风驻唱",
+      "pinX": 0.42,
+      "pinY": 0.88,
+      "slots": ["evening", "night"],
+      "closedHint": "酒吧要到傍晚才开门。白天这里只是一扇还没亮的灯。",
+      "scene": {
+        "morning": "卷帘门拉着。门口的黑板还写着昨晚的歌单。",
+        "evening": "暖黄的灯刚打开。木吉他靠在高脚凳边，有人在调音。",
+        "night": "人渐渐坐满。有人把酒杯转来转去，等下一首开始。"
+      },
+      "npcBySlot": {
+        "morning": [],
+        "evening": ["驻唱招人"],
+        "night": ["驻唱招人"]
+      },
+      "events": [
+        {
+          "id": "bar_sing",
+          "slots": ["evening", "night"],
+          "title": "上台驻唱",
+          "blurb": "老板朝你抬了抬下巴。小费看今晚嗓子稳不稳，也看你肯不肯把力气花出去。",
+          "choices": [
+            {
+              "id": "bar_sing_full",
+              "text": "唱完约定的三首",
+              "hint": "耗精力 / 赚小费（随唱功）",
+              "energy": -18,
+              "singing": 3,
+              "mood": 3,
+              "moneyFromSinging": true,
+              "money": 16,
+              "result": "第二首时有人跟着哼。你下台后掌心还热着，口袋里多了几张被酒气浸过的纸币。"
+            },
+            {
+              "id": "bar_sing_one",
+              "text": "只唱一首热场",
+              "hint": "少耗精力 / 小费少一些",
+              "energy": -8,
+              "singing": 1,
+              "mood": 2,
+              "moneyFromSinging": true,
+              "money": 8,
+              "result": "一首结束，掌声不长。你把麦放回架上，觉得今晚这样就够了。"
+            }
+          ]
+        },
+        {
+          "id": "bar_request",
+          "slots": ["evening", "night"],
+          "title": "听客人点歌",
+          "blurb": "角落里有人把纸条递上台。《开始懂了》这四个字写得很轻。",
+          "choices": [
+            {
+              "id": "bar_request_listen",
+              "text": "坐下来把这首听完",
+              "hint": "心境+ / 陪伴微+",
+              "mood": 6,
+              "bond": 2,
+              "energy": -3,
+              "memory": "酒吧里有人点了《开始懂了》",
+              "result": "旋律走到副歌时，你没有跟着唱。有些歌适合被别人唱完，自己只负责听懂。"
+            },
+            {
+              "id": "bar_request_hum",
+              "text": "跟着轻轻哼两句",
+              "hint": "唱功微+ / 心境+",
+              "singing": 2,
+              "mood": 4,
+              "energy": -4,
+              "result": "声音很小，只有自己听得见。邻座的人没有回头，你反而更自在。"
+            }
+          ]
+        },
+        {
+          "id": "bar_listen",
+          "slots": ["evening", "night"],
+          "title": "靠吧台听一会儿",
+          "blurb": "不唱也可以。今晚只想让耳朵休息在别人的歌里。",
+          "choices": [
+            {
+              "id": "bar_listen_drink",
+              "text": "点一杯温的，听到收工",
+              "hint": "花 ¥16 / 心境+ / 耗一点精力",
+              "money": -16,
+              "mood": 5,
+              "energy": -4,
+              "result": "杯子见底时，最后一盏顶灯暗了。你把椅子推回去，夜风正好。"
+            },
+            {
+              "id": "bar_listen_stand",
+              "text": "站一会儿就回",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "你没有坐下。听完半首，把位置留给更想停留的人。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bookstore",
+      "name": "旧书与音像店",
+      "shortName": "旧书音像",
+      "pinX": 0.62,
+      "pinY": 0.44,
+      "slots": ["morning", "evening"],
+      "closedHint": "夜里店主收摊了。橱窗里的卡带还在，只是灯灭了。",
+      "scene": {
+        "morning": "店开在图书馆与活动中心之间，溪水从门前拐过去。旧纸味混着一点磁带的甜。",
+        "evening": "灯管有些旧。货架最上层摆着没拆封的空白带，下层是别人听过很多遍的歌。",
+        "night": "卷帘半落。门缝里还能看见那台旧卡座。"
+      },
+      "npcBySlot": {
+        "morning": [],
+        "evening": ["江晚萤"],
+        "night": []
+      },
+      "events": [
+        {
+          "id": "bookstore_tape",
+          "slots": ["morning", "evening"],
+          "title": "淘旧卡带 / 二手书",
+          "blurb": "箱子里什么都有。有的封面已经看不清名字，有的却像专门等你。",
+          "choices": [
+            {
+              "id": "bookstore_tape_buy",
+              "text": "买一盘还能听的旧卡带",
+              "hint": "花 ¥15 / 唱功+ / 心境+",
+              "money": -15,
+              "singing": 3,
+              "mood": 3,
+              "memory": "音像店里淘到的旧卡带",
+              "result": "你把卡带翻到背面，歌单是手写的。有一首被画了星号，像上一个人也停在这里。"
+            },
+            {
+              "id": "bookstore_tape_book",
+              "text": "挑一本边角卷起的诗集",
+              "hint": "花 ¥10 / 心境+",
+              "money": -10,
+              "mood": 4,
+              "result": "书页里夹着一张公交票。你没有丢掉，只是把它夹回原处。"
+            }
+          ]
+        },
+        {
+          "id": "bookstore_gift",
+          "slots": ["morning", "evening"],
+          "title": "买一份小礼物",
+          "blurb": "柜台边有书签和空白磁带。不一定要送出去，先问问自己想留给谁。",
+          "choices": [
+            {
+              "id": "bookstore_gift_her",
+              "text": "选一张她可能会喜欢的书签",
+              "hint": "花 ¥12 / 陪伴+ / 心境+",
+              "money": -12,
+              "bond": 4,
+              "mood": 3,
+              "memory": "为江晚萤挑的那张书签",
+              "result": "书签上印着很浅的月亮。你把它夹进自己的本子，暂时还没想好什么时候拿出来。"
+            },
+            {
+              "id": "bookstore_gift_self",
+              "text": "给自己买一本空白本",
+              "hint": "花 ¥9 / 心境微+",
+              "money": -9,
+              "mood": 2,
+              "result": "本子很薄。你在扉页写了日期，没有写别的。"
+            }
+          ]
+        },
+        {
+          "id": "bookstore_jie",
+          "slots": ["evening"],
+          "title": "偶遇挑歌的人",
+          "blurb": "货架另一侧有人把耳机分了一边出来，正在听试音。",
+          "choices": [
+            {
+              "id": "bookstore_jie_ask",
+              "text": "问她这首怎么样",
+              "hint": "陪伴+ / 心境+",
+              "bond": 5,
+              "mood": 4,
+              "energy": -2,
+              "requireNpcName": "江晚萤",
+              "memory": "音像店里一起听的半首歌",
+              "result": "江晚萤把耳机递过来。她说这首后半段才好听。你们把那半段听完，谁也没有先说话。"
+            },
+            {
+              "id": "bookstore_jie_browse",
+              "text": "自己慢慢翻，不打扰",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "你换到另一排。离开时看见她把一张卡带放回原处，动作很轻。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "riverside",
+      "name": "长江江边骑行绿道",
+      "shortName": "江边绿道",
+      "pinX": 0.20,
+      "pinY": 0.64,
+      "slots": ["evening", "night"],
+      "closedHint": "上午江风还硬，绿道要到傍晚才适合慢慢骑。",
+      "scene": {
+        "morning": "长江从西南流向东北。江心洲横在水中央，骑行的人还少，风把外套吹得鼓起来。",
+        "evening": "落日把江水染成旧铜。东岸绿道上有人慢慢骑，江心洲的轮廓一点点暗下去。",
+        "night": "对岸与江心洲的灯一串串亮起来。车轮碾过落叶，声音很清楚。"
+      },
+      "npcBySlot": {
+        "morning": [],
+        "evening": ["江晚萤"],
+        "night": []
+      },
+      "events": [
+        {
+          "id": "river_ride",
+          "slots": ["evening", "night"],
+          "title": "沿江骑一段",
+          "blurb": "车还在。今天若还有力气，就把这段路交给风。",
+          "choices": [
+            {
+              "id": "river_ride_sunset",
+              "text": "骑到日落再折返",
+              "hint": "耗精力 / 心境+ / 唱功微+",
+              "energy": -14,
+              "mood": 7,
+              "singing": 1,
+              "result": "回程时路灯刚好亮。你哼了一句没头没尾的调子，江风把它吹散了，你也不在意。"
+            },
+            {
+              "id": "river_ride_short",
+              "text": "只骑到下一个亭子",
+              "hint": "少耗精力 / 心境+",
+              "energy": -6,
+              "mood": 4,
+              "result": "亭子里没有人。你把车停好，看对岸的窗一扇扇亮。"
+            }
+          ]
+        },
+        {
+          "id": "river_wind",
+          "slots": ["evening", "night"],
+          "title": "吹风整理心绪",
+          "blurb": "有些话不必说给谁听。站在江边，它们自己会排好顺序。",
+          "choices": [
+            {
+              "id": "river_wind_stand",
+              "text": "靠着栏杆站一会儿",
+              "hint": "心境+ / 回一点精力",
+              "mood": 5,
+              "energy": 5,
+              "result": "你把今天说过的话在心里过了一遍。有的可以放下，有的还想再认真一点。"
+            },
+            {
+              "id": "river_wind_note",
+              "text": "把忽然冒出来的句子记下",
+              "hint": "心境+ / 唱功微+",
+              "mood": 4,
+              "singing": 1,
+              "memory": "江边记下的半句歌词",
+              "result": "纸被风掀起来。你按住它，把那半句写完。字不好看，可它是今天的。"
+            }
+          ]
+        },
+        {
+          "id": "river_meet",
+          "slots": ["evening"],
+          "title": "静谧独白或偶遇",
+          "blurb": "绿道拐弯处，有人推着车，也像是刚好停下来。",
+          "choices": [
+            {
+              "id": "river_meet_jie",
+              "text": "若是她，就一起走一段",
+              "hint": "陪伴+ / 心境+",
+              "bond": 5,
+              "mood": 5,
+              "energy": -4,
+              "requireNpcName": "江晚萤",
+              "memory": "江边一起推车走的那段路",
+              "result": "江晚萤说今晚风很好。你们没有骑快，只把车铃按得很轻。分别时她说，明天也要吃饭。"
+            },
+            {
+              "id": "river_meet_alone",
+              "text": "继续一个人走，把话说给自己",
+              "hint": "心境+",
+              "mood": 4,
+              "result": "你把一句没说出口的话在心里讲完。江水没有回答，可你觉得自己听见了。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xuanwuhu",
+      "name": "南京 · 玄武湖",
+      "shortName": "玄武湖",
+      "pinX": 0.88,
+      "pinY": 0.16,
+      "slots": ["morning", "evening"],
+      "closedHint": "夜里末班车不好赶。玄武湖这趟，留给白天和傍晚。",
+      "scene": {
+        "morning": "马鞍山东站的广播还带着一点回声。金艮和三金师兄已经在检票口等你。宁马线往北，窗外从江岸换成南京的树。",
+        "evening": "玄武湖边的风比校园里软。金艮走在外侧，三金师兄把车票捏着。远处城墙一段一段，像把心事隔在外面。",
+        "night": "末班车的灯还亮着。湖面已经看不清了。"
+      },
+      "npcBySlot": {
+        "morning": ["金艮、三金师兄"],
+        "evening": ["金艮、三金师兄"],
+        "night": []
+      },
+      "events": [
+        {
+          "id": "xuanwu_trip",
+          "slots": ["morning", "evening"],
+          "title": "坐宁马线去玄武湖",
+          "blurb": "车票不贵，可也不是随口就能走的一趟。陆洵、金艮、三金师兄三个人，刚好能把研究生、以后、和心里那点事慢慢说开。",
+          "choices": [
+            {
+              "id": "xuanwu_trip_senior",
+              "text": "和金艮、三金师兄一起去湖边走走",
+              "hint": "花 ¥28 车票 / 心境+ / 耗精力",
+              "money": -28,
+              "energy": -12,
+              "mood": 8,
+              "requireNpcName": "金艮、三金师兄",
+              "memory": "和金艮、三金师兄在玄武湖边走的那一圈",
+              "result": "金艮说就是说，出来走走比在实验室里闷着强。三金师兄把车票捏在手里，说毕业以后路会分叉，可今天还可以一起绕湖。你们没有急着给未来下结论，只把风走完了一圈。"
+            },
+            {
+              "id": "xuanwu_trip_alone",
+              "text": "自己去湖边坐一会儿",
+              "hint": "花 ¥28 车票 / 心境+ / 耗精力",
+              "money": -28,
+              "energy": -10,
+              "mood": 6,
+              "memory": "一个人在玄武湖边坐过的下午",
+              "result": "你在湖堤上坐下。南京的风比马鞍山更潮一点。你把想说却没说的话，在心里过了一遍。"
+            }
+          ]
+        },
+        {
+          "id": "xuanwu_talk",
+          "slots": ["morning", "evening"],
+          "title": "把以后摊开来说",
+          "blurb": "湖边的长椅空着。有些话在实验室里说不出口，换一座城，金艮和三金师兄都在，反而容易一点。",
+          "choices": [
+            {
+              "id": "xuanwu_talk_future",
+              "text": "问问师兄工作以后怎么过来的，也听听金艮怎么想",
+              "hint": "心境+ / 耗一点精力",
+              "energy": -4,
+              "mood": 5,
+              "requireNpcName": "金艮、三金师兄",
+              "result": "三金师兄说刚工作那阵也慌，后来发现慌完还是要把饭吃完。金艮接了一句就是说，先把眼前这学期过完。你点头，觉得这两句话都可以先收下。"
+            },
+            {
+              "id": "xuanwu_talk_quiet",
+              "text": "三个人并排坐着，先不说话",
+              "hint": "心境+ / 回一点精力",
+              "mood": 4,
+              "energy": 3,
+              "result": "湖面上有船慢慢过去。金艮把饮料搁在椅脚边，三金师兄看着远处。沉默并不尴尬，像三个人都把今天暂时放下了。"
+            }
+          ]
+        },
+        {
+          "id": "xuanwu_station",
+          "slots": ["morning", "evening"],
+          "title": "只到东站看看",
+          "blurb": "不一定非要出城。站在马鞍山东站，也能感觉到路通向更远的地方。",
+          "choices": [
+            {
+              "id": "xuanwu_station_board",
+              "text": "看一会儿时刻表就回学校",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "你把去南京的车次看了一遍。没有买票，可心里那扇窗开了一条缝。"
+            },
+            {
+              "id": "xuanwu_station_snack",
+              "text": "在站边买瓶水，吹吹风",
+              "hint": "花 ¥4 / 回一点精力",
+              "money": -4,
+              "energy": 4,
+              "mood": 2,
+              "result": "水是凉的。你站在出站口，看人来人往，忽然觉得自己也可以走远一点。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
