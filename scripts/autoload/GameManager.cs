@@ -715,6 +715,8 @@ public partial class GameManager : Node
         {
             SaveGame(); // 拿到东西就落档，别等切场景
             Achievements.Check(this);
+            if (itemId != "phone")
+                AudioManager.Instance?.PlayKeepsakeChime(-15f);
             GD.Print($"[背包] 获得物品：{itemId}");
         }
     }

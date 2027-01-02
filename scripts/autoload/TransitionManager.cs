@@ -36,9 +36,9 @@ public partial class TransitionManager : CanvasLayer
         instance = this;
         Layer = 100; // 确保在最上层
 
-        // 创建一个覆盖全屏的黑色矩形
+        // 暖纸色遮罩：切章时像合上一页日记，而不是一刀切黑
         fadeRect = new ColorRect();
-        fadeRect.Color = new Color(0, 0, 0, 0); // 初始完全透明
+        fadeRect.Color = PaperFade(0f);
         AddChild(fadeRect);
 
         // 设置全屏
@@ -117,10 +117,18 @@ public partial class TransitionManager : CanvasLayer
         // 第 0 步：现在就发起预载（与淡入并行；上一章如果已经预热过，这里是空操作）
         Prefetch(scenePath);
 
-        // 第一阶段：淡入（画面变黑）
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        float fadeIn = calm ? 0.18f : 0.52f;
+        float hold = calm ? 0.12f : 0.34f;
+        float fadeOut = calm ? 0.20f : 0.62f;
+
+        // 第一阶段：暖纸色合页。BGM 轻轻让位，避免切章时音乐顶着画面撞过来。
         rect.MouseFilter = Control.MouseFilterEnum.Stop; // 过渡期间阻挡点击
+        AudioManager.Instance?.DuckBgm(-7f, fadeIn);
+        AudioManager.Instance?.PlayPaperTurn(-18f);
         var tweenIn = instance.CreateTween();
-        tweenIn.TweenProperty(rect, "color", new Color(0, 0, 0, 1), 0.35f);
+        tweenIn.SetEase(Tween.EaseType.InOut).SetTrans(Tween.TransitionType.Sine);
+        tweenIn.TweenProperty(rect, "color", PaperFade(1f), fadeIn);
         await instance.ToSignal(tweenIn, Tween.SignalName.Finished);
 
         // 第一·五阶段：确认后台解码真的做完了（最多等 2.5 秒）
@@ -133,18 +141,23 @@ public partial class TransitionManager : CanvasLayer
         await instance.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         await instance.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
-        // 第二·五阶段：黑屏多停一拍——首帧的布局/字体/音频初始化都藏在这里。
+        // 第二·五阶段：纸色多停一拍——首帧的布局/字体/音频初始化都藏在这里。
         // 用 Timer（跟着帧走）而不是 sleep：第三章这类首帧要 1 秒的章节，
         // 这一秒会被计时器吃掉，淡出仍然从一帧"干净"的画面开始。
-        await instance.ToSignal(tree.CreateTimer(0.28), SceneTreeTimer.SignalName.Timeout);
+        await instance.ToSignal(tree.CreateTimer(hold), SceneTreeTimer.SignalName.Timeout);
 
-        // 第三阶段：淡出（画面变清）
+        // 第三阶段：淡出（画面变清），BGM 再缓缓还回来
         var tweenOut = instance.CreateTween();
-        tweenOut.TweenProperty(rect, "color", new Color(0, 0, 0, 0), 0.4f);
+        tweenOut.SetEase(Tween.EaseType.InOut).SetTrans(Tween.TransitionType.Sine);
+        tweenOut.TweenProperty(rect, "color", PaperFade(0f), fadeOut);
+        AudioManager.Instance?.RestoreBgm(fadeOut + 0.15f);
         await instance.ToSignal(tweenOut, Tween.SignalName.Finished);
 
         rect.MouseFilter = Control.MouseFilterEnum.Ignore; // 恢复点击
     }
+
+    /// <summary>暖褐纸色，alpha=0 全透明，alpha=1 合页。</summary>
+    private static Color PaperFade(float alpha) => new(0.16f, 0.11f, 0.08f, alpha);
 
     /// <summary>
     /// 简单的淡入效果（开场用）
@@ -154,10 +167,11 @@ public partial class TransitionManager : CanvasLayer
         if (instance == null) return;
 
         var rect = instance.fadeRect;
-        rect.Color = new Color(0, 0, 0, 1); // 先全黑
+        rect.Color = PaperFade(1f); // 先合上暖纸页
 
         var tween = instance.CreateTween();
-        tween.TweenProperty(rect, "color", new Color(0, 0, 0, 0), 0.8f);
+        tween.SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Sine);
+        tween.TweenProperty(rect, "color", PaperFade(0f), 0.9f);
         await instance.ToSignal(tween, Tween.SignalName.Finished);
     }
 }
