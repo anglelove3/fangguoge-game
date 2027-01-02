@@ -82,6 +82,7 @@ public partial class ChatOverlay : Control
     private JobsAppPage jobsPage;       // 日常兼职
     private ShopAppPage shopPage;       // 晚风小卖部
     private DeskShowcase deskPage;      // 书桌陈列柜
+    private TakeoutAppPage takeoutPage; // 外卖（夜宵 / 给她点 / 小票）
     private DemoAppPage demoPage;       // 抖音等演示 App 共用的页
     private Button homeChip;            // 底部横条左侧的"主屏"小钮
 
@@ -375,6 +376,7 @@ public partial class ChatOverlay : Control
         || (jobsPage != null && jobsPage.Visible)
         || (shopPage != null && shopPage.Visible)
         || (deskPage != null && deskPage.Visible)
+        || (takeoutPage != null && takeoutPage.Visible)
         || (notesPage != null && notesPage.Visible)
         || (remembersPage != null && remembersPage.Visible)
         || (qqPage != null && qqPage.Visible)
@@ -383,7 +385,7 @@ public partial class ChatOverlay : Control
     /// <summary>让当前可见的 App 先消化 Esc（内部层级）；true = 已消化</summary>
     private bool TryAppGoBack()
     {
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != null && app.Visible)
@@ -415,6 +417,7 @@ public partial class ChatOverlay : Control
         if (jobsPage != null) jobsPage.Visible = page == jobsPage;
         if (shopPage != null) shopPage.Visible = page == shopPage;
         if (deskPage != null) deskPage.Visible = page == deskPage;
+        if (takeoutPage != null) takeoutPage.Visible = page == takeoutPage;
         if (demoPage != null) demoPage.Visible = page == demoPage;
 
         // 锁屏/桌面上没有"回主屏"这回事，其他页面都挂着"主屏"小钮
@@ -535,9 +538,10 @@ public partial class ChatOverlay : Control
         jobsPage = new JobsAppPage();
         shopPage = new ShopAppPage();
         deskPage = new DeskShowcase();
+        takeoutPage = new TakeoutAppPage();
         demoPage = new DemoAppPage();
 
-        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var page in pages)
         {
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -551,7 +555,7 @@ public partial class ChatOverlay : Control
         desktopPage.AppLaunched += LaunchApp;
 
         // App 的返回键回桌面；小提示接进手机统一的 toast
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             app.BackRequested += ShowDesktop;
@@ -628,6 +632,10 @@ public partial class ChatOverlay : Control
             case "desk":
                 SetPage(deskPage);
                 deskPage.OnShown();
+                break;
+            case "meituan":
+                SetPage(takeoutPage);
+                takeoutPage.OnShown();
                 break;
             case "barsing":
                 BarSingGame.Show(this);
