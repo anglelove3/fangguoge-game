@@ -259,6 +259,17 @@ public partial class DemoEnd : Control
         backBtn.GetParent().AddChild(shareBtn);
         backBtn.GetParent().MoveChild(shareBtn, replayBtn.GetIndex() + 1);
 
+        var scrapBtn = new Button
+        {
+            Text = "做一页手账",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        scrapBtn.AddThemeFontSizeOverride("font_size", 22);
+        scrapBtn.Pressed += () => ScrapbookOverlay.Show(this);
+        backBtn.GetParent().AddChild(scrapBtn);
+        backBtn.GetParent().MoveChild(scrapBtn, shareBtn.GetIndex() + 1);
+
         // 按钮音效
         UiSounds.WireAll(this);
 
