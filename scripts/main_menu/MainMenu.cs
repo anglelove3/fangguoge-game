@@ -461,13 +461,14 @@ public partial class MainMenu : Control
         Economy.GrantDailyStipend(gm);
         var entries = new System.Collections.Generic.List<MenuDrawer.Entry>
         {
+            new() { Text = "自由活动日 · 手绘地图上过一天", Action = () => CityMapFreeDayOverlay.Show(this) },
             new() { Text = $"日常兼职 · {Economy.CurrencyName} {Economy.LivingAllowance}", Action = () => JobsAppPage.Show(this) },
             new() { Text = "晚风小卖部 · 礼物 / 冷场牌 / 壁纸 / 陈列", Action = () => ShopAppPage.Show(this) },
             new() { Text = $"书桌陈列柜 · 已收集 {Economy.DeskProgress().Owned} / {Economy.DeskProgress().Total}", Action = () => DeskShowcase.Show(this) },
             new() { Text = SidePlay.BarOpen ? "酒吧驻唱 · 跟拍上台" : $"酒吧驻唱 · 走到第 {SidePlay.Bar.FromChapter} 章后开门", Action = () => BarSingGame.Show(this), Enabled = SidePlay.BarOpen },
             new() { Text = SidePlay.LetterOpen ? "深夜听雨写信" : $"深夜听雨写信 · 走到第 {SidePlay.Letter.FromChapter} 章后可写", Action = () => RainLetterGame.Show(this), Enabled = SidePlay.LetterOpen },
         };
-        MenuDrawer.Show(this, "生活", "兼职攒生活费，小卖部把日子过具体，书桌把留下的东西摆好。", entries);
+        MenuDrawer.Show(this, "生活", "自由活动日可以自己安排。兼职攒生活费，小卖部把日子过具体，书桌把留下的东西摆好。", entries);
     }
 
     private void OpenMemoryDrawer()

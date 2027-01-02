@@ -33,6 +33,8 @@ public partial class ModuleQaHost : Node
 
     public void OpenShop(Control host) => ShopAppPage.Show(host);
 
+    public void OpenCityFreeDay(Control host) => CityMapFreeDayOverlay.Show(host);
+
     public void OpenDesk(Control host) => DeskShowcase.Show(host);
 
     public void SeedNarrative()

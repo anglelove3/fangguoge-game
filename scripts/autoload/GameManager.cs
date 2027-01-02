@@ -1025,6 +1025,7 @@ public partial class GameManager : Node
             voiceMemories = VoiceRecorderData.Export(),
             midnightMemos = MidnightMemoData.Export(),
             seasonalWeather = SeasonalWeatherData.Export(),
+            cityFreeDay = CityFreeDayState.Export(),
             chapterProgress = CaptureChapterProgress(),
         };
 
@@ -1308,6 +1309,7 @@ public partial class GameManager : Node
             MemoryAlbum.Import(saveData.albumUnlocked);
             NarrativeLedger.Import(saveData.narrative);
             SeasonalWeatherData.Import(saveData.seasonalWeather);
+            CityFreeDayState.Import(saveData.cityFreeDay);
             MemoryAlbum.Backfill();
             ScrapbookState.Import(saveData.scrapbook);
             MusicExtras.Import(saveData.musicExtras);
@@ -1561,6 +1563,7 @@ public partial class GameManager : Node
         SidePlay.Reset();       // 驻唱成绩与雨夜信件，跟这一局一起重来
         NarrativeLedger.Reset();
         TakeoutLedger.Reset();  // 外卖小票，跟这一局一起重来
+        CityFreeDayState.Reset();
         MemoryAlbum.Reset();
         ScrapbookState.Reset();
         MusicExtras.Reset();
@@ -1680,6 +1683,8 @@ public class SaveData
     public MidnightMemoData.MidnightMemoSave midnightMemos { get; set; }
     /// <summary>季节天气氛围开关与已回复的关心条（老存档没有 → null → 氛围默认开）</summary>
     public SeasonalWeatherData.SeasonalWeatherSave seasonalWeather { get; set; }
+    /// <summary>自由活动日地图进度（老存档没有 → null → 按新开一局处理）</summary>
+    public CityFreeDayState.CityFreeDaySave cityFreeDay { get; set; }
 
     /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
     public ChapterProgressSave chapterProgress { get; set; }
