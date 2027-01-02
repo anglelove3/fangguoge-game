@@ -28,6 +28,7 @@ public static class MenuDrawer
         layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(new EscDismiss());
         host.AddChild(layer);
+        AudioManager.Instance?.PlayPaperTurn(-17f);
 
         var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.66f }, MouseFilter = Control.MouseFilterEnum.Stop };
         dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -35,7 +36,10 @@ public static class MenuDrawer
         dim.GuiInput += e =>
         {
             if (e is InputEventMouseButton mb && mb.Pressed)
+            {
+                AudioManager.Instance?.PlayPaperTurn(-19f);
                 layer.QueueFree();
+            }
         };
 
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
@@ -105,7 +109,11 @@ public static class MenuDrawer
 
         var close = new Button { Text = "合上" };
         PaperUi.StylePrimaryButton(close, 20);
-        close.Pressed += () => layer.QueueFree();
+        close.Pressed += () =>
+        {
+            AudioManager.Instance?.PlayPaperTurn(-19f);
+            layer.QueueFree();
+        };
         col.AddChild(close);
     }
 }

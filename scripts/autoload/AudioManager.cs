@@ -18,6 +18,11 @@ using System.Collections.Generic;
 ///   1) 音量受设置页控制：玩家设置的 音乐/音效 音量会换算成分贝叠加上去；
 ///   2) 换 BGM 支持交叉淡入淡出（双播放器轮流上），第三章/第六章不再共用一首；
 ///   3) 补了 6 个新音效（卡片飞入、放上天平、天平吱呀、金属轻碰、键盘、柔和确定）。
+///
+/// 【音频过渡打磨】
+///   1) BGM / 环境音都走双播放器等功率交叉淡化，切章不再硬切、不起爆音；
+///   2) 环境音交叉始终叠乘设置页独立的 Ambience Volume / Mute；
+///   3) DuckBgm / RestoreBgm 给心脏、钥匙、闪回、切章这些安静段落让位。
 /// </summary>
 public partial class AudioManager : Node
 {
@@ -26,7 +31,10 @@ public partial class AudioManager : Node
 	private AudioStreamPlayer bgmA;
 	private AudioStreamPlayer bgmB;      // 交叉淡入淡出用的第二个播放器
 	private AudioStreamPlayer bgmActive; // 当前正在响的那个
+	private AudioStreamPlayer bgmOutgoing;
 	private Tween bgmTween;
+	private float bgmFadeT;
+	private float bgmOutStartLin;
 
 	// 音效播放池（6 个播放器轮流用；第十一轮加了新音效，4 个容易互相掐断）
 	private readonly List<AudioStreamPlayer> sfxPool = new();
@@ -53,6 +61,10 @@ public partial class AudioManager : Node
 	public const string SfxWeddingCrowdLoop = "res://assets/audio/sfx/sfx_wedding_crowd_loop.wav"; // 婚宴人声鼎沸无缝循环（第十章）
 	public const string SfxPartyPopper = "res://assets/audio/sfx/sfx_party_popper.wav"; // 礼花筒拉响（第十一章）
 	public const string SfxRiverWindLoop = "res://assets/audio/sfx/sfx_river_wind_loop.wav"; // 河堤风声无缝循环（第十一章）
+	public const string SfxPaperTurn = "res://assets/audio/sfx/sfx_paper_turn.wav";     // 日记翻页（抽屉 / 章节卡）
+	public const string SfxInkHover = "res://assets/audio/sfx/sfx_ink_hover.wav";       // 宣纸轻触（悬停）
+	public const string SfxPhonePop = "res://assets/audio/sfx/sfx_phone_pop.wav";       // 消息气泡轻弹
+	public const string SfxKeepsakeChime = "res://assets/audio/sfx/sfx_keepsake_chime.wav"; // 纪念物 / 回忆发现
 
 	// ── 双主打（v1.25）：前女友 / 现女友小太阳；旧 Gym 系降为辅曲，详见 音乐说明.txt
 	public const string BgmExTheme = "res://assets/audio/bgm/bgm_ex_theme_v1.mp3";       // 前女友主打（Reminiscing）
@@ -83,6 +95,8 @@ public partial class AudioManager : Node
 	/// </summary>
 	private const float BgmTrimDb = 2f;
 	private const float AmbTrimDb = -5f;
+	private const float SilentDb = -80f;
+	private const float AntiClickFade = 0.10f;
 
 	/// <summary>
 	/// 逐曲响度修正（2026-12-02 实测各文件 mean volume 后定的）：
@@ -118,6 +132,11 @@ public partial class AudioManager : Node
 	/// </summary>
 	private float bgmDuckDb;
 	private float phoneDuckDb; // 翻手机时轻压章节曲；与音乐 App 的 bgmDuckDb 叠加
+	private float emotionDuckDb; // 安静情绪段让位；DuckBgm / RestoreBgm 缓动它
+	private Tween duckTween;
+
+	private ulong lastHoverMsec;
+	private const ulong HoverGapMsec = 45;
 
 	// 默认：菜单轻辅曲；进章后由 BgmFor 接管主打
 	private const string DefaultBgmPath = BgmGym1;
@@ -126,8 +145,8 @@ public partial class AudioManager : Node
 	{
 		Instance = this;
 
-		bgmA = new AudioStreamPlayer();
-		bgmB = new AudioStreamPlayer();
+		bgmA = new AudioStreamPlayer { VolumeDb = SilentDb };
+		bgmB = new AudioStreamPlayer { VolumeDb = SilentDb };
 		AddChild(bgmA);
 		AddChild(bgmB);
 		bgmActive = bgmA;
@@ -140,21 +159,35 @@ public partial class AudioManager : Node
 			sfxPool.Add(p);
 		}
 
-		// 环境音播放器（第三轮沉浸感 S2：常驻垫底循环，与 BGM 互不干扰）
-		ambPlayer = new AudioStreamPlayer { VolumeDb = -80f };
-		AddChild(ambPlayer);
-		ambPlayer.Finished += OnAmbienceFinished; // wav 循环靠重播实现，不依赖导入设置
+		// 环境音双播放器：切章时旧空间声淡出、新空间声淡入，互不硬切
+		ambA = MakeAmbPlayer();
+		ambB = MakeAmbPlayer();
+		ambActive = ambA;
 
-		GD.Print("[音频] 已加载（双 BGM 播放器 + 音效池 + 环境音层）");
-		PlayBgm(DefaultBgmPath);
+		GD.Print("[音频] 已加载（双 BGM / 双环境音播放器 + 音效池）");
+		PlayBgm(DefaultBgmPath, -14f, 1.2f);
+	}
+
+	private AudioStreamPlayer MakeAmbPlayer()
+	{
+		var p = new AudioStreamPlayer { VolumeDb = SilentDb };
+		AddChild(p);
+		p.Finished += () => OnAmbienceFinished(p);
+		return p;
 	}
 
 	// ==================== 环境音（第三轮 S2） ====================
 	// 每个场景都有自己的「空间声」：雨/风/深夜虫鸣/街道。
 	// 音量压得很低（-20dB 上下），叠在 BGM 底下垫底——你没有它不会注意，有了就回不去了。
-	private AudioStreamPlayer ambPlayer;
+	private AudioStreamPlayer ambA;
+	private AudioStreamPlayer ambB;
+	private AudioStreamPlayer ambActive;
+	private AudioStreamPlayer ambOutgoing;
 	private Tween ambTween;
+	private float ambFadeT;
+	private float ambOutStartLin;
 	private string currentAmbience = "";
+	private string outgoingAmbience = "";
 	private float ambBaseDb = -20f; // 本次环境音的基准音量（设置页改第四轨时要能立刻重算）
 
 	public const string AmbRain = "res://assets/audio/ambience/amb_rain_loop.wav";
@@ -186,53 +219,139 @@ public partial class AudioManager : Node
 	{
 		if (path == currentAmbience)
 		{
-			if (string.IsNullOrEmpty(path) || ambPlayer == null)
+			if (string.IsNullOrEmpty(path) || ambActive == null)
 				return;
 			ambBaseDb = volumeDb;
-			float sameTarget = volumeDb + AmbTrimDb + TrackTrimDb(path) + AmbVolDb;
-			if (fadeSeconds > 0.05f)
-			{
-				ambTween?.Kill();
-				ambTween = CreateTween();
-				ambTween.TweenProperty(ambPlayer, "volume_db", sameTarget, fadeSeconds)
-					.SetTrans(Tween.TransitionType.Sine);
-			}
-			else
-				ambPlayer.VolumeDb = sameTarget;
+			float sameTarget = AmbTargetDb(path, volumeDb);
+			FadeAmbPlayer(ambActive, sameTarget, fadeSeconds);
 			return;
 		}
-		currentAmbience = path;
 
 		ambTween?.Kill();
+		StopIdleAmbPlayer();
 		if (string.IsNullOrEmpty(path))
 		{
-			// 淡出后停
-			ambTween = CreateTween();
-			ambTween.TweenProperty(ambPlayer, "volume_db", -80f, fadeSeconds);
-			ambTween.TweenCallback(Callable.From(() => ambPlayer.Stop()));
+			currentAmbience = "";
+			FadeOutAmbience(fadeSeconds);
 			return;
 		}
 
-		var stream = GD.Load<AudioStream>(path);
+		var stream = LoadStream(path);
 		if (stream == null)
 		{
 			GD.PrintErr($"[音频] 找不到环境音：{path}");
 			return;
 		}
+
+		float fade = fadeSeconds > 0.05f ? fadeSeconds : AntiClickFade;
+		var incoming = ambActive == ambA ? ambB : ambA;
+		var outgoing = ambActive;
+
+		outgoingAmbience = currentAmbience;
+		currentAmbience = path;
 		ambBaseDb = volumeDb;
-		ambPlayer.Stream = stream;
-		ambPlayer.Play();
+
+		incoming.Stream = stream;
+		incoming.VolumeDb = SilentDb;
+		incoming.Play();
+		ambActive = incoming;
+		ambOutgoing = outgoing != null && outgoing.Playing ? outgoing : null;
+		ambOutStartLin = ambOutgoing != null ? DbToLin(ambOutgoing.VolumeDb) : 0f;
+		ambFadeT = 0f;
+
 		ambTween = CreateTween();
-		ambTween.TweenProperty(ambPlayer, "volume_db", volumeDb + AmbTrimDb + TrackTrimDb(path) + AmbVolDb, fadeSeconds)
-			.SetTrans(Tween.TransitionType.Sine);
+		ambTween.TweenMethod(Callable.From<float>(ApplyAmbCrossfade), 0f, 1f, fade)
+			.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+		ambTween.TweenCallback(Callable.From(FinishAmbCrossfade));
+		GD.Print($"[音频] 淡入环境音：{path}（{fade:0.00}s 交叉）");
 	}
 
-	private void OnAmbienceFinished()
+	private void StopIdleAmbPlayer()
 	{
-		// 无缝循环（首尾已在生成时做了交叉淡化）
-		if (!string.IsNullOrEmpty(currentAmbience))
-			ambPlayer.Play();
+		var idle = ambActive == ambA ? ambB : ambA;
+		if (idle != null && idle != ambActive)
+		{
+			idle.Stop();
+			idle.VolumeDb = SilentDb;
+		}
+		ambOutgoing = null;
+		outgoingAmbience = "";
 	}
+
+	private void FadeAmbPlayer(AudioStreamPlayer player, float targetDb, float fadeSeconds)
+	{
+		if (player == null)
+			return;
+		if (fadeSeconds > 0.05f)
+		{
+			ambTween?.Kill();
+			ambTween = CreateTween();
+			ambTween.TweenProperty(player, "volume_db", targetDb, fadeSeconds)
+				.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+		}
+		else
+			player.VolumeDb = targetDb;
+	}
+
+	private void FadeOutAmbience(float fadeSeconds)
+	{
+		float fade = fadeSeconds > 0.05f ? fadeSeconds : AntiClickFade;
+		ambOutgoing = null;
+		ambTween = CreateTween();
+		ambTween.SetParallel(true);
+		if (ambA != null && ambA.Playing)
+			ambTween.TweenProperty(ambA, "volume_db", SilentDb, fade)
+				.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+		if (ambB != null && ambB.Playing)
+			ambTween.TweenProperty(ambB, "volume_db", SilentDb, fade)
+				.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+		ambTween.Chain().TweenCallback(Callable.From(() =>
+		{
+			ambA?.Stop();
+			ambB?.Stop();
+		}));
+	}
+
+	private void ApplyAmbCrossfade(float t)
+	{
+		ambFadeT = t;
+		float a = Mathf.Sin(t * Mathf.Pi * 0.5f);
+		float b = Mathf.Cos(t * Mathf.Pi * 0.5f);
+		if (ambActive != null)
+		{
+			float targetLin = DbToLin(AmbTargetDb(currentAmbience, ambBaseDb));
+			ambActive.VolumeDb = LinToDbSafe(targetLin * a);
+		}
+		if (ambOutgoing != null && ambOutgoing.Playing)
+			ambOutgoing.VolumeDb = LinToDbSafe(ambOutStartLin * b);
+	}
+
+	private void FinishAmbCrossfade()
+	{
+		if (ambOutgoing != null)
+		{
+			ambOutgoing.Stop();
+			ambOutgoing.VolumeDb = SilentDb;
+			ambOutgoing = null;
+		}
+		outgoingAmbience = "";
+		if (ambActive != null && ambActive.Playing && !string.IsNullOrEmpty(currentAmbience))
+			ambActive.VolumeDb = AmbTargetDb(currentAmbience, ambBaseDb);
+	}
+
+	private void OnAmbienceFinished(AudioStreamPlayer player)
+	{
+		// 无缝循环（首尾已在生成时做了交叉淡化）。只重播仍在服役的那一层。
+		if (player == null)
+			return;
+		if (player == ambActive && !string.IsNullOrEmpty(currentAmbience))
+			player.Play();
+		else if (player == ambOutgoing && !string.IsNullOrEmpty(outgoingAmbience))
+			player.Play();
+	}
+
+	private float AmbTargetDb(string path, float baseDb) =>
+		baseDb + AmbTrimDb + TrackTrimDb(path) + AmbVolDb;
 
 
 	/// <summary>玩家设置的音量（分贝偏移），设置没加载时用 0（不影响默认音量）</summary>
@@ -247,7 +366,7 @@ public partial class AudioManager : Node
 			if (gs == null)
 				return 0f;
 			if (gs.AmbienceMuted)
-				return -80f;
+				return SilentDb;
 			return Mathf.LinearToDb(Mathf.Max(0.0001f, gs.AmbienceVolume));
 		}
 	}
@@ -257,8 +376,8 @@ public partial class AudioManager : Node
 	/// </summary>
 	/// <param name="path">音乐文件路径</param>
 	/// <param name="volumeDb">基础音量（还会再叠加设置页的音乐音量）</param>
-	/// <param name="fadeSeconds">交叉淡入淡出时长，0 = 立刻切</param>
-	public void PlayBgm(string path, float volumeDb = -14f, float fadeSeconds = 0f)
+	/// <param name="fadeSeconds">交叉淡入淡出时长，0 = 仅做防爆音短淡化</param>
+	public void PlayBgm(string path, float volumeDb = -14f, float fadeSeconds = 1.6f)
 	{
 		// 空路径是各章用来“把音乐停掉”的约定（她的视角、碎照片、放手长镜头）。
 		// 不能拿去 Load，否则引擎会报 res:// 找不到。
@@ -268,13 +387,7 @@ public partial class AudioManager : Node
 			return;
 		}
 
-		if (!ResourceLoader.Exists(path))
-		{
-			GD.PrintErr($"[音频] 找不到音乐文件：{path}");
-			return;
-		}
-
-		var stream = GD.Load<AudioStream>(path);
+		var stream = LoadStream(path);
 		if (stream == null)
 		{
 			GD.PrintErr($"[音频] 找不到音乐文件：{path}");
@@ -285,10 +398,11 @@ public partial class AudioManager : Node
 		{
 			// 同曲再调音量：用淡入接到目标，避免章切时瞬间抽一下
 			bgmBaseDb = volumeDb;
-			float sameTarget = volumeDb + MusicVolDb + bgmDuckDb + phoneDuckDb + BgmTrimDb + TrackTrimDb(path);
+			float sameTarget = BgmTargetDb(path, volumeDb);
 			if (fadeSeconds > 0.05f)
 			{
 				bgmTween?.Kill();
+				bgmOutgoing = null;
 				bgmTween = CreateTween();
 				bgmTween.TweenProperty(bgmActive, "volume_db", sameTarget, fadeSeconds)
 					.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
@@ -303,49 +417,79 @@ public partial class AudioManager : Node
 			ogg.Loop = true;
 		else if (stream is AudioStreamMP3 mp3)
 			mp3.Loop = true;
+		else if (stream is AudioStreamWav wav)
+			wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
 
-		float targetDb = volumeDb + MusicVolDb + bgmDuckDb + phoneDuckDb + BgmTrimDb + TrackTrimDb(path);
+		float fade = fadeSeconds > 0.05f ? fadeSeconds : AntiClickFade;
 		bgmBaseDb = volumeDb;
-
-		// 不淡入淡出：直接换
-		if (fadeSeconds <= 0f)
-		{
-			bgmTween?.Kill();
-			bgmB.Stop();
-			bgmA.Stop();
-			bgmActive = bgmA;
-			bgmA.Stream = stream;
-			bgmA.VolumeDb = targetDb;
-			bgmA.Play();
-			GD.Print($"[音频] 播放背景音乐：{path}");
-			return;
-		}
 
 		// 交叉淡入淡出：另一个播放器从静音淡入，当前这个淡出后停掉
 		var incoming = bgmActive == bgmA ? bgmB : bgmA;
 		var outgoing = bgmActive;
 
 		bgmTween?.Kill();
+		StopIdleBgmPlayer();
 		incoming.Stream = stream;
-		incoming.VolumeDb = -60f;
+		incoming.VolumeDb = SilentDb;
 		incoming.Play();
 		bgmActive = incoming;
+		bgmOutgoing = outgoing != null && outgoing.Playing ? outgoing : null;
+		bgmOutStartLin = bgmOutgoing != null ? DbToLin(bgmOutgoing.VolumeDb) : 0f;
+		bgmFadeT = 0f;
 
 		bgmTween = CreateTween();
-		bgmTween.SetParallel(true);
-		bgmTween.TweenProperty(incoming, "volume_db", targetDb, fadeSeconds);
-		if (outgoing != null && outgoing.Playing)
+		bgmTween.TweenMethod(Callable.From<float>(ApplyBgmCrossfade), 0f, 1f, fade)
+			.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+		bgmTween.TweenCallback(Callable.From(FinishBgmCrossfade));
+		GD.Print($"[音频] 淡入背景音乐：{path}（{fade:0.00}s 交叉）");
+	}
+
+	private void StopIdleBgmPlayer()
+	{
+		var idle = bgmActive == bgmA ? bgmB : bgmA;
+		if (idle != null && idle != bgmActive)
 		{
-			bgmTween.TweenProperty(outgoing, "volume_db", -60f, fadeSeconds);
-			bgmTween.Chain().TweenCallback(Callable.From(outgoing.Stop));
+			idle.Stop();
+			idle.VolumeDb = SilentDb;
 		}
-		GD.Print($"[音频] 淡入背景音乐：{path}（{fadeSeconds}s 交叉）");
+		bgmOutgoing = null;
+	}
+
+	private void ApplyBgmCrossfade(float t)
+	{
+		bgmFadeT = t;
+		float a = Mathf.Sin(t * Mathf.Pi * 0.5f);
+		float b = Mathf.Cos(t * Mathf.Pi * 0.5f);
+		if (bgmActive != null)
+		{
+			string path = bgmActive.Stream?.ResourcePath ?? "";
+			float targetLin = DbToLin(BgmTargetDb(path, bgmBaseDb));
+			bgmActive.VolumeDb = LinToDbSafe(targetLin * a);
+		}
+		if (bgmOutgoing != null && bgmOutgoing.Playing)
+			bgmOutgoing.VolumeDb = LinToDbSafe(bgmOutStartLin * b);
+	}
+
+	private void FinishBgmCrossfade()
+	{
+		if (bgmOutgoing != null)
+		{
+			bgmOutgoing.Stop();
+			bgmOutgoing.VolumeDb = SilentDb;
+			bgmOutgoing = null;
+		}
+		if (bgmActive != null && bgmActive.Playing)
+		{
+			string path = bgmActive.Stream?.ResourcePath ?? "";
+			bgmActive.VolumeDb = BgmTargetDb(path, bgmBaseDb);
+		}
 	}
 
 	/// <summary>停止背景音乐（两个播放器都停）</summary>
 	public void StopBgm()
 	{
 		bgmTween?.Kill();
+		bgmOutgoing = null;
 		bgmA?.Stop();
 		bgmB?.Stop();
 	}
@@ -354,22 +498,26 @@ public partial class AudioManager : Node
 	private void FadeOutBgm(float fadeSeconds)
 	{
 		bool playing = (bgmA != null && bgmA.Playing) || (bgmB != null && bgmB.Playing);
-		if (!playing || fadeSeconds <= 0f)
+		if (!playing)
 		{
 			StopBgm();
 			GD.Print("[音频] 背景音乐已停");
 			return;
 		}
 
+		float fade = fadeSeconds > 0.05f ? fadeSeconds : AntiClickFade;
 		bgmTween?.Kill();
+		bgmOutgoing = null;
 		bgmTween = CreateTween();
 		bgmTween.SetParallel(true);
 		if (bgmA != null && bgmA.Playing)
-			bgmTween.TweenProperty(bgmA, "volume_db", -60f, fadeSeconds);
+			bgmTween.TweenProperty(bgmA, "volume_db", SilentDb, fade)
+				.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 		if (bgmB != null && bgmB.Playing)
-			bgmTween.TweenProperty(bgmB, "volume_db", -60f, fadeSeconds);
+			bgmTween.TweenProperty(bgmB, "volume_db", SilentDb, fade)
+				.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 		bgmTween.Chain().TweenCallback(Callable.From(StopBgm));
-		GD.Print($"[音频] 背景音乐淡出（{fadeSeconds}s）");
+		GD.Print($"[音频] 背景音乐淡出（{fade:0.00}s）");
 	}
 
 	/// <summary>留声机要标"正在放哪首"</summary>
@@ -378,14 +526,15 @@ public partial class AudioManager : Node
 	/// <summary>设置页改了音量时调用：立刻作用到正在放的音乐上</summary>
 	public void RefreshVolumes()
 	{
-		if (bgmActive != null && bgmActive.Playing)
-			bgmActive.VolumeDb = bgmBaseDb + MusicVolDb + bgmDuckDb + phoneDuckDb + BgmTrimDb + TrackTrimDb(bgmActive.Stream?.ResourcePath);
-		// 环境音也立刻跟上（杀掉正在跑的淡变免得互相打架）
-		if (ambPlayer != null && ambPlayer.Playing && !string.IsNullOrEmpty(currentAmbience))
-		{
-			ambTween?.Kill();
-			ambPlayer.VolumeDb = ambBaseDb + AmbTrimDb + TrackTrimDb(currentAmbience) + AmbVolDb;
-		}
+		if (bgmTween != null && GodotObject.IsInstanceValid(bgmTween) && bgmTween.IsRunning())
+			ApplyBgmCrossfade(bgmFadeT);
+		else if (bgmActive != null && bgmActive.Playing)
+			bgmActive.VolumeDb = BgmTargetDb(bgmActive.Stream?.ResourcePath, bgmBaseDb);
+
+		if (ambTween != null && GodotObject.IsInstanceValid(ambTween) && ambTween.IsRunning() && ambOutgoing != null)
+			ApplyAmbCrossfade(ambFadeT);
+		else if (ambActive != null && ambActive.Playing && !string.IsNullOrEmpty(currentAmbience))
+			ambActive.VolumeDb = AmbTargetDb(currentAmbience, ambBaseDb);
 	}
 
 	/// <summary>
@@ -411,6 +560,40 @@ public partial class AudioManager : Node
 	}
 
 	/// <summary>
+	/// 安静情绪段让位：把章节 BGM 再压 targetDb（负值，比如 -10）。
+	/// 不换曲、不停播，RestoreBgm 再缓缓还回来。
+	/// </summary>
+	public void DuckBgm(float targetDb, float duration)
+	{
+		float dest = Mathf.Min(0f, targetDb);
+		TweenDuck(dest, duration);
+	}
+
+	/// <summary>情绪让位结束，把 DuckBgm 压下去的那一截缓缓还回来。</summary>
+	public void RestoreBgm(float duration) => TweenDuck(0f, duration);
+
+	private void TweenDuck(float dest, float duration)
+	{
+		duckTween?.Kill();
+		if (duration <= 0.02f)
+		{
+			emotionDuckDb = dest;
+			RefreshVolumes();
+			return;
+		}
+		duckTween = CreateTween();
+		duckTween.TweenMethod(Callable.From<float>(v =>
+		{
+			emotionDuckDb = v;
+			RefreshVolumes();
+		}), emotionDuckDb, dest, duration)
+			.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+	}
+
+	private float BgmTargetDb(string path, float baseDb) =>
+		baseDb + MusicVolDb + bgmDuckDb + phoneDuckDb + emotionDuckDb + BgmTrimDb + TrackTrimDb(path);
+
+	/// <summary>
 	/// 播放一个音效
 	/// </summary>
 	/// <param name="path">音效文件路径（用 SfxClick 这些常量）</param>
@@ -419,13 +602,41 @@ public partial class AudioManager : Node
 	/// <param name="pitchBase">基准音高（默认 1.0；倒酒的酒线声想整体偏高就传 1.12 这种）</param>
 	public void PlaySfx(string path, float volumeDb = -10f, float pitchJitter = 0f, float pitchBase = 1f)
 	{
+		PlaySfxOrFallback(path, null, volumeDb, pitchJitter, pitchBase);
+	}
+
+	/// <summary>日记翻页：开合抽屉、背包、章节卡时轻轻一声。</summary>
+	public void PlayPaperTurn(float volumeDb = -16f) =>
+		PlaySfxOrFallback(SfxPaperTurn, SfxCardFly, volumeDb, 0.04f);
+
+	/// <summary>悬停轻触。极短节流，避免鼠标扫过一排按钮时连成一片。</summary>
+	public void PlayInkHover(float volumeDb = -24f)
+	{
+		ulong now = Time.GetTicksMsec();
+		if (now - lastHoverMsec < HoverGapMsec)
+			return;
+		lastHoverMsec = now;
+		PlaySfxOrFallback(SfxInkHover, SfxHover, volumeDb, 0.03f);
+	}
+
+	/// <summary>消息气泡轻弹。文件缺失时退回柔和确认音。</summary>
+	public void PlayPhonePop(float volumeDb = -17f) =>
+		PlaySfxOrFallback(SfxPhonePop, SfxConfirmSoft, volumeDb, 0.02f);
+
+	/// <summary>发现纪念物 / 回忆时的暖闷和弦。</summary>
+	public void PlayKeepsakeChime(float volumeDb = -15f) =>
+		PlaySfxOrFallback(SfxKeepsakeChime, SfxConfirmSoft, volumeDb, 0.01f);
+
+	private void PlaySfxOrFallback(string path, string fallback, float volumeDb, float pitchJitter, float pitchBase = 1f)
+	{
 		if (sfxPool.Count == 0)
 			return;
 
-		var stream = GD.Load<AudioStream>(path);
+		var stream = LoadStream(path) ?? LoadStream(fallback);
 		if (stream == null)
 		{
-			GD.PrintErr($"[音频] 找不到音效文件：{path}");
+			if (!string.IsNullOrEmpty(path))
+				GD.PrintErr($"[音频] 找不到音效文件：{path}");
 			return;
 		}
 
@@ -442,4 +653,17 @@ public partial class AudioManager : Node
 		player.PitchScale = Mathf.Clamp(pitch, 0.05f, 4f);
 		player.Play();
 	}
+
+	private static AudioStream LoadStream(string path)
+	{
+		if (string.IsNullOrEmpty(path) || !ResourceLoader.Exists(path))
+			return null;
+		return GD.Load<AudioStream>(path);
+	}
+
+	private static float DbToLin(float db) =>
+		db <= SilentDb + 0.01f ? 0f : Mathf.DbToLinear(db);
+
+	private static float LinToDbSafe(float lin) =>
+		lin <= 0.0001f ? SilentDb : Mathf.LinearToDb(lin);
 }

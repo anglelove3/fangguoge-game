@@ -37,6 +37,6 @@ public static class UiSounds
         btn.Pressed += () => AudioManager.Instance?.PlaySfx(AudioManager.SfxClick, -12f);
 
         if (hover)
-            btn.MouseEntered += () => AudioManager.Instance?.PlaySfx(AudioManager.SfxHover, -18f);
+            btn.MouseEntered += () => AudioManager.Instance?.PlayInkHover(-24f);
     }
 }

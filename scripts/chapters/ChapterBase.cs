@@ -31,6 +31,7 @@ public partial class ChapterBase : Control
     // ========== 节点引用（子类可以访问） ==========
     protected Label titleLabel;    // 标题文字
     protected Label subtitleLabel; // 副标题
+    private Tween titleCardTween;
     protected CanvasLayer hudLayer; // 常驻 HUD 层（返回/背包）——压在所有全屏模态之上
     protected Button backButton;   // 返回菜单按钮
     protected Button bagButton;    // 背包按钮（第十五轮：左上角常驻）
@@ -203,29 +204,91 @@ public partial class ChapterBase : Control
             MoveChild(scrim, titleLabel.GetIndex());
     }
 
+    /// <summary>进章时标题像墨在纸上慢慢显影：先标题、副题稍后跟上。</summary>
+    private void FadeInChapterTitles()
+    {
+        if (titleLabel == null && subtitleLabel == null)
+            return;
+
+        bool calm = GameSettings.Instance?.ReduceMotion == true;
+        var scrim = GetNodeOrNull<CanvasItem>("NightTitleScrim");
+        if (calm)
+        {
+            if (titleLabel != null)
+                titleLabel.Modulate = Colors.White;
+            if (subtitleLabel != null)
+                subtitleLabel.Modulate = Colors.White;
+            if (scrim != null)
+                scrim.Modulate = Colors.White;
+            return;
+        }
+
+        if (titleLabel != null)
+            titleLabel.Modulate = new Color(1, 1, 1, 0);
+        if (subtitleLabel != null)
+            subtitleLabel.Modulate = new Color(1, 1, 1, 0);
+        if (scrim != null)
+            scrim.Modulate = new Color(1, 1, 1, 0);
+
+        titleCardTween?.Kill();
+        titleCardTween = CreateTween();
+        titleCardTween.SetParallel(true);
+        titleCardTween.SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Sine);
+        if (titleLabel != null)
+            titleCardTween.TweenProperty(titleLabel, "modulate:a", 1.0f, 0.78f);
+        if (subtitleLabel != null)
+            titleCardTween.TweenProperty(subtitleLabel, "modulate:a", 1.0f, 0.86f).SetDelay(0.18f);
+        if (scrim != null)
+            titleCardTween.TweenProperty(scrim, "modulate:a", 1.0f, 0.72f);
+
+        AudioManager.Instance?.PlayPaperTurn(-18f);
+    }
+
     /// <summary>章标题/副标题淡出；减弱动效时直接隐去。可选淡出后再回调（旅行章开场用）。</summary>
     protected void FadeOutChapterTitles(CanvasItem title, CanvasItem subtitle, float seconds = 2f, System.Action onDone = null)
     {
+        titleCardTween?.Kill();
         bool calm = GameSettings.Instance?.ReduceMotion == true;
+        var scrim = GetNodeOrNull<CanvasItem>("NightTitleScrim");
         if (calm)
         {
             if (title != null)
                 title.Modulate = new Color(1, 1, 1, 0);
             if (subtitle != null)
                 subtitle.Modulate = new Color(1, 1, 1, 0);
+            if (scrim != null)
+                scrim.Modulate = new Color(1, 1, 1, 0);
             if (onDone != null)
                 GetTree().CreateTimer(0.05).Timeout += () => onDone();
             return;
         }
+
+        // 各章常在 OnChapterReady 里立刻要求淡出。先把未显完的墨迹补完、停一拍，再缓缓收掉。
+        float fade = Mathf.Max(seconds, 1.85f);
         var tw = CreateTween();
         tw.SetParallel(true);
+        tw.TweenInterval(0.01f);
+        if (title != null && title.Modulate.A < 0.99f)
+            tw.TweenProperty(title, "modulate:a", 1.0f, 0.42f)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        if (subtitle != null && subtitle.Modulate.A < 0.99f)
+            tw.TweenProperty(subtitle, "modulate:a", 1.0f, 0.48f)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        if (scrim != null && scrim.Modulate.A < 0.99f)
+            tw.TweenProperty(scrim, "modulate:a", 1.0f, 0.40f)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        tw.Chain().TweenInterval(0.70f);
+        tw.Chain();
+        tw.SetParallel(true);
         if (title != null)
-            tw.TweenProperty(title, "modulate:a", 0.0f, seconds);
+            tw.TweenProperty(title, "modulate:a", 0.0f, fade)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         if (subtitle != null)
-            tw.TweenProperty(subtitle, "modulate:a", 0.0f, seconds);
-        var scrim = GetNodeOrNull<CanvasItem>("NightTitleScrim");
+            tw.TweenProperty(subtitle, "modulate:a", 0.0f, fade)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         if (scrim != null)
-            tw.TweenProperty(scrim, "modulate:a", 0.0f, seconds);
+            tw.TweenProperty(scrim, "modulate:a", 0.0f, fade)
+                .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         if (onDone != null)
             tw.Chain().TweenCallback(Callable.From(onDone));
     }
@@ -332,6 +395,7 @@ public partial class ChapterBase : Control
             subtitleLabel.Text = ChapterSubtitle;
         }
         ApplyNightTitleContrast();
+        FadeInChapterTitles();
 
         // 绑定返回按钮
         if (backButton != null)

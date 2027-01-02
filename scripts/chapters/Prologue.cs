@@ -185,9 +185,11 @@ public partial class Prologue : ChapterBase
         startOverlay.Disabled = true; // 防止连点触发两次
 
         bool calm = GameSettings.Instance?.ReduceMotion == true;
+        AudioManager.Instance?.PlayPaperTurn(-17f);
         var tween = CreateTween();
         tween.SetParallel(true);
-        float fade = calm ? 0.12f : 0.7f;
+        tween.SetEase(Tween.EaseType.InOut).SetTrans(Tween.TransitionType.Sine);
+        float fade = calm ? 0.12f : 0.95f;
         tween.TweenProperty(titleCard, "modulate:a", 0.0f, fade);
         tween.TweenProperty(titleLabel, "modulate:a", 0.0f, fade);
         tween.TweenProperty(subtitleLabel, "modulate:a", 0.0f, fade);

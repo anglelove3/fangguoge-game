@@ -46,6 +46,7 @@ public partial class KeyOffer : Control
 
         PaperUi.LockPlayOverlay();
         overlayLocked = true;
+        AudioManager.Instance?.DuckBgm(-6f, 0.55f);
 
         var size = GetViewportRect().Size;
         const float targetW = 148f;
@@ -170,5 +171,6 @@ public partial class KeyOffer : Control
             return;
         overlayLocked = false;
         PaperUi.UnlockPlayOverlay();
+        AudioManager.Instance?.RestoreBgm(0.8f);
     }
 }

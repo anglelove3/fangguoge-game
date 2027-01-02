@@ -111,7 +111,7 @@ public partial class HeartChips : Control
 
             btn.MouseEntered += () =>
             {
-                AudioManager.Instance?.PlaySfx(AudioManager.SfxHover, -16f);
+                AudioManager.Instance?.PlayInkHover(-23f);
                 TweenScale(btn, 1.04f, 0.12f);
             };
             btn.MouseExited += () => TweenScale(btn, 1.0f, 0.12f);

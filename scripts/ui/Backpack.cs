@@ -337,6 +337,7 @@ public partial class Backpack : Control
         suppressing = true;
         DialogueManager.Instance?.SetUiSuppressed(true);
 
+        AudioManager.Instance?.PlayPaperTurn(-16f);
         Modulate = new Color(1, 1, 1, 0);
         var tw = CreateTween();
         tw.TweenProperty(this, "modulate:a", 1f, 0.2).SetEase(Tween.EaseType.Out);
@@ -391,6 +392,7 @@ public partial class Backpack : Control
         if (closing)
             return;
         closing = true;
+        AudioManager.Instance?.PlayPaperTurn(-18f);
         bool release = !handoffSuppress;
 
         var tw = CreateTween();
