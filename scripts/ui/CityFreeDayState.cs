@@ -194,6 +194,7 @@ public static class CityFreeDayState
     {
         inited = false;
         romanceInited = false;
+        DelayedEchoes.Reset();
         EnsureInited();
     }
 
@@ -480,6 +481,14 @@ public static class CityFreeDayState
             memories.Add(choice.Memory);
         if (!string.IsNullOrEmpty(ev.Id))
             visitedEvents.Add($"{day}:{slot}:{ev.Id}:{choice.Id}");
+        if (!string.IsNullOrEmpty(choice.Deed))
+            DelayedEchoes.RecordDeed(choice.Deed);
+        if (!string.IsNullOrEmpty(choice.Moment) && choice.Moment == "umbrella")
+            DelayedEchoes.RecordDeed("umbrella_shared");
+        if (!string.IsNullOrEmpty(choice.Moment) && choice.Moment == "rewrite")
+            DelayedEchoes.RecordDeed("rewrote_honestly");
+        if (!string.IsNullOrEmpty(choice.Moment) && choice.Moment == "reconcile")
+            DelayedEchoes.RecordDeed("reconciled_honestly");
 
         if (ev.Kind == "friction")
             frictionSeen = true;
@@ -650,12 +659,118 @@ public static class CityFreeDayState
         });
         LifeLedgerData.RecordLive("送给江晚萤", "心意", 0, $"把{item.Name}交到她手里。钱已经在买的时候花过了。",
             spentOnHer: true, highlight: true);
+        DelayedEchoes.RecordGift(id, day);
         result.Ok = true;
         result.Spark = item.Spark;
         result.Trust = item.Trust;
         result.Chemistry = item.Chemistry;
         result.Bond = bondDelta;
-        result.Message = string.IsNullOrEmpty(item.GiftText) ? $"你把{item.Name}送给了江晚萤。" : item.GiftText;
+        result.Message = DelayedEchoes.LivingCueForGift(string.IsNullOrEmpty(item.GiftText) ? $"你把{item.Name}送给了江晚萤。" : item.GiftText);
+        Persist();
+        return result;
+    }
+
+    public static CityFreeDayData.DilemmaDef PendingDilemma()
+    {
+        EnsureInited();
+        if (awaitingDiary)
+            return null;
+        return CityFreeDayData.PendingDilemma(slot);
+    }
+
+    public static ActionResult ApplyDilemma(CityFreeDayData.DilemmaDef dilemma, CityFreeDayData.DilemmaSide side, CityFreeDayData.DilemmaSide other)
+    {
+        EnsureInited();
+        var result = new ActionResult();
+        if (dilemma == null || side == null)
+        {
+            result.Message = "这一晚的两难已经过去了。";
+            return result;
+        }
+        if (awaitingDiary)
+        {
+            result.Message = "今天已经过完了，先看手账。";
+            return result;
+        }
+
+        int moneyDelta = side.Money;
+        int energyDelta = side.Energy;
+        int moodDelta = side.Mood;
+        int sparkDelta = side.Spark;
+        int trustDelta = side.Trust;
+        int chemistryDelta = side.Chemistry;
+        int bondDelta = Math.Sign(sparkDelta + trustDelta + chemistryDelta);
+
+        money = Math.Max(0, money + moneyDelta);
+        energy = Mathf.Clamp(energy + energyDelta, 0, 100);
+        mood = Mathf.Clamp(mood + moodDelta, 0, 100);
+        bond = Mathf.Clamp(bond + bondDelta, 0, 100);
+        spark = Mathf.Clamp(spark + sparkDelta, 0, 100);
+        trust = Mathf.Clamp(trust + trustDelta, 0, 100);
+        chemistry = Mathf.Clamp(chemistry + chemistryDelta, 0, 100);
+
+        if (!string.IsNullOrEmpty(side.Memory) && !memories.Contains(side.Memory))
+            memories.Add(side.Memory);
+        if (!string.IsNullOrEmpty(side.Deed))
+            DelayedEchoes.RecordDeed(side.Deed);
+        if (side.Moment == "umbrella")
+            DelayedEchoes.RecordDeed("umbrella_shared");
+        if (side.Moment == "rewrite")
+            DelayedEchoes.RecordDeed("rewrote_honestly");
+        DelayedEchoes.MarkDilemmaResolved(dilemma.Id);
+
+        string follow = side.FollowUp ?? "";
+        if (!string.IsNullOrEmpty(follow))
+        {
+            DelayedEchoes.RememberNote(
+                dilemma.Id + ":" + (side.Id ?? "side"),
+                side.FollowContact,
+                side.FollowName,
+                follow,
+                day);
+        }
+
+        calendar.Add(new CalendarEntry
+        {
+            Day = day,
+            Slot = slot,
+            SlotName = SlotName,
+            Kind = "dilemma",
+            Title = string.IsNullOrEmpty(side.CalendarTitle) ? dilemma.Title : side.CalendarTitle,
+            Detail = side.Result + (string.IsNullOrEmpty(follow) ? "" : "\n后来：" + follow),
+        });
+
+        todayLogs.Add(new SlotLog
+        {
+            Slot = slot,
+            SlotName = SlotName,
+            LocationId = "dilemma",
+            LocationName = dilemma.Title,
+            ChoiceText = side.Text,
+            Result = side.Result,
+            Money = moneyDelta,
+            Energy = energyDelta,
+            Mood = moodDelta,
+            Bond = bondDelta,
+            Spark = sparkDelta,
+            Trust = trustDelta,
+            Chemistry = chemistryDelta,
+        });
+
+        TryAdvanceStage();
+        result.Ok = true;
+        result.ResultText = side.Result;
+        result.Money = moneyDelta;
+        result.Energy = energyDelta;
+        result.Mood = moodDelta;
+        result.Bond = bondDelta;
+        result.Spark = sparkDelta;
+        result.Trust = trustDelta;
+        result.Chemistry = chemistryDelta;
+        result.Memory = side.Memory ?? "";
+        result.Stage = stage;
+        AdvanceSlot();
+        result.DayFinished = awaitingDiary;
         Persist();
         return result;
     }
@@ -689,6 +804,9 @@ public static class CityFreeDayState
             if (entry != null && entry.Kind == "gift")
                 lines.Add($"纪念日历 · {entry.Title}");
         }
+        lines.Add("被她悄悄记住的小事");
+        foreach (var line in DelayedEchoes.RememberedLines())
+            lines.Add(line);
         return string.Join("\n", lines);
     }
 

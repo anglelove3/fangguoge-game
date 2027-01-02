@@ -59,6 +59,8 @@ public static class CityFreeDayData
         [JsonPropertyName("resultMorning")] public string ResultMorning { get; set; } = "";
         [JsonPropertyName("resultEvening")] public string ResultEvening { get; set; } = "";
         [JsonPropertyName("resultAfternoon")] public string ResultAfternoon { get; set; } = "";
+        [JsonPropertyName("moment")] public string Moment { get; set; } = "";
+        [JsonPropertyName("deed")] public string Deed { get; set; } = "";
     }
 
     public class EventDef
@@ -71,6 +73,38 @@ public static class CityFreeDayData
         [JsonPropertyName("title")] public string Title { get; set; } = "";
         [JsonPropertyName("blurb")] public string Blurb { get; set; } = "";
         [JsonPropertyName("choices")] public List<ChoiceDef> Choices { get; set; } = new();
+        [JsonPropertyName("moment")] public string Moment { get; set; } = "";
+    }
+
+    public class DilemmaSide
+    {
+        [JsonPropertyName("id")] public string Id { get; set; } = "";
+        [JsonPropertyName("text")] public string Text { get; set; } = "";
+        [JsonPropertyName("hint")] public string Hint { get; set; } = "";
+        [JsonPropertyName("result")] public string Result { get; set; } = "";
+        [JsonPropertyName("followUp")] public string FollowUp { get; set; } = "";
+        [JsonPropertyName("followContact")] public string FollowContact { get; set; } = "jie";
+        [JsonPropertyName("followName")] public string FollowName { get; set; } = "江晚萤";
+        [JsonPropertyName("moment")] public string Moment { get; set; } = "";
+        [JsonPropertyName("deed")] public string Deed { get; set; } = "";
+        [JsonPropertyName("money")] public int Money { get; set; }
+        [JsonPropertyName("energy")] public int Energy { get; set; }
+        [JsonPropertyName("mood")] public int Mood { get; set; }
+        [JsonPropertyName("spark")] public int Spark { get; set; }
+        [JsonPropertyName("trust")] public int Trust { get; set; }
+        [JsonPropertyName("chemistry")] public int Chemistry { get; set; }
+        [JsonPropertyName("memory")] public string Memory { get; set; } = "";
+        [JsonPropertyName("calendarTitle")] public string CalendarTitle { get; set; } = "";
+    }
+
+    public class DilemmaDef
+    {
+        [JsonPropertyName("id")] public string Id { get; set; } = "";
+        [JsonPropertyName("slot")] public string Slot { get; set; } = "";
+        [JsonPropertyName("title")] public string Title { get; set; } = "";
+        [JsonPropertyName("blurb")] public string Blurb { get; set; } = "";
+        [JsonPropertyName("left")] public DilemmaSide Left { get; set; } = new();
+        [JsonPropertyName("right")] public DilemmaSide Right { get; set; } = new();
     }
 
     public class LocationDef
@@ -95,6 +129,7 @@ public static class CityFreeDayData
         [JsonPropertyName("slots")] public List<SlotDef> Slots { get; set; } = new();
         [JsonPropertyName("stages")] public List<StageDef> Stages { get; set; } = new();
         [JsonPropertyName("locations")] public List<LocationDef> Locations { get; set; } = new();
+        [JsonPropertyName("dilemmas")] public List<DilemmaDef> Dilemmas { get; set; } = new();
     }
 
     public static StageDef Stage(int lv)
@@ -124,6 +159,18 @@ public static class CityFreeDayData
             if (slot.Id == id)
                 return slot;
         return World.Slots.Count > 0 ? World.Slots[0] : new SlotDef { Id = "morning", Name = "上午" };
+    }
+
+    public static DilemmaDef PendingDilemma(string slot)
+    {
+        foreach (var dilemma in World.Dilemmas ?? new List<DilemmaDef>())
+        {
+            if (dilemma == null || dilemma.Slot != slot)
+                continue;
+            if (!DelayedEchoes.DilemmaResolved(dilemma.Id))
+                return dilemma;
+        }
+        return null;
     }
 
     public static string SceneOf(LocationDef loc, string slot)

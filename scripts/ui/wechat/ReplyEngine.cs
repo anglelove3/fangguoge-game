@@ -282,8 +282,12 @@ public static class ReplyEngine
         string line = PickLine(contactId, poolKey, pool);
         if (line == null)
             return null;
+        if (contactId == "jie")
+            line = DelayedEchoes.WarmReply(contactId, line);
 
         float delay = PickDelay(d, profile);
+        if (contactId == "jie")
+            delay *= DelayedEchoes.ReplyDelayScale(contactId);
         string preLine = "";
         float preDelay = 0f;
 
