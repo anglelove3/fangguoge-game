@@ -19,8 +19,10 @@ public partial class CityMapFreeDayOverlay : Control
     private Label energyLabel;
     private Label singingLabel;
     private Label moodLabel;
+    private Button romanceBtn;
     private Control eventLayer;
     private Control diaryLayer;
+    private Control coupleLayer;
     private readonly List<Button> pinButtons = new();
     private CityFreeDayData.LocationDef openLoc;
     private CityFreeDayData.EventDef openEvent;
@@ -98,6 +100,11 @@ public partial class CityMapFreeDayOverlay : Control
             CloseEventCard();
             return;
         }
+        if (coupleLayer != null)
+        {
+            CloseCouplePanel();
+            return;
+        }
         if (diaryLayer != null)
             return;
         CloseOverlay();
@@ -112,6 +119,7 @@ public partial class CityMapFreeDayOverlay : Control
             diaryLayer.QueueFree();
             diaryLayer = null;
         }
+        CloseCouplePanel();
         RefreshAll();
     }
 
@@ -153,9 +161,34 @@ public partial class CityMapFreeDayOverlay : Control
         ShowDiary();
     }
 
+    public void DebugOpenCouplePanel() => ShowCouplePanel();
+
+    public void DebugSetRomance(int spark, int trust, int chemistry, int stage)
+    {
+        CityFreeDayState.DebugSetRomance(spark, trust, chemistry, stage);
+        RefreshAll();
+    }
+
+    public void DebugAddMilestone(string id)
+    {
+        CityFreeDayState.DebugAddMilestone(id);
+        RefreshAll();
+    }
+
     public bool DebugHasEventCard() => eventLayer != null && IsInstanceValid(eventLayer);
     public bool DebugHasDiary() => diaryLayer != null && IsInstanceValid(diaryLayer);
+    public bool DebugHasCouplePanel() => coupleLayer != null && IsInstanceValid(coupleLayer);
     public string DebugSlot() => CityFreeDayState.Slot;
+    public int DebugStage() => CityFreeDayState.Stage;
+    public int DebugSpark() => CityFreeDayState.Spark;
+    public int DebugTrust() => CityFreeDayState.Trust;
+    public int DebugChemistry() => CityFreeDayState.Chemistry;
+    public int DebugCalendarCount() => CityFreeDayState.Calendar.Count;
+    public string DebugPickedEvent(string locationId)
+    {
+        var loc = CityFreeDayData.Location(locationId);
+        return CityFreeDayState.PickEvent(loc)?.Id ?? "";
+    }
 
     private void BuildUi()
     {
@@ -206,6 +239,11 @@ public partial class CityMapFreeDayOverlay : Control
         hudRow.AddChild(energyLabel);
         hudRow.AddChild(singingLabel);
         hudRow.AddChild(moodLabel);
+
+        romanceBtn = new Button { CustomMinimumSize = new Vector2(210, 44) };
+        PaperUi.StylePrimaryButton(romanceBtn, 18);
+        romanceBtn.Pressed += ShowCouplePanel;
+        hudRow.AddChild(romanceBtn);
 
         var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         hudRow.AddChild(spacer);
@@ -289,8 +327,11 @@ public partial class CityMapFreeDayOverlay : Control
         energyLabel.Text = $"精力 {CityFreeDayState.Energy}";
         singingLabel.Text = $"唱功 {CityFreeDayState.Singing}";
         moodLabel.Text = $"心境 {CityFreeDayState.Mood}";
+        if (romanceBtn != null)
+            romanceBtn.Text = CityFreeDayState.StageLabel;
         slotTint.Color = CityFreeDayState.Slot switch
         {
+            "afternoon" => new Color(0.98f, 0.86f, 0.52f, 0.12f),
             "evening" => new Color(0.92f, 0.62f, 0.28f, 0.16f),
             "night" => new Color(0.28f, 0.22f, 0.18f, 0.22f),
             _ => new Color(1f, 0.96f, 0.82f, 0.08f),
@@ -308,14 +349,19 @@ public partial class CityMapFreeDayOverlay : Control
     {
         bool open = CityFreeDayState.LocationOpen(loc);
         string badge = CityFreeDayState.NpcBadge(loc);
-        pin.Text = string.IsNullOrEmpty(badge) ? loc.ShortName : $"{loc.ShortName}\n{badge}";
+        bool milestone = open && CityFreeDayState.HasOpenMilestone(loc);
+        pin.Text = milestone
+            ? $"{loc.ShortName}\n里程碑"
+            : string.IsNullOrEmpty(badge) ? loc.ShortName : $"{loc.ShortName}\n{badge}";
         pin.Disabled = false;
         var fill = !open
             ? new Color(0.82f, 0.78f, 0.70f, 0.88f)
-            : string.IsNullOrEmpty(badge)
-                ? new Color(0.96f, 0.90f, 0.76f, 0.96f)
-                : new Color(0.96f, 0.78f, 0.42f, 0.98f);
-        PaperUi.StyleCardButton(pin, fill, selected: open && !string.IsNullOrEmpty(badge));
+            : milestone
+                ? new Color(0.98f, 0.74f, 0.32f, 0.98f)
+                : string.IsNullOrEmpty(badge)
+                    ? new Color(0.96f, 0.90f, 0.76f, 0.96f)
+                    : new Color(0.96f, 0.78f, 0.42f, 0.98f);
+        PaperUi.StyleCardButton(pin, fill, selected: open && (milestone || !string.IsNullOrEmpty(badge)));
         pin.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(16));
         pin.Modulate = open ? Colors.White : new Color(1, 1, 1, 0.72f);
         pin.TooltipText = open ? loc.Name : (string.IsNullOrEmpty(loc.ClosedHint) ? "现在没开门" : loc.ClosedHint);
@@ -385,6 +431,12 @@ public partial class CityMapFreeDayOverlay : Control
         string npcLine = string.IsNullOrEmpty(npc) ? "这会儿没有熟人停在这儿。" : $"此刻：{CityFreeDayState.NpcBadge(openLoc)}";
         col.AddChild(MakeCardLabel(npcLine, 18, string.IsNullOrEmpty(npc) ? PaperUi.Muted : PaperUi.Accent, false));
         col.AddChild(MakeCardLabel(CityFreeDayData.SceneOf(openLoc, CityFreeDayState.Slot), 20, PaperUi.InkSoft, false));
+        if (openEvent.Kind == "milestone")
+            col.AddChild(MakeCardLabel("里程碑 · " + CityFreeDayState.StageLabel, 18, PaperUi.Accent, true));
+        else if (openEvent.Kind == "friction")
+            col.AddChild(MakeCardLabel("磨合 · 这句话会改信任", 18, PaperUi.Accent, true));
+        else if (openEvent.Kind == "date")
+            col.AddChild(MakeCardLabel("约会", 18, PaperUi.Accent, true));
         col.AddChild(MakeCardLabel(openEvent.Title, 24, PaperUi.Ink, true));
         col.AddChild(MakeCardLabel(openEvent.Blurb, 18, PaperUi.Muted, false));
 
@@ -416,6 +468,8 @@ public partial class CityMapFreeDayOverlay : Control
         {
             col.AddChild(MakeCardLabel(lastResult.ResultText, 20, PaperUi.Ink, false));
             col.AddChild(MakeCardLabel(FormatDelta(lastResult), 18, PaperUi.Accent, false));
+            if (lastResult.StageUp)
+                col.AddChild(MakeCardLabel($"关系进到 {CityFreeDayState.StageLabel}", 18, PaperUi.Accent, false));
             if (!string.IsNullOrEmpty(lastResult.Memory))
                 col.AddChild(MakeCardLabel("记下：" + lastResult.Memory, 17, PaperUi.Muted, false));
             var next = new Button { Text = lastResult.DayFinished ? "看今日手账" : "回到地图" };
@@ -469,6 +523,9 @@ public partial class CityMapFreeDayOverlay : Control
         AddDelta(parts, "唱功", r.Singing, "");
         AddDelta(parts, "心境", r.Mood, "");
         AddDelta(parts, "陪伴", r.Bond, "");
+        AddDelta(parts, "心动", r.Spark, "");
+        AddDelta(parts, "信任", r.Trust, "");
+        AddDelta(parts, "默契", r.Chemistry, "");
         return parts.Count == 0 ? "这一段没有改账。" : string.Join("   ", parts);
     }
 
@@ -514,8 +571,8 @@ public partial class CityMapFreeDayOverlay : Control
         card.AnchorBottom = 0.5f;
         card.OffsetLeft = -460;
         card.OffsetRight = 460;
-        card.OffsetTop = -340;
-        card.OffsetBottom = 340;
+        card.OffsetTop = -380;
+        card.OffsetBottom = 380;
         diaryLayer.AddChild(card);
 
         var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -526,7 +583,7 @@ public partial class CityMapFreeDayOverlay : Control
         col.AddChild(MakeCardLabel("今日手账小结", 32, PaperUi.Ink, true));
         col.AddChild(MakeCardLabel($"第 {CityFreeDayState.Day} 天 · 马鞍山这一页", 18, PaperUi.Muted, true));
 
-        foreach (var slotId in new[] { "morning", "evening", "night" })
+        foreach (var slotId in new[] { "morning", "afternoon", "evening", "night" })
         {
             CityFreeDayState.SlotLog found = null;
             foreach (var log in summary.Slots)
@@ -569,6 +626,107 @@ public partial class CityMapFreeDayOverlay : Control
         if (value > 0)
             return $"{prefix}+{value}";
         return $"{prefix}{value}";
+    }
+
+    private void ShowCouplePanel()
+    {
+        CloseCouplePanel();
+        coupleLayer = new Control { Name = "CoupleLayer", MouseFilter = MouseFilterEnum.Stop };
+        coupleLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(coupleLayer);
+
+        var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.58f }, MouseFilter = MouseFilterEnum.Stop };
+        dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        coupleLayer.AddChild(dim);
+        dim.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton mb && mb.Pressed)
+                CloseCouplePanel();
+        };
+
+        var card = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        card.AddThemeStyleboxOverride("panel", PaperUi.TravelNote(18));
+        card.AnchorLeft = 0.5f;
+        card.AnchorRight = 0.5f;
+        card.AnchorTop = 0.5f;
+        card.AnchorBottom = 0.5f;
+        card.OffsetLeft = -480;
+        card.OffsetRight = 480;
+        card.OffsetTop = -360;
+        card.OffsetBottom = 360;
+        coupleLayer.AddChild(card);
+
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 8);
+        card.AddChild(col);
+
+        col.AddChild(MakeCardLabel("恋爱纪念日历", 30, PaperUi.Ink, true));
+        col.AddChild(MakeCardLabel(CityFreeDayState.StageLabel, 20, PaperUi.Accent, true));
+        col.AddChild(MakeRomanceBar("心动", CityFreeDayState.Spark, new Color(0.86f, 0.46f, 0.42f)));
+        col.AddChild(MakeRomanceBar("信任", CityFreeDayState.Trust, new Color(0.52f, 0.64f, 0.48f)));
+        col.AddChild(MakeRomanceBar("默契", CityFreeDayState.Chemistry, new Color(0.78f, 0.58f, 0.32f)));
+        col.AddChild(MakeCardLabel(CityFreeDayState.NextStageHint(), 16, PaperUi.Muted, false));
+
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 280), MouseFilter = MouseFilterEnum.Stop };
+        scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        col.AddChild(scroll);
+        var list = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        list.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(list);
+
+        if (CityFreeDayState.Calendar.Count == 0)
+            list.AddChild(MakeCardLabel("日历还空着。去赴一场约会，或把一次别扭说开。", 17, PaperUi.Muted, false));
+        else
+        {
+            foreach (var entry in CityFreeDayState.Calendar)
+            {
+                string kind = entry.Kind switch
+                {
+                    "milestone" => "里程碑",
+                    "friction" => "磨合",
+                    "date" => "约会",
+                    _ => "记下",
+                };
+                list.AddChild(MakeCardLabel($"第 {entry.Day} 天 · {entry.SlotName} · {kind}\n{entry.Title}\n{entry.Detail}", 16, PaperUi.InkSoft, false));
+            }
+        }
+
+        var close = new Button { Text = "合上日历" };
+        PaperUi.StyleGhostButton(close, 18);
+        close.Pressed += CloseCouplePanel;
+        col.AddChild(close);
+    }
+
+    private static Control MakeRomanceBar(string name, int value, Color fill)
+    {
+        var wrap = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        wrap.AddThemeConstantOverride("separation", 2);
+        wrap.AddChild(MakeCardLabel($"{name}  {value}", 16, PaperUi.Ink, false));
+        var track = new ColorRect
+        {
+            Color = new Color(0.88f, 0.82f, 0.70f),
+            CustomMinimumSize = new Vector2(0, 12),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        wrap.AddChild(track);
+        var bar = new ColorRect
+        {
+            Color = fill,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        bar.SetAnchorsPreset(LayoutPreset.LeftWide);
+        bar.AnchorRight = Mathf.Clamp(value / 100f, 0.02f, 1f);
+        bar.OffsetRight = 0;
+        track.AddChild(bar);
+        return wrap;
+    }
+
+    private void CloseCouplePanel()
+    {
+        if (coupleLayer == null)
+            return;
+        coupleLayer.QueueFree();
+        coupleLayer = null;
     }
 
     private void CloseOverlay()
@@ -741,6 +899,7 @@ public partial class CityMapCanvas : Control
     {
         Color wash = CurrentSlot switch
         {
+            "afternoon" => new Color(0.96f, 0.82f, 0.42f, 0.07f),
             "evening" => new Color(0.86f, 0.52f, 0.22f, 0.08f),
             "night" => new Color(0.18f, 0.14f, 0.12f, 0.12f),
             _ => new Color(1f, 0.95f, 0.80f, 0.04f),

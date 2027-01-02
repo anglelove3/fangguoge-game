@@ -1,5 +1,5 @@
 {
-  "_comment": "自由活动日：马鞍山长江东岸 + 秀山校区东区手绘地图 + 三日程。角色名用子轩，不用旧名。玄武湖同行是陆洵、金艮、三金师兄。",
+  "_comment": "自由活动日：四时段生活 + 江晚萤恋爱成长。角色名用子轩。陆洵是主角。玄武湖同行是陆洵、金艮、三金师兄。",
   "title": "自由活动日",
   "mapTitle": "马鞍山 · 秀山校区",
   "start": {
@@ -7,12 +7,33 @@
     "energy": 78,
     "singing": 18,
     "mood": 52,
-    "bond": 8
+    "bond": 8,
+    "spark": 12,
+    "trust": 14,
+    "chemistry": 16,
+    "stage": 1
   },
   "slots": [
-    { "id": "morning", "name": "上午", "hint": "课间与晨光" },
-    { "id": "evening", "name": "傍晚", "hint": "下课以后" },
-    { "id": "night", "name": "夜晚", "hint": "灯一盏盏亮" }
+    {
+      "id": "morning",
+      "name": "上午",
+      "hint": "课间与晨光"
+    },
+    {
+      "id": "afternoon",
+      "name": "下午",
+      "hint": "课后与自习"
+    },
+    {
+      "id": "evening",
+      "name": "傍晚",
+      "hint": "下课以后"
+    },
+    {
+      "id": "night",
+      "name": "夜晚",
+      "hint": "灯一盏盏亮"
+    }
   ],
   "locations": [
     {
@@ -21,12 +42,18 @@
       "shortName": "研究生公寓",
       "pinX": 0.32,
       "pinY": 0.27,
-      "slots": ["morning", "evening", "night"],
+      "slots": [
+        "morning",
+        "afternoon",
+        "evening",
+        "night"
+      ],
       "closedHint": "",
       "scene": {
         "morning": "窗帘只拉开一条缝。书桌上还摊着昨晚没合上的谱子，热水壶轻轻响了一声。",
         "evening": "走廊里有人拖着行李箱。你把吉他靠回墙边，窗外的天已经偏金。",
-        "night": "楼道灯灭了一半。桌上那盏小台灯还亮着，像给今天留了一小块地方。"
+        "night": "楼道灯灭了一半。桌上那盏小台灯还亮着，像给今天留了一小块地方。",
+        "afternoon": "下午的宿舍很静。窗外有人晒被子，你把下午的空白摊在书桌上。"
       },
       "npcBySlot": {
         "morning": [],
@@ -36,7 +63,12 @@
       "events": [
         {
           "id": "dorm_guitar",
-          "slots": ["morning", "evening", "night"],
+          "slots": [
+            "morning",
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "练一会儿吉他",
           "blurb": "手指还记得那几个和弦。唱功不会自己涨，得把嗓子打开。",
           "choices": [
@@ -62,7 +94,12 @@
         },
         {
           "id": "dorm_nap",
-          "slots": ["morning", "evening", "night"],
+          "slots": [
+            "morning",
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "补觉",
           "blurb": "眼睛发干。今天若还想出门，得先把精力捡回来一点。",
           "choices": [
@@ -86,7 +123,12 @@
         },
         {
           "id": "dorm_notes",
-          "slots": ["morning", "evening", "night"],
+          "slots": [
+            "morning",
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "整理旧笔记",
           "blurb": "抽屉里有一叠边角卷起的纸。有的是课，有的是随手写下的句子。",
           "choices": [
@@ -108,6 +150,113 @@
               "result": "纸页重新叠齐。有些东西现在翻开，只会把自己又拉回去。"
             }
           ]
+        },
+        {
+          "id": "dorm_ex_shadow",
+          "kind": "friction",
+          "slots": [
+            "afternoon",
+            "evening",
+            "night"
+          ],
+          "title": "抽屉里的旧物",
+          "blurb": "收拾桌子时翻出一张旧票根。手机亮了一下，是江晚萤问你晚上还出不出来。",
+          "choices": [
+            {
+              "id": "dorm_ex_honest",
+              "text": "跟她说清楚，那只是还没丢掉的旧纸",
+              "hint": "信任大+ / 心境+",
+              "trust": 8,
+              "mood": 3,
+              "chemistry": 2,
+              "calendarKind": "friction",
+              "calendarTitle": "把旧物说清楚",
+              "result": "你把票根拍给她看，也把当时没说完的话补上。她回：知道了。下次先跟我说。"
+            },
+            {
+              "id": "dorm_ex_hide",
+              "text": "先不提，免得她多想",
+              "hint": "信任- / 心动微+",
+              "trust": -6,
+              "spark": 1,
+              "mood": -2,
+              "calendarKind": "friction",
+              "calendarTitle": "把旧物藏回去",
+              "result": "你把票根塞回最底层。她的消息停在已读，晚上的风忽然有点凉。"
+            }
+          ]
+        },
+        {
+          "id": "ms_makeup",
+          "kind": "milestone",
+          "milestoneId": "ms_makeup",
+          "milestoneLevel": 3,
+          "slots": [
+            "evening",
+            "night"
+          ],
+          "title": "第一次冷战以后",
+          "blurb": "这两天话少了。她把和好的机会留在一句很短的消息里：你要是想说，我在。",
+          "choices": [
+            {
+              "id": "ms_makeup_talk",
+              "text": "认真道歉，把别扭说开",
+              "hint": "里程碑 / 信任+ / 默契+",
+              "trust": 10,
+              "chemistry": 6,
+              "spark": 4,
+              "mood": 5,
+              "memory": "第一次冷战以后的和好",
+              "calendarKind": "milestone",
+              "calendarTitle": "熬过第一次冷战和好",
+              "result": "你们把误会拆开，没有谁赢。她说下次先讲，你说好。这一页终于翻过去了。"
+            },
+            {
+              "id": "ms_makeup_wait",
+              "text": "再等一天，先把情绪放下",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "你没有逼自己立刻圆满。灯还亮着，话可以明天再说。"
+            }
+          ]
+        },
+        {
+          "id": "ms_festival",
+          "kind": "milestone",
+          "milestoneId": "ms_festival",
+          "milestoneLevel": 4,
+          "slots": [
+            "evening",
+            "night"
+          ],
+          "title": "一起过一个小节日",
+          "blurb": "不一定是生日或跨年。桌上有一小块蛋糕，她问你今年想把愿望说给谁听。",
+          "choices": [
+            {
+              "id": "ms_festival_together",
+              "text": "把这一晚留给她",
+              "hint": "里程碑 / 心动+ / 默契+",
+              "spark": 8,
+              "chemistry": 7,
+              "trust": 4,
+              "mood": 6,
+              "money": -18,
+              "memory": "一起过的那个小节日",
+              "calendarKind": "milestone",
+              "calendarTitle": "一起过生日或跨年",
+              "requireNpcName": "",
+              "result": "蜡烛很小，愿望却说得很清楚。她把最后一口奶油留给你，说明年也要记得吃饭。"
+            },
+            {
+              "id": "ms_festival_quiet",
+              "text": "简单吃碗面，不铺张",
+              "hint": "默契+ / 花 ¥10",
+              "chemistry": 4,
+              "money": -10,
+              "mood": 3,
+              "result": "没有蛋糕。两碗面也很暖。她说这样反而像平常日子。"
+            }
+          ]
         }
       ]
     },
@@ -117,22 +266,40 @@
       "shortName": "操场林荫道",
       "pinX": 0.34,
       "pinY": 0.66,
-      "slots": ["morning", "evening"],
+      "slots": [
+        "morning",
+        "afternoon",
+        "evening"
+      ],
       "closedHint": "夜里操场灯关了，林荫道只剩风。",
       "scene": {
         "morning": "跑道上还有薄薄一层潮气。梧桐叶子把阳光切成碎金，有人已经在热身。",
         "evening": "下课铃过去很久。林荫道上自行车铃一声一声，影子被拉得很长。",
-        "night": "操场空着。远处宿舍楼的窗一格一格亮。"
+        "night": "操场空着。远处宿舍楼的窗一格一格亮。",
+        "afternoon": "下午的林荫道有人抱着书往图书馆走。操场上还有课，哨声一阵一阵。"
       },
       "npcBySlot": {
-        "morning": ["同桌"],
-        "evening": ["子轩"],
-        "night": []
+        "morning": [
+          "同桌"
+        ],
+        "evening": [
+          "江晚萤",
+          "子轩"
+        ],
+        "night": [],
+        "afternoon": [
+          "江晚萤",
+          "子轩"
+        ]
       },
       "events": [
         {
           "id": "campus_jog",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "慢跑两圈",
           "blurb": "腿有点沉，可胸口那股闷气需要被风吹开。",
           "choices": [
@@ -156,7 +323,11 @@
         },
         {
           "id": "campus_meet",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "偶遇熟人",
           "blurb": "有人从另一侧走过来，步子不快，像是刚好有空。",
           "choices": [
@@ -181,7 +352,11 @@
         },
         {
           "id": "campus_stroll",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "课后散步",
           "blurb": "林荫道通向图书馆那边。水声很浅，像有人把心事放轻了。",
           "choices": [
@@ -202,6 +377,39 @@
               "result": "椅面还带着太阳的温度。你没有看手机，只看叶子翻面。"
             }
           ]
+        },
+        {
+          "id": "campus_study_pickup",
+          "kind": "date",
+          "slots": [
+            "afternoon",
+            "evening"
+          ],
+          "title": "晚自习后去接她",
+          "blurb": "振华图书馆的灯还亮着。你站在台阶下，等江晚萤把最后一页看完。",
+          "choices": [
+            {
+              "id": "campus_pickup_wait",
+              "text": "在门口等她，一起走回公寓",
+              "hint": "默契+ / 心动+ / 江晚萤在",
+              "chemistry": 6,
+              "spark": 4,
+              "trust": 3,
+              "mood": 4,
+              "requireNpcName": "江晚萤",
+              "memory": "图书馆台阶下的等待",
+              "calendarKind": "date",
+              "calendarTitle": "晚自习接送",
+              "result": "她把书包带理了理，说今天公式终于顺了。你们走得很慢，路灯一盏盏接上。"
+            },
+            {
+              "id": "campus_pickup_msg",
+              "text": "先发消息，让她自己回来",
+              "hint": "信任微+ ",
+              "trust": 1,
+              "result": "她回了一个好。你把时间留给自己，心里却还记着那盏灯。"
+            }
+          ]
         }
       ]
     },
@@ -211,22 +419,38 @@
       "shortName": "川渝人家",
       "pinX": 0.54,
       "pinY": 0.86,
-      "slots": ["morning", "evening", "night"],
+      "slots": [
+        "afternoon",
+        "evening",
+        "night"
+      ],
       "closedHint": "",
       "scene": {
         "morning": "店还没到饭点。老板在门口择菜，红油香已经先一步飘到公交站。",
         "evening": "正是人最多的时候。玻璃上蒙着一层热气，里面有人把筷子搁得很响。",
-        "night": "灯还亮着。最后几桌说话声低下去，像把一天慢慢收进碗里。"
+        "night": "灯还亮着。最后几桌说话声低下去，像把一天慢慢收进碗里。",
+        "afternoon": "午饭点刚过一半。红油香从门帘里涌出来，适合把一顿饭吃成约会。"
       },
       "npcBySlot": {
         "morning": [],
-        "evening": ["江晚萤"],
-        "night": ["三金师兄"]
+        "afternoon": [
+          "江晚萤"
+        ],
+        "evening": [
+          "江晚萤"
+        ],
+        "night": [
+          "三金师兄"
+        ]
       },
       "events": [
         {
           "id": "chuanyu_treat",
-          "slots": ["morning", "evening", "night"],
+          "slots": [
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "坐下吃一顿",
           "blurb": "菜单边角起了毛。你摸了摸口袋里的零花钱，决定今天怎么吃。",
           "choices": [
@@ -255,7 +479,12 @@
         },
         {
           "id": "chuanyu_alone",
-          "slots": ["morning", "evening", "night"],
+          "slots": [
+            "morning",
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "独自解馋",
           "blurb": "有时候只是想吃一口辣的，把脑子里的噪声压下去。",
           "choices": [
@@ -281,7 +510,11 @@
         },
         {
           "id": "chuanyu_senior",
-          "slots": ["evening", "night"],
+          "slots": [
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "饭桌上的闲话",
           "blurb": "邻桌有人抬手。若是三金师兄，他大概已经吃到一半。",
           "choices": [
@@ -314,6 +547,83 @@
               "result": "你把碗筷叠好。门外的风比店里凉，人却是暖的。"
             }
           ]
+        },
+        {
+          "id": "chuanyu_laziji",
+          "kind": "date",
+          "slots": [
+            "afternoon",
+            "evening",
+            "night"
+          ],
+          "title": "重庆辣子鸡",
+          "blurb": "她说想吃辣的。你摸了摸口袋，决定这顿怎么请。",
+          "choices": [
+            {
+              "id": "chuanyu_laziji_date",
+              "text": "点一份辣子鸡，慢慢吃",
+              "hint": "花 ¥36 / 默契+ / 心动+",
+              "money": -36,
+              "chemistry": 7,
+              "spark": 5,
+              "mood": 5,
+              "energy": 6,
+              "requireNpcName": "江晚萤",
+              "memory": "川渝人家的重庆辣子鸡",
+              "calendarKind": "date",
+              "calendarTitle": "川渝人家吃辣子鸡",
+              "result": "她被辣得喝了好几口水，还是把花生米拨到你碗里。这顿饭没有赶时间。"
+            },
+            {
+              "id": "chuanyu_laziji_share",
+              "text": "各付各的，轻松一点",
+              "hint": "花 ¥18 / 默契+",
+              "money": -18,
+              "chemistry": 4,
+              "mood": 3,
+              "requireNpcName": "江晚萤",
+              "calendarKind": "date",
+              "calendarTitle": "各付各的一顿辣",
+              "result": "她把账单按得很清楚。你们都松了口气，辣还是一样香。"
+            }
+          ]
+        },
+        {
+          "id": "chuanyu_budget",
+          "kind": "friction",
+          "slots": [
+            "afternoon",
+            "evening",
+            "night"
+          ],
+          "title": "钱包有点紧",
+          "blurb": "这周零花钱见底。她看着菜单，没有催你。你却想把场面撑住。",
+          "choices": [
+            {
+              "id": "chuanyu_budget_honest",
+              "text": "老实说这周紧，改吃便宜的",
+              "hint": "信任大+ / 默契+",
+              "trust": 8,
+              "chemistry": 3,
+              "mood": 2,
+              "money": -12,
+              "calendarKind": "friction",
+              "calendarTitle": "把钱包紧张说开",
+              "result": "她点点头，说那就素面。你们把钱的事摊开，饭反而吃得更稳。"
+            },
+            {
+              "id": "chuanyu_budget_force",
+              "text": "硬撑着把贵的点了",
+              "hint": "花光口袋 / 信任- / 心动微+",
+              "money": -40,
+              "trust": -7,
+              "spark": 2,
+              "mood": -1,
+              "calendarKind": "friction",
+              "calendarTitle": "硬撑着请客",
+              "result": "菜上齐了，你却一直在算剩下的钱。她看出来了，没有拆穿，只是吃得很少。"
+            }
+          ]
         }
       ]
     },
@@ -323,22 +633,34 @@
       "shortName": "晚风驻唱",
       "pinX": 0.42,
       "pinY": 0.88,
-      "slots": ["evening", "night"],
+      "slots": [
+        "evening",
+        "night"
+      ],
       "closedHint": "酒吧要到傍晚才开门。白天这里只是一扇还没亮的灯。",
       "scene": {
         "morning": "卷帘门拉着。门口的黑板还写着昨晚的歌单。",
         "evening": "暖黄的灯刚打开。木吉他靠在高脚凳边，有人在调音。",
-        "night": "人渐渐坐满。有人把酒杯转来转去，等下一首开始。"
+        "night": "人渐渐坐满。有人把酒杯转来转去，等下一首开始。",
+        "afternoon": "酒吧还没开门。黑板上的歌单被太阳晒得发白。"
       },
       "npcBySlot": {
         "morning": [],
-        "evening": ["驻唱招人"],
-        "night": ["驻唱招人"]
+        "evening": [
+          "驻唱招人"
+        ],
+        "night": [
+          "驻唱招人"
+        ],
+        "afternoon": []
       },
       "events": [
         {
           "id": "bar_sing",
-          "slots": ["evening", "night"],
+          "slots": [
+            "evening",
+            "night"
+          ],
           "title": "上台驻唱",
           "blurb": "老板朝你抬了抬下巴。小费看今晚嗓子稳不稳，也看你肯不肯把力气花出去。",
           "choices": [
@@ -368,7 +690,10 @@
         },
         {
           "id": "bar_request",
-          "slots": ["evening", "night"],
+          "slots": [
+            "evening",
+            "night"
+          ],
           "title": "听客人点歌",
           "blurb": "角落里有人把纸条递上台。《开始懂了》这四个字写得很轻。",
           "choices": [
@@ -395,7 +720,10 @@
         },
         {
           "id": "bar_listen",
-          "slots": ["evening", "night"],
+          "slots": [
+            "evening",
+            "night"
+          ],
           "title": "靠吧台听一会儿",
           "blurb": "不唱也可以。今晚只想让耳朵休息在别人的歌里。",
           "choices": [
@@ -416,6 +744,38 @@
               "result": "你没有坐下。听完半首，把位置留给更想停留的人。"
             }
           ]
+        },
+        {
+          "id": "bar_late_reply",
+          "kind": "friction",
+          "slots": [
+            "night"
+          ],
+          "title": "驻唱散场以后",
+          "blurb": "麦放下时已经很晚。江晚萤的消息停在一小时前：你到家了吗。",
+          "choices": [
+            {
+              "id": "bar_late_reply_now",
+              "text": "马上回她，说刚才在台上",
+              "hint": "信任+ / 默契+",
+              "trust": 6,
+              "chemistry": 3,
+              "mood": 2,
+              "calendarKind": "friction",
+              "calendarTitle": "散场后及时回了微信",
+              "result": "她回：唱完就好。下次散场先报一声。你站在夜风里，把这句话记下。"
+            },
+            {
+              "id": "bar_late_reply_later",
+              "text": "先回去睡觉，明天再解释",
+              "hint": "信任- / 精力+",
+              "trust": -6,
+              "energy": 4,
+              "calendarKind": "friction",
+              "calendarTitle": "驻唱太晚没有回微信",
+              "result": "你把手机扣上。第二天那条未回的消息还在，像一根细刺。"
+            }
+          ]
         }
       ]
     },
@@ -425,22 +785,36 @@
       "shortName": "旧书音像",
       "pinX": 0.62,
       "pinY": 0.44,
-      "slots": ["morning", "evening"],
+      "slots": [
+        "morning",
+        "afternoon",
+        "evening"
+      ],
       "closedHint": "夜里店主收摊了。橱窗里的卡带还在，只是灯灭了。",
       "scene": {
         "morning": "店开在图书馆与活动中心之间，溪水从门前拐过去。旧纸味混着一点磁带的甜。",
         "evening": "灯管有些旧。货架最上层摆着没拆封的空白带，下层是别人听过很多遍的歌。",
-        "night": "卷帘半落。门缝里还能看见那台旧卡座。"
+        "night": "卷帘半落。门缝里还能看见那台旧卡座。",
+        "afternoon": "下午店里人不多。卡带盒子被翻得轻轻响，适合两个人慢慢挑。"
       },
       "npcBySlot": {
         "morning": [],
-        "evening": ["江晚萤"],
+        "afternoon": [
+          "江晚萤"
+        ],
+        "evening": [
+          "江晚萤"
+        ],
         "night": []
       },
       "events": [
         {
           "id": "bookstore_tape",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "淘旧卡带 / 二手书",
           "blurb": "箱子里什么都有。有的封面已经看不清名字，有的却像专门等你。",
           "choices": [
@@ -466,7 +840,11 @@
         },
         {
           "id": "bookstore_gift",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "买一份小礼物",
           "blurb": "柜台边有书签和空白磁带。不一定要送出去，先问问自己想留给谁。",
           "choices": [
@@ -492,7 +870,10 @@
         },
         {
           "id": "bookstore_jie",
-          "slots": ["evening"],
+          "slots": [
+            "afternoon",
+            "evening"
+          ],
           "title": "偶遇挑歌的人",
           "blurb": "货架另一侧有人把耳机分了一边出来，正在听试音。",
           "choices": [
@@ -514,6 +895,44 @@
               "mood": 2,
               "result": "你换到另一排。离开时看见她把一张卡带放回原处，动作很轻。"
             }
+          ],
+          "kind": "date"
+        },
+        {
+          "id": "bookstore_date_tape",
+          "kind": "date",
+          "slots": [
+            "afternoon",
+            "evening"
+          ],
+          "title": "一起挑卡带",
+          "blurb": "她把耳机分你一边。旧卡带的歌单是手写的，适合一起听完再决定买不买。",
+          "choices": [
+            {
+              "id": "bookstore_date_tape_buy",
+              "text": "一起听完，买下那盘有星号的",
+              "hint": "花 ¥15 / 默契+ / 心动+",
+              "money": -15,
+              "chemistry": 7,
+              "spark": 4,
+              "singing": 2,
+              "requireNpcName": "江晚萤",
+              "memory": "音像店里一起挑的卡带",
+              "calendarKind": "date",
+              "calendarTitle": "旧书音像店一起挑卡带",
+              "result": "她说后半段才好听。你们把那半段听完，把卡带装进同一个纸袋。"
+            },
+            {
+              "id": "bookstore_date_tape_listen",
+              "text": "只试听，先不买",
+              "hint": "默契+ / 唱功微+",
+              "chemistry": 4,
+              "singing": 1,
+              "requireNpcName": "江晚萤",
+              "calendarKind": "date",
+              "calendarTitle": "音像店里的试听",
+              "result": "没有买。她把卡带放回原处，说下次还可以再来听。"
+            }
           ]
         }
       ]
@@ -522,24 +941,36 @@
       "id": "riverside",
       "name": "长江江边骑行绿道",
       "shortName": "江边绿道",
-      "pinX": 0.20,
+      "pinX": 0.2,
       "pinY": 0.64,
-      "slots": ["evening", "night"],
-      "closedHint": "上午江风还硬，绿道要到傍晚才适合慢慢骑。",
+      "slots": [
+        "afternoon",
+        "evening",
+        "night"
+      ],
+      "closedHint": "上午江风还硬，绿道从下午起更适合慢慢骑。",
       "scene": {
         "morning": "长江从西南流向东北。江心洲横在水中央，骑行的人还少，风把外套吹得鼓起来。",
         "evening": "落日把江水染成旧铜。东岸绿道上有人慢慢骑，江心洲的轮廓一点点暗下去。",
-        "night": "对岸与江心洲的灯一串串亮起来。车轮碾过落叶，声音很清楚。"
+        "night": "对岸与江心洲的灯一串串亮起来。车轮碾过落叶，声音很清楚。",
+        "afternoon": "下午的长江还亮。绿道上风不大，适合先骑一段，把课业吹散。"
       },
       "npcBySlot": {
         "morning": [],
-        "evening": ["江晚萤"],
+        "afternoon": [],
+        "evening": [
+          "江晚萤"
+        ],
         "night": []
       },
       "events": [
         {
           "id": "river_ride",
-          "slots": ["evening", "night"],
+          "slots": [
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "沿江骑一段",
           "blurb": "车还在。今天若还有力气，就把这段路交给风。",
           "choices": [
@@ -564,7 +995,11 @@
         },
         {
           "id": "river_wind",
-          "slots": ["evening", "night"],
+          "slots": [
+            "evening",
+            "night",
+            "afternoon"
+          ],
           "title": "吹风整理心绪",
           "blurb": "有些话不必说给谁听。站在江边，它们自己会排好顺序。",
           "choices": [
@@ -589,7 +1024,9 @@
         },
         {
           "id": "river_meet",
-          "slots": ["evening"],
+          "slots": [
+            "evening"
+          ],
           "title": "静谧独白或偶遇",
           "blurb": "绿道拐弯处，有人推着车，也像是刚好停下来。",
           "choices": [
@@ -612,6 +1049,111 @@
               "result": "你把一句没说出口的话在心里讲完。江水没有回答，可你觉得自己听见了。"
             }
           ]
+        },
+        {
+          "id": "river_date_ride",
+          "kind": "date",
+          "slots": [
+            "evening"
+          ],
+          "title": "滨江绿道骑行",
+          "blurb": "落日把江水染成旧铜。她把车铃按得很轻，等你一起出发。",
+          "choices": [
+            {
+              "id": "river_date_ride_go",
+              "text": "和她沿江骑到下一个亭子",
+              "hint": "耗精力 / 心动+ / 默契+",
+              "energy": -10,
+              "spark": 6,
+              "chemistry": 6,
+              "mood": 5,
+              "requireNpcName": "江晚萤",
+              "memory": "长江滨江绿道的并肩骑行",
+              "calendarKind": "date",
+              "calendarTitle": "滨江绿道骑行吹风",
+              "result": "江心洲慢慢暗下去。她说今晚风很好。你们没有骑快，只把这段路走完。"
+            },
+            {
+              "id": "river_date_ride_walk",
+              "text": "推着车走，边走边说",
+              "hint": "默契+ / 心动微+",
+              "chemistry": 4,
+              "spark": 3,
+              "requireNpcName": "江晚萤",
+              "calendarKind": "date",
+              "calendarTitle": "江边推车散步",
+              "result": "车轮轻轻响。她问你最近睡得怎样，你说还行。她没有追问。"
+            }
+          ]
+        },
+        {
+          "id": "ms_hand",
+          "kind": "milestone",
+          "milestoneId": "ms_hand",
+          "milestoneLevel": 1,
+          "slots": [
+            "evening"
+          ],
+          "title": "第一次牵手",
+          "blurb": "绿道拐弯处风忽然大了一点。她的手就在旁边，像在等一个很轻的决定。",
+          "choices": [
+            {
+              "id": "ms_hand_take",
+              "text": "轻轻握住她的手",
+              "hint": "里程碑 / 心动+ / 信任+",
+              "spark": 8,
+              "trust": 5,
+              "chemistry": 4,
+              "mood": 5,
+              "requireNpcName": "江晚萤",
+              "memory": "江边第一次牵手",
+              "calendarKind": "milestone",
+              "calendarTitle": "第一次牵手",
+              "result": "她没有抽回。江风还在吹，你们把这段路走完，谁也没有先松开。"
+            },
+            {
+              "id": "ms_hand_wait",
+              "text": "再等等，先并肩走",
+              "hint": "信任微+",
+              "trust": 2,
+              "result": "你没有着急。她看了你一眼，步子还是和你齐着。"
+            }
+          ]
+        },
+        {
+          "id": "ms_future",
+          "kind": "milestone",
+          "milestoneId": "ms_future",
+          "milestoneLevel": 5,
+          "slots": [
+            "evening",
+            "night"
+          ],
+          "title": "谈论毕业和以后的城市",
+          "blurb": "江对面的灯亮了。她问你毕业以后想去哪一座城，语气很平，却把以后摊开了。",
+          "choices": [
+            {
+              "id": "ms_future_talk",
+              "text": "把担心和打算都说出来",
+              "hint": "里程碑 / 信任+ / 心动+",
+              "trust": 8,
+              "spark": 6,
+              "chemistry": 5,
+              "mood": 4,
+              "requireNpcName": "江晚萤",
+              "memory": "江边谈过的毕业和城市",
+              "calendarKind": "milestone",
+              "calendarTitle": "谈论毕业与未来城市",
+              "result": "你们没有立刻约定一座城。她说可以一起查，也可以先把眼前的日子过好。你觉得这就够郑重了。"
+            },
+            {
+              "id": "ms_future_soft",
+              "text": "先说还没想好，但不躲开",
+              "hint": "信任+ ",
+              "trust": 4,
+              "result": "她点头。没想好也可以先说出来。江水还在往东北流。"
+            }
+          ]
         }
       ]
     },
@@ -621,22 +1163,38 @@
       "shortName": "玄武湖",
       "pinX": 0.88,
       "pinY": 0.16,
-      "slots": ["morning", "evening"],
+      "slots": [
+        "morning",
+        "afternoon",
+        "evening"
+      ],
       "closedHint": "夜里末班车不好赶。玄武湖这趟，留给白天和傍晚。",
       "scene": {
         "morning": "马鞍山东站的广播还带着一点回声。金艮和三金师兄已经在检票口等你。宁马线往北，窗外从江岸换成南京的树。",
         "evening": "玄武湖边的风比校园里软。金艮走在外侧，三金师兄把车票捏着。远处城墙一段一段，像把心事隔在外面。",
-        "night": "末班车的灯还亮着。湖面已经看不清了。"
+        "night": "末班车的灯还亮着。湖面已经看不清了。",
+        "afternoon": "下午的玄武湖更亮。金艮走在外侧，三金师兄把回程车次看了一眼，说不着急。"
       },
       "npcBySlot": {
-        "morning": ["金艮、三金师兄"],
-        "evening": ["金艮、三金师兄"],
+        "morning": [
+          "金艮、三金师兄"
+        ],
+        "afternoon": [
+          "金艮、三金师兄"
+        ],
+        "evening": [
+          "金艮、三金师兄"
+        ],
         "night": []
       },
       "events": [
         {
           "id": "xuanwu_trip",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "坐宁马线去玄武湖",
           "blurb": "车票不贵，可也不是随口就能走的一趟。陆洵、金艮、三金师兄三个人，刚好能把研究生、以后、和心里那点事慢慢说开。",
           "choices": [
@@ -665,7 +1223,11 @@
         },
         {
           "id": "xuanwu_talk",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "把以后摊开来说",
           "blurb": "湖边的长椅空着。有些话在实验室里说不出口，换一座城，金艮和三金师兄都在，反而容易一点。",
           "choices": [
@@ -690,7 +1252,11 @@
         },
         {
           "id": "xuanwu_station",
-          "slots": ["morning", "evening"],
+          "slots": [
+            "morning",
+            "evening",
+            "afternoon"
+          ],
           "title": "只到东站看看",
           "blurb": "不一定非要出城。站在马鞍山东站，也能感觉到路通向更远的地方。",
           "choices": [
@@ -711,8 +1277,86 @@
               "result": "水是凉的。你站在出站口，看人来人往，忽然觉得自己也可以走远一点。"
             }
           ]
+        },
+        {
+          "id": "ms_friends",
+          "kind": "milestone",
+          "milestoneId": "ms_friends",
+          "milestoneLevel": 2,
+          "slots": [
+            "afternoon",
+            "evening"
+          ],
+          "title": "带她见金艮和三金师兄",
+          "blurb": "玄武湖边刚好能把两边的人放在同一张长椅上。她有点安静，金艮已经先开口了。",
+          "choices": [
+            {
+              "id": "ms_friends_intro",
+              "text": "把江晚萤介绍给他们",
+              "hint": "里程碑 / 信任+ / 默契+",
+              "trust": 7,
+              "chemistry": 6,
+              "spark": 4,
+              "mood": 5,
+              "money": -28,
+              "requireNpcName": "金艮、三金师兄",
+              "memory": "玄武湖边把她介绍给金艮和三金师兄",
+              "calendarKind": "milestone",
+              "calendarTitle": "带她见金艮与三金师兄",
+              "result": "金艮说就是说，师兄眼光可以。三金师兄只问她课多不多。她笑了一下，气氛就松开了。陆洵站在中间，觉得这一步走对了。"
+            },
+            {
+              "id": "ms_friends_later",
+              "text": "今天先自己逛，改日再约",
+              "hint": "心境微+",
+              "mood": 2,
+              "result": "你没有勉强把两边凑在一起。湖还是那座湖，介绍可以再认真一点。"
+            }
+          ]
         }
       ]
+    }
+  ],
+  "stages": [
+    {
+      "lv": 1,
+      "name": "初牵手",
+      "needSpark": 0,
+      "needTrust": 0,
+      "needChemistry": 0,
+      "milestone": "ms_hand"
+    },
+    {
+      "lv": 2,
+      "name": "见朋友",
+      "needSpark": 22,
+      "needTrust": 20,
+      "needChemistry": 20,
+      "milestone": "ms_friends"
+    },
+    {
+      "lv": 3,
+      "name": "过磨合",
+      "needSpark": 36,
+      "needTrust": 34,
+      "needChemistry": 32,
+      "milestone": "ms_makeup"
+    },
+    {
+      "lv": 4,
+      "name": "彼此托底",
+      "needSpark": 50,
+      "needTrust": 48,
+      "needChemistry": 46,
+      "milestone": "ms_festival"
+    },
+    {
+      "lv": 5,
+      "name": "约定未来",
+      "needSpark": 64,
+      "needTrust": 62,
+      "needChemistry": 60,
+      "milestone": "ms_future"
     }
   ]
 }

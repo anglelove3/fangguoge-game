@@ -13,6 +13,20 @@ public static class CityFreeDayData
         [JsonPropertyName("singing")] public int Singing { get; set; } = 18;
         [JsonPropertyName("mood")] public int Mood { get; set; } = 52;
         [JsonPropertyName("bond")] public int Bond { get; set; } = 8;
+        [JsonPropertyName("spark")] public int Spark { get; set; } = 12;
+        [JsonPropertyName("trust")] public int Trust { get; set; } = 14;
+        [JsonPropertyName("chemistry")] public int Chemistry { get; set; } = 16;
+        [JsonPropertyName("stage")] public int Stage { get; set; } = 1;
+    }
+
+    public class StageDef
+    {
+        [JsonPropertyName("lv")] public int Lv { get; set; } = 1;
+        [JsonPropertyName("name")] public string Name { get; set; } = "";
+        [JsonPropertyName("needSpark")] public int NeedSpark { get; set; }
+        [JsonPropertyName("needTrust")] public int NeedTrust { get; set; }
+        [JsonPropertyName("needChemistry")] public int NeedChemistry { get; set; }
+        [JsonPropertyName("milestone")] public string Milestone { get; set; } = "";
     }
 
     public class SlotDef
@@ -32,6 +46,11 @@ public static class CityFreeDayData
         [JsonPropertyName("singing")] public int Singing { get; set; }
         [JsonPropertyName("mood")] public int Mood { get; set; }
         [JsonPropertyName("bond")] public int Bond { get; set; }
+        [JsonPropertyName("spark")] public int Spark { get; set; }
+        [JsonPropertyName("trust")] public int Trust { get; set; }
+        [JsonPropertyName("chemistry")] public int Chemistry { get; set; }
+        [JsonPropertyName("calendarKind")] public string CalendarKind { get; set; } = "";
+        [JsonPropertyName("calendarTitle")] public string CalendarTitle { get; set; } = "";
         [JsonPropertyName("moneyFromSinging")] public bool MoneyFromSinging { get; set; }
         [JsonPropertyName("requireNpc")] public bool RequireNpc { get; set; }
         [JsonPropertyName("requireNpcName")] public string RequireNpcName { get; set; } = "";
@@ -39,11 +58,15 @@ public static class CityFreeDayData
         [JsonPropertyName("result")] public string Result { get; set; } = "";
         [JsonPropertyName("resultMorning")] public string ResultMorning { get; set; } = "";
         [JsonPropertyName("resultEvening")] public string ResultEvening { get; set; } = "";
+        [JsonPropertyName("resultAfternoon")] public string ResultAfternoon { get; set; } = "";
     }
 
     public class EventDef
     {
         [JsonPropertyName("id")] public string Id { get; set; } = "";
+        [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+        [JsonPropertyName("milestoneId")] public string MilestoneId { get; set; } = "";
+        [JsonPropertyName("milestoneLevel")] public int MilestoneLevel { get; set; }
         [JsonPropertyName("slots")] public List<string> Slots { get; set; } = new();
         [JsonPropertyName("title")] public string Title { get; set; } = "";
         [JsonPropertyName("blurb")] public string Blurb { get; set; } = "";
@@ -70,7 +93,16 @@ public static class CityFreeDayData
         [JsonPropertyName("mapTitle")] public string MapTitle { get; set; } = "秀山校区 · 东区";
         [JsonPropertyName("start")] public StartStats Start { get; set; } = new();
         [JsonPropertyName("slots")] public List<SlotDef> Slots { get; set; } = new();
+        [JsonPropertyName("stages")] public List<StageDef> Stages { get; set; } = new();
         [JsonPropertyName("locations")] public List<LocationDef> Locations { get; set; } = new();
+    }
+
+    public static StageDef Stage(int lv)
+    {
+        foreach (var stage in World.Stages)
+            if (stage.Lv == lv)
+                return stage;
+        return World.Stages.Count > 0 ? World.Stages[0] : new StageDef { Lv = 1, Name = "初牵手" };
     }
 
     private static WorldFile cache;

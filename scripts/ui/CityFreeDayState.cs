@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// 自由活动日进度：天数、时段、零花钱/精力/唱功/心境/陪伴，以及今日手账。
-/// 独立挂在存档 cityFreeDay 下；老档缺字段按新开一局处理。不改主线好感与勇气。
+/// 自由活动日进度：四时段、生活数值、江晚萤三轴恋爱与纪念日历。
+/// 独立挂在存档 cityFreeDay 下；老档缺字段按新开一局或从陪伴值回填。不改主线好感与勇气。
 /// </summary>
 public static class CityFreeDayState
 {
@@ -21,6 +21,9 @@ public static class CityFreeDayState
         public int Singing { get; set; }
         public int Mood { get; set; }
         public int Bond { get; set; }
+        public int Spark { get; set; }
+        public int Trust { get; set; }
+        public int Chemistry { get; set; }
     }
 
     public class DayRecord
@@ -32,6 +35,16 @@ public static class CityFreeDayState
         public int SingingDelta { get; set; }
         public int MoodDelta { get; set; }
         public int BondDelta { get; set; }
+    }
+
+    public class CalendarEntry
+    {
+        public int Day { get; set; }
+        public string Slot { get; set; } = "";
+        public string SlotName { get; set; } = "";
+        public string Kind { get; set; } = "";
+        public string Title { get; set; } = "";
+        public string Detail { get; set; } = "";
     }
 
     public class CityFreeDaySave
@@ -54,6 +67,15 @@ public static class CityFreeDayState
         public int DayStartSinging { get; set; }
         public int DayStartMood { get; set; }
         public int DayStartBond { get; set; }
+        public bool RomanceInited { get; set; }
+        public int Spark { get; set; }
+        public int Trust { get; set; }
+        public int Chemistry { get; set; }
+        public int Stage { get; set; }
+        public List<string> Milestones { get; set; }
+        public List<CalendarEntry> Calendar { get; set; }
+        public bool FrictionSeen { get; set; }
+        public bool LateBarUnreplied { get; set; }
     }
 
     public class ActionResult
@@ -66,9 +88,17 @@ public static class CityFreeDayState
         public int Singing;
         public int Mood;
         public int Bond;
+        public int Spark;
+        public int Trust;
+        public int Chemistry;
         public string Memory = "";
+        public string MilestoneId = "";
         public bool DayFinished;
+        public bool StageUp;
+        public int Stage;
     }
+
+    private static readonly string[] SlotOrder = { "morning", "afternoon", "evening", "night" };
 
     private static int day = 1;
     private static string slot = "morning";
@@ -77,12 +107,21 @@ public static class CityFreeDayState
     private static int singing;
     private static int mood;
     private static int bond;
+    private static int spark;
+    private static int trust;
+    private static int chemistry;
+    private static int stage = 1;
     private static bool inited;
+    private static bool romanceInited;
     private static bool awaitingDiary;
+    private static bool frictionSeen;
+    private static bool lateBarUnreplied;
     private static readonly HashSet<string> visitedEvents = new();
+    private static readonly HashSet<string> milestones = new();
     private static readonly List<string> memories = new();
     private static readonly List<SlotLog> todayLogs = new();
     private static readonly List<DayRecord> history = new();
+    private static readonly List<CalendarEntry> calendar = new();
     private static int dayStartMoney;
     private static int dayStartEnergy;
     private static int dayStartSinging;
@@ -96,17 +135,29 @@ public static class CityFreeDayState
     public static int Singing => singing;
     public static int Mood => mood;
     public static int Bond => bond;
+    public static int Spark => spark;
+    public static int Trust => trust;
+    public static int Chemistry => chemistry;
+    public static int Stage => stage;
     public static bool AwaitingDiary => awaitingDiary;
+    public static bool FrictionSeen => frictionSeen;
     public static IReadOnlyList<SlotLog> TodayLogs => todayLogs;
     public static IReadOnlyList<string> Memories => memories;
     public static IReadOnlyList<DayRecord> History => history;
+    public static IReadOnlyList<CalendarEntry> Calendar => calendar;
+    public static IReadOnlyCollection<string> Milestones => milestones;
 
     public static string SlotName => CityFreeDayData.Slot(slot).Name;
+    public static string StageName => CityFreeDayData.Stage(stage).Name;
+    public static string StageLabel => $"江晚萤 · Lv.{stage} {StageName}";
 
     public static void EnsureInited()
     {
         if (inited)
+        {
+            EnsureRomance();
             return;
+        }
         var start = CityFreeDayData.World.Start ?? new CityFreeDayData.StartStats();
         day = 1;
         slot = "morning";
@@ -115,18 +166,28 @@ public static class CityFreeDayState
         singing = start.Singing;
         mood = start.Mood;
         bond = start.Bond;
+        spark = start.Spark;
+        trust = start.Trust;
+        chemistry = start.Chemistry;
+        stage = Math.Max(1, start.Stage);
         awaitingDiary = false;
+        frictionSeen = false;
+        lateBarUnreplied = false;
         visitedEvents.Clear();
+        milestones.Clear();
         memories.Clear();
         todayLogs.Clear();
         history.Clear();
+        calendar.Clear();
         SnapshotDayStart();
         inited = true;
+        romanceInited = true;
     }
 
     public static void Reset()
     {
         inited = false;
+        romanceInited = false;
         EnsureInited();
     }
 
@@ -153,6 +214,15 @@ public static class CityFreeDayState
             DayStartSinging = dayStartSinging,
             DayStartMood = dayStartMood,
             DayStartBond = dayStartBond,
+            RomanceInited = romanceInited,
+            Spark = spark,
+            Trust = trust,
+            Chemistry = chemistry,
+            Stage = stage,
+            Milestones = new List<string>(milestones),
+            Calendar = new List<CalendarEntry>(calendar),
+            FrictionSeen = frictionSeen,
+            LateBarUnreplied = lateBarUnreplied,
         };
     }
 
@@ -161,12 +231,13 @@ public static class CityFreeDayState
         if (data == null || !data.Inited)
         {
             inited = false;
+            romanceInited = false;
             EnsureInited();
             return;
         }
 
         day = Math.Max(1, data.Day);
-        slot = string.IsNullOrEmpty(data.Slot) ? "morning" : data.Slot;
+        slot = NormalizeSlot(data.Slot);
         money = Math.Max(0, data.Money);
         energy = Mathf.Clamp(data.Energy, 0, 100);
         singing = Mathf.Clamp(data.Singing, 0, 100);
@@ -194,7 +265,23 @@ public static class CityFreeDayState
         dayStartSinging = data.DayStartSinging;
         dayStartMood = data.DayStartMood;
         dayStartBond = data.DayStartBond;
+        romanceInited = data.RomanceInited;
+        spark = data.Spark;
+        trust = data.Trust;
+        chemistry = data.Chemistry;
+        stage = data.Stage;
+        milestones.Clear();
+        foreach (var id in data.Milestones ?? new List<string>())
+            if (!string.IsNullOrEmpty(id))
+                milestones.Add(id);
+        calendar.Clear();
+        foreach (var entry in data.Calendar ?? new List<CalendarEntry>())
+            if (entry != null)
+                calendar.Add(entry);
+        frictionSeen = data.FrictionSeen;
+        lateBarUnreplied = data.LateBarUnreplied;
         inited = true;
+        EnsureRomance();
     }
 
     public static bool LocationOpen(CityFreeDayData.LocationDef loc)
@@ -210,7 +297,6 @@ public static class CityFreeDayState
             return "";
         if (!loc.NpcBySlot.TryGetValue(slot, out var names) || names == null || names.Count == 0)
             return "";
-        // 按天数轮换，保证同一天同一时段稳定，方便偶遇与验收。
         int idx = Math.Abs(day + StableHash(slot)) % names.Count;
         return names[idx] ?? "";
     }
@@ -225,6 +311,19 @@ public static class CityFreeDayState
         return npc + "在";
     }
 
+    public static bool HasOpenMilestone(CityFreeDayData.LocationDef loc)
+    {
+        foreach (var ev in EventsAt(loc))
+            if (ev.Kind == "milestone" && MilestoneReady(ev))
+                return true;
+        return false;
+    }
+
+    public static bool FrictionHot()
+    {
+        return spark > trust + 12 || money < 30 || lateBarUnreplied;
+    }
+
     public static List<CityFreeDayData.EventDef> EventsAt(CityFreeDayData.LocationDef loc)
     {
         var list = new List<CityFreeDayData.EventDef>();
@@ -232,8 +331,15 @@ public static class CityFreeDayState
             return list;
         foreach (var ev in loc.Events)
         {
-            if (ev?.Slots == null || ev.Slots.Count == 0 || ev.Slots.Contains(slot))
-                list.Add(ev);
+            if (ev == null)
+                continue;
+            if (ev.Slots != null && ev.Slots.Count > 0 && !ev.Slots.Contains(slot))
+                continue;
+            if (ev.Kind == "milestone" && !MilestoneReady(ev))
+                continue;
+            if (ev.Kind == "friction" && !FrictionHot() && ev.Id != "dorm_ex_shadow")
+                continue;
+            list.Add(ev);
         }
         return list;
     }
@@ -243,7 +349,22 @@ public static class CityFreeDayState
         var events = EventsAt(loc);
         if (events.Count == 0)
             return null;
-        // 同一地点同一天按时段轮换事件，避免每次都撞上同一张卡。
+        foreach (var ev in events)
+            if (ev.Kind == "milestone")
+                return ev;
+        if (FrictionHot())
+        {
+            foreach (var ev in events)
+                if (ev.Kind == "friction")
+                    return ev;
+        }
+        string npc = NpcAt(loc);
+        if (!string.IsNullOrEmpty(npc) && npc.Contains("江晚萤"))
+        {
+            foreach (var ev in events)
+                if (ev.Kind == "date")
+                    return ev;
+        }
         int idx = Math.Abs(day * 3 + SlotIndex(slot) + StableHash(loc.Id)) % events.Count;
         return events[idx];
     }
@@ -312,18 +433,56 @@ public static class CityFreeDayState
         int singingDelta = choice.Singing;
         int moodDelta = choice.Mood;
         int bondDelta = choice.Bond;
+        int sparkDelta = choice.Spark;
+        int trustDelta = choice.Trust;
+        int chemistryDelta = choice.Chemistry;
+        if (bondDelta == 0 && (sparkDelta != 0 || trustDelta != 0 || chemistryDelta != 0))
+            bondDelta = Math.Sign(sparkDelta + trustDelta + chemistryDelta);
 
         money = Math.Max(0, money + moneyDelta);
         energy = Mathf.Clamp(energy + energyDelta, 0, 100);
         singing = Mathf.Clamp(singing + singingDelta, 0, 100);
         mood = Mathf.Clamp(mood + moodDelta, 0, 100);
         bond = Mathf.Clamp(bond + bondDelta, 0, 100);
+        spark = Mathf.Clamp(spark + sparkDelta, 0, 100);
+        trust = Mathf.Clamp(trust + trustDelta, 0, 100);
+        chemistry = Mathf.Clamp(chemistry + chemistryDelta, 0, 100);
 
         string text = ResolveResult(choice);
         if (!string.IsNullOrEmpty(choice.Memory) && !memories.Contains(choice.Memory))
             memories.Add(choice.Memory);
         if (!string.IsNullOrEmpty(ev.Id))
             visitedEvents.Add($"{day}:{slot}:{ev.Id}:{choice.Id}");
+
+        if (ev.Kind == "friction")
+            frictionSeen = true;
+        if (ev.Id == "bar_sing" || ev.Id == "bar_late_reply")
+            lateBarUnreplied = choice.Id == "bar_late_reply_later" || (ev.Id == "bar_sing" && slot == "night");
+        if (choice.Id == "bar_late_reply_now")
+            lateBarUnreplied = false;
+
+        string milestoneId = "";
+        if (ev.Kind == "milestone" && IsMilestoneClearChoice(ev, choice))
+        {
+            milestones.Add(ev.MilestoneId);
+            milestoneId = ev.MilestoneId;
+        }
+
+        if (!string.IsNullOrEmpty(choice.CalendarKind) || ev.Kind == "date" || ev.Kind == "friction" || !string.IsNullOrEmpty(milestoneId))
+        {
+            calendar.Add(new CalendarEntry
+            {
+                Day = day,
+                Slot = slot,
+                SlotName = SlotName,
+                Kind = string.IsNullOrEmpty(choice.CalendarKind) ? ev.Kind : choice.CalendarKind,
+                Title = string.IsNullOrEmpty(choice.CalendarTitle) ? ev.Title : choice.CalendarTitle,
+                Detail = text,
+            });
+        }
+
+        int beforeStage = stage;
+        TryAdvanceStage();
 
         todayLogs.Add(new SlotLog
         {
@@ -338,6 +497,9 @@ public static class CityFreeDayState
             Singing = singingDelta,
             Mood = moodDelta,
             Bond = bondDelta,
+            Spark = sparkDelta,
+            Trust = trustDelta,
+            Chemistry = chemistryDelta,
         });
 
         result.Ok = true;
@@ -347,7 +509,13 @@ public static class CityFreeDayState
         result.Singing = singingDelta;
         result.Mood = moodDelta;
         result.Bond = bondDelta;
+        result.Spark = sparkDelta;
+        result.Trust = trustDelta;
+        result.Chemistry = chemistryDelta;
         result.Memory = choice.Memory ?? "";
+        result.MilestoneId = milestoneId;
+        result.Stage = stage;
+        result.StageUp = stage > beforeStage;
         AdvanceSlot();
         result.DayFinished = awaitingDiary;
         Persist();
@@ -383,15 +551,41 @@ public static class CityFreeDayState
         };
     }
 
-    /// <summary>验收用：直接跳到指定时段，不改数值。</summary>
+    public static string NextStageHint()
+    {
+        if (stage >= 5)
+            return milestones.Contains("ms_future") ? "约定未来已经写下。日子还可以继续过。" : "把毕业和以后的城市说清楚，就能把约定写下。";
+        var next = CityFreeDayData.Stage(stage + 1);
+        var current = CityFreeDayData.Stage(stage);
+        string mile = milestones.Contains(current.Milestone) ? "这一阶的里程碑已经走过" : $"还差里程碑：{MilestoneTitle(current.Milestone)}";
+        return $"下一阶 Lv.{next.Lv} {next.Name} · 心动 {spark}/{next.NeedSpark} · 信任 {trust}/{next.NeedTrust} · 默契 {chemistry}/{next.NeedChemistry} · {mile}";
+    }
+
     public static void DebugSetSlot(string slotId)
     {
         EnsureInited();
-        slot = string.IsNullOrEmpty(slotId) ? "morning" : slotId;
+        slot = NormalizeSlot(slotId);
         awaitingDiary = false;
     }
 
-    /// <summary>验收用：走完剩余时段并打开手账。</summary>
+    public static void DebugSetRomance(int sparkValue, int trustValue, int chemistryValue, int stageValue)
+    {
+        EnsureInited();
+        spark = Mathf.Clamp(sparkValue, 0, 100);
+        trust = Mathf.Clamp(trustValue, 0, 100);
+        chemistry = Mathf.Clamp(chemistryValue, 0, 100);
+        stage = Mathf.Clamp(stageValue, 1, 5);
+        romanceInited = true;
+    }
+
+    public static void DebugAddMilestone(string id)
+    {
+        EnsureInited();
+        if (!string.IsNullOrEmpty(id))
+            milestones.Add(id);
+        TryAdvanceStage();
+    }
+
     public static void DebugFinishDay()
     {
         EnsureInited();
@@ -411,12 +605,67 @@ public static class CityFreeDayState
         Persist();
     }
 
+    private static void EnsureRomance()
+    {
+        if (romanceInited && stage >= 1)
+            return;
+        var start = CityFreeDayData.World.Start ?? new CityFreeDayData.StartStats();
+        spark = start.Spark > 0 ? start.Spark : Math.Max(8, bond);
+        trust = start.Trust > 0 ? start.Trust : Math.Max(10, bond);
+        chemistry = start.Chemistry > 0 ? start.Chemistry : Math.Max(10, bond);
+        stage = 1;
+        romanceInited = true;
+    }
+
+    private static bool MilestoneReady(CityFreeDayData.EventDef ev)
+    {
+        if (ev == null || string.IsNullOrEmpty(ev.MilestoneId) || milestones.Contains(ev.MilestoneId))
+            return false;
+        if (ev.MilestoneLevel != stage)
+            return false;
+        if (ev.MilestoneId == "ms_makeup" && !frictionSeen)
+            return false;
+        return true;
+    }
+
+    private static bool IsMilestoneClearChoice(CityFreeDayData.EventDef ev, CityFreeDayData.ChoiceDef choice)
+    {
+        if (choice == null)
+            return false;
+        if (choice.CalendarKind == "milestone")
+            return true;
+        return !string.IsNullOrEmpty(choice.Memory) && ev.Kind == "milestone";
+    }
+
+    private static void TryAdvanceStage()
+    {
+        while (stage < 5)
+        {
+            var current = CityFreeDayData.Stage(stage);
+            var next = CityFreeDayData.Stage(stage + 1);
+            if (!milestones.Contains(current.Milestone))
+                break;
+            if (spark < next.NeedSpark || trust < next.NeedTrust || chemistry < next.NeedChemistry)
+                break;
+            stage += 1;
+        }
+    }
+
+    private static string MilestoneTitle(string id) => id switch
+    {
+        "ms_hand" => "第一次牵手",
+        "ms_friends" => "带她见金艮与三金师兄",
+        "ms_makeup" => "熬过第一次冷战和好",
+        "ms_festival" => "一起过生日或跨年",
+        "ms_future" => "谈论毕业与未来城市",
+        _ => id,
+    };
+
     private static void AdvanceSlot()
     {
-        if (slot == "morning")
-            slot = "evening";
-        else if (slot == "evening")
-            slot = "night";
+        int idx = SlotIndex(slot);
+        if (idx < SlotOrder.Length - 1)
+            slot = SlotOrder[idx + 1];
         else
         {
             CloseDayRecord();
@@ -442,17 +691,28 @@ public static class CityFreeDayState
     {
         if (slot == "morning" && !string.IsNullOrEmpty(choice.ResultMorning))
             return choice.ResultMorning;
+        if (slot == "afternoon" && !string.IsNullOrEmpty(choice.ResultAfternoon))
+            return choice.ResultAfternoon;
         if (slot == "evening" && !string.IsNullOrEmpty(choice.ResultEvening))
             return choice.ResultEvening;
         return choice.Result ?? "";
     }
 
-    private static int SlotIndex(string id) => id switch
+    private static string NormalizeSlot(string id)
     {
-        "evening" => 1,
-        "night" => 2,
-        _ => 0,
-    };
+        foreach (var item in SlotOrder)
+            if (item == id)
+                return item;
+        return "morning";
+    }
+
+    private static int SlotIndex(string id)
+    {
+        for (int i = 0; i < SlotOrder.Length; i++)
+            if (SlotOrder[i] == id)
+                return i;
+        return 0;
+    }
 
     private static int StableHash(string text)
     {

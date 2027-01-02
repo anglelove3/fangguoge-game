@@ -21,36 +21,19 @@ func _run() -> void:
 		await process_frame
 	await _snap("city_free_day_map.png")
 
-	overlay.call("DebugOpenLocation", "bar")
+	overlay.call("DebugOpenLocation", "riverside")
 	for i in 8:
 		await process_frame
 	await _snap("city_free_day_event.png")
+	overlay.call("DebugChooseFirstAvailable")
+	for i in 4:
+		await process_frame
+	overlay.call("DebugDismissCard")
 
-	overlay.call("DebugReset")
-	overlay.call("DebugOpenLocation", "dorm")
-	for i in 3:
-		await process_frame
-	overlay.call("DebugChooseFirstAvailable")
-	for i in 3:
-		await process_frame
-	overlay.call("DebugDismissCard")
-	overlay.call("DebugOpenLocation", "bar")
-	for i in 3:
-		await process_frame
-	overlay.call("DebugChooseFirstAvailable")
-	for i in 3:
-		await process_frame
-	overlay.call("DebugDismissCard")
-	overlay.call("DebugOpenLocation", "dorm")
-	for i in 3:
-		await process_frame
-	overlay.call("DebugChooseFirstAvailable")
-	for i in 3:
-		await process_frame
-	overlay.call("DebugShowDiary")
+	overlay.call("DebugOpenCouplePanel")
 	for i in 8:
 		await process_frame
-	await _snap("city_free_day_diary.png")
+	await _snap("city_free_day_couple.png")
 
 	print("SHOTS_DONE")
 	quit()
