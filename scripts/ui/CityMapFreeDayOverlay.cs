@@ -27,6 +27,7 @@ public partial class CityMapFreeDayOverlay : Control
     private CityFreeDayData.LocationDef openLoc;
     private CityFreeDayData.EventDef openEvent;
     private CityFreeDayState.ActionResult lastResult;
+    private bool skipMinigames;
 
     public static void Show(Control host, Action closed = null)
     {
@@ -61,20 +62,77 @@ public partial class CityMapFreeDayOverlay : Control
             continueStory?.Invoke();
             return;
         }
-        var entries = new List<MenuDrawer.Entry>
+        var tree = host.GetTree() ?? Engine.GetMainLoop() as SceneTree;
+        if (tree?.Root == null)
         {
-            new()
-            {
-                Text = "过一个自由活动日 · 地图上慢慢走",
-                Action = () => Show(host, continueStory),
-            },
-            new()
-            {
-                Text = "先去下一章",
-                Action = () => continueStory?.Invoke(),
-            },
+            continueStory?.Invoke();
+            return;
+        }
+        var existing = tree.Root.GetNodeOrNull("FreeDayGapLayer");
+        if (existing != null)
+        {
+            tree.Root.RemoveChild(existing);
+            existing.Free();
+        }
+
+        var canvas = new CanvasLayer { Name = "FreeDayGapLayer", Layer = 86 };
+        tree.Root.AddChild(canvas);
+        var layer = new Control { MouseFilter = MouseFilterEnum.Stop };
+        layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        canvas.AddChild(layer);
+
+        var dim = new ColorRect { Color = PaperUi.Dim with { A = 0.55f }, MouseFilter = MouseFilterEnum.Stop };
+        dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        layer.AddChild(dim);
+
+        var card = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        card.AddThemeStyleboxOverride("panel", PaperUi.TravelNote(18));
+        card.AnchorLeft = 0.5f;
+        card.AnchorRight = 0.5f;
+        card.AnchorTop = 0.5f;
+        card.AnchorBottom = 0.5f;
+        card.OffsetLeft = -420;
+        card.OffsetRight = 420;
+        card.OffsetTop = -240;
+        card.OffsetBottom = 240;
+        layer.AddChild(card);
+
+        var col = new VBoxContainer();
+        col.AddThemeConstantOverride("separation", 14);
+        card.AddChild(col);
+
+        var title = new Label { Text = "章与章之间 · 自由活动日", HorizontalAlignment = HorizontalAlignment.Center };
+        title.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(30));
+        title.AddThemeColorOverride("font_color", PaperUi.Ink);
+        col.AddChild(title);
+
+        var body = new Label
+        {
+            Text = "这一章合上以后，还有一整天可以自己过。你可以上街走走，也可以直接翻到下一页。主菜单「生活」里的自由活动日还在。",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
         };
-        MenuDrawer.Show(host, "章与章之间", "有一段空白可以自己安排。不想出门，就接着往下走。", entries);
+        body.AddThemeFontSizeOverride("font_size", GameSettings.ScaledFont(20));
+        body.AddThemeColorOverride("font_color", PaperUi.InkSoft);
+        col.AddChild(body);
+
+        var play = new Button { Text = "过一天自由日程", CustomMinimumSize = new Vector2(0, 52) };
+        PaperUi.StylePrimaryButton(play, 20);
+        play.Pressed += () =>
+        {
+            canvas.QueueFree();
+            Show(host, continueStory);
+        };
+        col.AddChild(play);
+
+        var skip = new Button { Text = "直接进入下一章", CustomMinimumSize = new Vector2(0, 52) };
+        PaperUi.StyleGhostButton(skip, 20);
+        skip.Pressed += () =>
+        {
+            canvas.QueueFree();
+            continueStory?.Invoke();
+        };
+        col.AddChild(skip);
     }
 
     public override void _Ready()
@@ -113,6 +171,7 @@ public partial class CityMapFreeDayOverlay : Control
     public void DebugReset()
     {
         CityFreeDayState.Reset();
+        LifeLedgerData.Reset();
         CloseEventCard();
         if (diaryLayer != null)
         {
@@ -162,6 +221,26 @@ public partial class CityMapFreeDayOverlay : Control
     }
 
     public void DebugOpenCouplePanel() => ShowCouplePanel();
+    public void DebugSkipMinigames() => skipMinigames = true;
+    public void DebugOpenShop() => CityShopInventoryPanel.Show(this, RefreshAll);
+    public void DebugBarGig()
+    {
+        CityFreeDayState.DebugSetSlot("evening");
+        var loc = CityFreeDayData.Location("bar");
+        CityFreeDayData.EventDef ev = null;
+        foreach (var item in loc.Events)
+            if (item.Id == "bar_sing")
+                ev = item;
+        if (ev?.Choices == null || ev.Choices.Count == 0)
+            return;
+        CityFreeDayState.QueueMiniResult(FreeDayMiniResult.Bar(8, 7, 8, false));
+        CityFreeDayState.ApplyChoice(loc, ev, ev.Choices[0]);
+        RefreshAll();
+    }
+
+    public void DebugOpenBarRhythm() => BarRhythmMiniGame.Show(this, _ => { }, qaAutoHit: true);
+    public void DebugOpenRide() => RiversideRideMiniGame.Show(this, true, _ => { }, qaCruise: true);
+    public void DebugOpenBookstoreSearch() => BookstoreSearchMiniGame.Show(this, _ => { });
 
     public void DebugSetRomance(int spark, int trust, int chemistry, int stage)
     {
@@ -244,6 +323,11 @@ public partial class CityMapFreeDayOverlay : Control
         PaperUi.StylePrimaryButton(romanceBtn, 18);
         romanceBtn.Pressed += ShowCouplePanel;
         hudRow.AddChild(romanceBtn);
+
+        var shopBtn = new Button { Text = "随身小包", CustomMinimumSize = new Vector2(140, 44) };
+        PaperUi.StyleGhostButton(shopBtn, 16);
+        shopBtn.Pressed += () => CityShopInventoryPanel.Show(this, RefreshAll);
+        hudRow.AddChild(shopBtn);
 
         var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         hudRow.AddChild(spacer);
@@ -391,6 +475,15 @@ public partial class CityMapFreeDayOverlay : Control
         openLoc = loc;
         openEvent = ev;
         lastResult = null;
+        if (loc.Id == "bookstore" && !skipMinigames)
+        {
+            BookstoreSearchMiniGame.Show(this, mini =>
+            {
+                CityFreeDayState.QueueMiniResult(mini);
+                ShowEventCard();
+            });
+            return;
+        }
         ShowEventCard();
     }
 
@@ -459,6 +552,13 @@ public partial class CityMapFreeDayOverlay : Control
                     btn.Pressed += () => ResolveChoice(idx);
                 col.AddChild(btn);
             }
+            if (openLoc.Id is "bookstore" or "campus" or "chuanyu")
+            {
+                var shop = new Button { Text = "随身小包 / 买点东西" };
+                PaperUi.StyleGhostButton(shop, 18);
+                shop.Pressed += () => CityShopInventoryPanel.Show(this, RefreshAll);
+                col.AddChild(shop);
+            }
             var back = new Button { Text = "先回地图" };
             PaperUi.StyleGhostButton(back, 18);
             back.Pressed += () => CloseEventCard();
@@ -504,15 +604,40 @@ public partial class CityMapFreeDayOverlay : Control
     {
         if (openLoc == null || openEvent?.Choices == null || index < 0 || index >= openEvent.Choices.Count)
             return;
-        lastResult = CityFreeDayState.ApplyChoice(openLoc, openEvent, openEvent.Choices[index]);
-        if (!lastResult.Ok)
+        var choice = openEvent.Choices[index];
+        if (!CityFreeDayState.ChoiceAvailable(choice, openLoc, out string reason))
         {
-            DialogueManager.Instance?.ShowMetaToast("还不能这样做", lastResult.Message);
-            lastResult = null;
+            DialogueManager.Instance?.ShowMetaToast("还不能这样做", reason);
             return;
         }
-        ShowEventCard();
-        RefreshAll();
+
+        void FinishChoice(FreeDayMiniResult mini)
+        {
+            if (mini != null)
+                CityFreeDayState.QueueMiniResult(mini);
+            lastResult = CityFreeDayState.ApplyChoice(openLoc, openEvent, choice);
+            if (!lastResult.Ok)
+            {
+                DialogueManager.Instance?.ShowMetaToast("还不能这样做", lastResult.Message);
+                lastResult = null;
+                return;
+            }
+            ShowEventCard();
+            RefreshAll();
+        }
+
+        if (!skipMinigames && openEvent.Id == "bar_sing")
+        {
+            BarRhythmMiniGame.Show(this, FinishChoice);
+            return;
+        }
+        if (!skipMinigames && openEvent.Id is "river_ride" or "river_date_ride")
+        {
+            bool withHer = openEvent.Id == "river_date_ride" || CityFreeDayState.NpcAt(openLoc) == "江晚萤";
+            RiversideRideMiniGame.Show(this, withHer, FinishChoice);
+            return;
+        }
+        FinishChoice(null);
     }
 
     private static string FormatDelta(CityFreeDayState.ActionResult r)
@@ -546,6 +671,7 @@ public partial class CityMapFreeDayOverlay : Control
         }
         if (!clearSelection)
             return;
+        CityFreeDayState.ClearPendingMini();
         openLoc = null;
         openEvent = null;
         lastResult = null;

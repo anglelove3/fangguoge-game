@@ -451,6 +451,14 @@ public partial class GameManager : Node
     public bool HasHiddenItem(string itemId) =>
         !string.IsNullOrEmpty(itemId) && hiddenItemIds.Contains(itemId);
 
+    /// <summary>只改内存里的选择账，不立刻落档。自由活动日同步数值时用，避免连写八次存档。</summary>
+    public void RememberChoice(string choiceId, int optionIndex)
+    {
+        if (string.IsNullOrEmpty(choiceId))
+            return;
+        choiceHistory[choiceId] = optionIndex;
+    }
+
     /// <summary>
     /// 记录玩家的选择（用于结局判定和回看）
     /// </summary>

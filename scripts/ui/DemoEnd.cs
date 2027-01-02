@@ -232,6 +232,8 @@ public partial class DemoEnd : Control
         memoBtn.Pressed += () => MidnightMemoAppPage.ShowArchive(this);
         box.AddChild(memoBtn);
 
+        BuildFreeDayReview(box);
+
         // 旅行剪贴簿：最多八张纸片，把旅途手势 / 手账 / 纪念物收成可扫一眼的切片
         BuildTravelScrapbook(box);
 
@@ -797,6 +799,41 @@ public partial class DemoEnd : Control
     /// 旅行剪贴簿：八张纸片上限。亮的是真走过的切片，暗的只留空位——
     /// 不泄条件，只让玩家感觉「这一路留下过什么」。
     /// </summary>
+    private void BuildFreeDayReview(VBoxContainer box)
+    {
+        CityFreeDayState.EnsureInited();
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
+        var head = new Label { Text = "自由活动日 · 你过过的日子" };
+        head.AddThemeFontSizeOverride("font_size", 22);
+        head.AddThemeColorOverride("font_color", ChapterColor);
+        box.AddChild(head);
+
+        if (!CityFreeDayState.HasLivedFreeDay)
+        {
+            var empty = new Label
+            {
+                Text = "地图还在主菜单「生活」里。章与章之间也可以过一天自由日程。",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            empty.AddThemeFontSizeOverride("font_size", 20);
+            empty.AddThemeColorOverride("font_color", MissingColor);
+            box.AddChild(empty);
+            return;
+        }
+
+        foreach (var line in CityFreeDayState.StorySummary().Split('\n'))
+        {
+            var l = new Label
+            {
+                Text = "· " + line,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            l.AddThemeFontSizeOverride("font_size", 20);
+            l.AddThemeColorOverride("font_color", AnswerColor);
+            box.AddChild(l);
+        }
+    }
+
     private void BuildTravelScrapbook(VBoxContainer box)
     {
         var gm = GameManager.Instance;

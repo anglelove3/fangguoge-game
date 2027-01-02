@@ -76,6 +76,7 @@ public static class CityFreeDayState
         public List<CalendarEntry> Calendar { get; set; }
         public bool FrictionSeen { get; set; }
         public bool LateBarUnreplied { get; set; }
+        public Dictionary<string, int> Pocket { get; set; }
     }
 
     public class ActionResult
@@ -127,6 +128,8 @@ public static class CityFreeDayState
     private static int dayStartSinging;
     private static int dayStartMood;
     private static int dayStartBond;
+    private static readonly Dictionary<string, int> pocket = new();
+    private static FreeDayMiniResult pendingMini;
 
     public static int Day => day;
     public static string Slot => slot;
@@ -179,9 +182,12 @@ public static class CityFreeDayState
         todayLogs.Clear();
         history.Clear();
         calendar.Clear();
+        pocket.Clear();
+        pendingMini = null;
         SnapshotDayStart();
         inited = true;
         romanceInited = true;
+        SyncStoryFlags();
     }
 
     public static void Reset()
@@ -223,6 +229,7 @@ public static class CityFreeDayState
             Calendar = new List<CalendarEntry>(calendar),
             FrictionSeen = frictionSeen,
             LateBarUnreplied = lateBarUnreplied,
+            Pocket = new Dictionary<string, int>(pocket),
         };
     }
 
@@ -280,8 +287,18 @@ public static class CityFreeDayState
                 calendar.Add(entry);
         frictionSeen = data.FrictionSeen;
         lateBarUnreplied = data.LateBarUnreplied;
+        pocket.Clear();
+        if (data.Pocket != null)
+        {
+            foreach (var pair in data.Pocket)
+            {
+                if (!string.IsNullOrEmpty(pair.Key) && pair.Value > 0)
+                    pocket[pair.Key] = pair.Value;
+            }
+        }
         inited = true;
         EnsureRomance();
+        SyncStoryFlags();
     }
 
     public static bool LocationOpen(CityFreeDayData.LocationDef loc)
@@ -436,6 +453,13 @@ public static class CityFreeDayState
         int sparkDelta = choice.Spark;
         int trustDelta = choice.Trust;
         int chemistryDelta = choice.Chemistry;
+        if (pendingMini != null)
+        {
+            moneyDelta += pendingMini.MoneyBonus;
+            singingDelta += pendingMini.SingingBonus;
+            moodDelta += pendingMini.MoodBonus;
+            chemistryDelta += pendingMini.ChemistryBonus;
+        }
         if (bondDelta == 0 && (sparkDelta != 0 || trustDelta != 0 || chemistryDelta != 0))
             bondDelta = Math.Sign(sparkDelta + trustDelta + chemistryDelta);
 
@@ -449,6 +473,9 @@ public static class CityFreeDayState
         chemistry = Mathf.Clamp(chemistry + chemistryDelta, 0, 100);
 
         string text = ResolveResult(choice);
+        if (pendingMini != null && !string.IsNullOrEmpty(pendingMini.Grade))
+            text = $"{text} 〔{pendingMini.Grade}〕{pendingMini.Note}";
+        pendingMini = null;
         if (!string.IsNullOrEmpty(choice.Memory) && !memories.Contains(choice.Memory))
             memories.Add(choice.Memory);
         if (!string.IsNullOrEmpty(ev.Id))
@@ -518,9 +545,154 @@ public static class CityFreeDayState
         result.StageUp = stage > beforeStage;
         AdvanceSlot();
         result.DayFinished = awaitingDiary;
+        RecordChoiceLedger(loc, choice, moneyDelta);
         Persist();
         return result;
     }
+
+    public static void QueueMiniResult(FreeDayMiniResult mini) => pendingMini = mini;
+
+    public static void ClearPendingMini() => pendingMini = null;
+
+    public static int PocketCount(string id) =>
+        !string.IsNullOrEmpty(id) && pocket.TryGetValue(id, out int n) ? n : 0;
+
+    public static string PocketSummary()
+    {
+        EnsureInited();
+        if (pocket.Count == 0)
+            return "还是空的。";
+        var parts = new List<string>();
+        foreach (var pair in pocket)
+        {
+            var item = FreeDayShopData.Item(pair.Key);
+            parts.Add($"{item?.Name ?? pair.Key}×{pair.Value}");
+        }
+        return string.Join("、", parts);
+    }
+
+    public static ActionResult BuyItem(string id)
+    {
+        EnsureInited();
+        var result = new ActionResult();
+        var item = FreeDayShopData.Item(id);
+        if (item == null)
+        {
+            result.Message = "货架上没有这样东西。";
+            return result;
+        }
+        if (money < item.Price)
+        {
+            result.Message = "零花钱不够。";
+            return result;
+        }
+        money = Math.Max(0, money - item.Price);
+        pocket[id] = PocketCount(id) + 1;
+        LifeLedgerData.RecordLive(item.Merchant, item.Kind == "gift" ? "心意" : "其他", -item.Price,
+            item.WryNote, spentOnHer: false, savedOnSelf: item.Kind == "self");
+        result.Ok = true;
+        result.Money = -item.Price;
+        result.Message = $"买下了{item.Name}。";
+        Persist();
+        return result;
+    }
+
+    public static ActionResult UseItem(string id)
+    {
+        EnsureInited();
+        var result = new ActionResult();
+        var item = FreeDayShopData.Item(id);
+        if (item == null || item.Kind != "self" || PocketCount(id) <= 0)
+        {
+            result.Message = "包里没有能自己用的这样东西。";
+            return result;
+        }
+        pocket[id] = PocketCount(id) - 1;
+        if (pocket[id] <= 0)
+            pocket.Remove(id);
+        singing = Mathf.Clamp(singing + item.Singing, 0, 100);
+        energy = Mathf.Clamp(energy + item.Energy, 0, 100);
+        result.Ok = true;
+        result.Singing = item.Singing;
+        result.Energy = item.Energy;
+        result.Message = string.IsNullOrEmpty(item.UseText) ? $"你用了{item.Name}。" : item.UseText;
+        Persist();
+        return result;
+    }
+
+    public static ActionResult GiftItem(string id)
+    {
+        EnsureInited();
+        var result = new ActionResult();
+        var item = FreeDayShopData.Item(id);
+        if (item == null || item.Kind != "gift" || PocketCount(id) <= 0)
+        {
+            result.Message = "包里没有能送给她的这样东西。";
+            return result;
+        }
+        pocket[id] = PocketCount(id) - 1;
+        if (pocket[id] <= 0)
+            pocket.Remove(id);
+        spark = Mathf.Clamp(spark + item.Spark, 0, 100);
+        trust = Mathf.Clamp(trust + item.Trust, 0, 100);
+        chemistry = Mathf.Clamp(chemistry + item.Chemistry, 0, 100);
+        int bondDelta = Math.Sign(item.Spark + item.Trust + item.Chemistry);
+        bond = Mathf.Clamp(bond + bondDelta, 0, 100);
+        TryAdvanceStage();
+        calendar.Add(new CalendarEntry
+        {
+            Day = day,
+            Slot = slot,
+            SlotName = SlotName,
+            Kind = "gift",
+            Title = "送给江晚萤 · " + item.Name,
+            Detail = item.GiftText,
+        });
+        LifeLedgerData.RecordLive("送给江晚萤", "心意", 0, $"把{item.Name}交到她手里。钱已经在买的时候花过了。",
+            spentOnHer: true, highlight: true);
+        result.Ok = true;
+        result.Spark = item.Spark;
+        result.Trust = item.Trust;
+        result.Chemistry = item.Chemistry;
+        result.Bond = bondDelta;
+        result.Message = string.IsNullOrEmpty(item.GiftText) ? $"你把{item.Name}送给了江晚萤。" : item.GiftText;
+        Persist();
+        return result;
+    }
+
+    public static string StorySummary()
+    {
+        EnsureInited();
+        var lines = new List<string>
+        {
+            $"自由活动日过了 {Math.Max(0, history.Count)} 天 · 零花钱 ¥{money} · 唱功 {singing} · 心境 {mood}",
+            StageLabel + " · " + NextStageHint(),
+        };
+        int shown = 0;
+        for (int i = history.Count - 1; i >= 0 && shown < 3; i--)
+        {
+            var rec = history[i];
+            if (rec?.Slots == null)
+                continue;
+            foreach (var log in rec.Slots)
+            {
+                if (log == null || string.IsNullOrEmpty(log.ChoiceText))
+                    continue;
+                lines.Add($"第 {rec.Day} 天 {log.SlotName} · {log.LocationName} · {log.ChoiceText}");
+                shown++;
+                if (shown >= 4)
+                    break;
+            }
+        }
+        foreach (var entry in calendar)
+        {
+            if (entry != null && entry.Kind == "gift")
+                lines.Add($"纪念日历 · {entry.Title}");
+        }
+        return string.Join("\n", lines);
+    }
+
+    public static bool HasLivedFreeDay => history.Count > 0 || todayLogs.Count > 0 || calendar.Count > 0;
 
     public static void BeginNextDay()
     {
@@ -725,8 +897,57 @@ public static class CityFreeDayState
         }
     }
 
+    private static void RecordChoiceLedger(CityFreeDayData.LocationDef loc, CityFreeDayData.ChoiceDef choice, int moneyDelta)
+    {
+        if (moneyDelta == 0 || loc == null)
+            return;
+        string merchant = loc.Id switch
+        {
+            "bar" => "晚风驻唱酒吧",
+            "chuanyu" => "川渝小馆",
+            "bookstore" => "旧书与音像店",
+            "riverside" => "江边骑行绿道",
+            "campus" => "秀山校园",
+            "xuanwuhu" => "玄武湖",
+            "station" => "火车站售票窗",
+            _ => loc.Name,
+        };
+        string category = loc.Id switch
+        {
+            "bar" => "驻唱",
+            "chuanyu" => "餐饮",
+            "riverside" or "station" or "xuanwuhu" => "交通",
+            "bookstore" => "心意",
+            _ => "其他",
+        };
+        bool spentOnHer = moneyDelta < 0 && (choice?.RequireNpcName == "江晚萤" || (choice?.CalendarKind == "date"));
+        string note = moneyDelta > 0
+            ? "今晚的小费还带着一点酒气。先记下，别跟生活费混在一起。"
+            : spentOnHer
+                ? "这笔是花在她身上的。账可以丑，心意不能省。"
+                : "自由活动日的零碎开销。数字不大，日子却是这样过的。";
+        LifeLedgerData.RecordLive(merchant, category, moneyDelta, note, spentOnHer, savedOnSelf: moneyDelta < 0 && !spentOnHer);
+    }
+
+    private static void SyncStoryFlags()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        gm.RememberChoice("freeday_money", money);
+        gm.RememberChoice("freeday_singing", singing);
+        gm.RememberChoice("freeday_mood", mood);
+        gm.RememberChoice("freeday_stage", stage);
+        gm.RememberChoice("freeday_spark", spark);
+        gm.RememberChoice("freeday_trust", trust);
+        gm.RememberChoice("freeday_chemistry", chemistry);
+        if (HasLivedFreeDay)
+            gm.RememberChoice("freeday_lived", 1);
+    }
+
     private static void Persist()
     {
+        SyncStoryFlags();
         GameManager.Instance?.SaveGame();
     }
 }

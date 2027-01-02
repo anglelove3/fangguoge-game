@@ -25,6 +25,7 @@ func _run() -> void:
 		await process_frame
 
 	overlay.call("DebugReset")
+	overlay.call("DebugSkipMinigames")
 	await process_frame
 	if str(overlay.call("DebugSlot")) != "morning":
 		_fail("reset slot is not morning")

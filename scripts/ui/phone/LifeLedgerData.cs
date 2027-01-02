@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 /// <summary>
@@ -34,11 +35,14 @@ public static class LifeLedgerData
     {
         public Dictionary<string, string> tags { get; set; }
         public List<string> viewed { get; set; }
+        public List<Entry> live { get; set; }
     }
 
     private static LedgerFile data;
     private static readonly Dictionary<string, string> tags = new();
     private static readonly HashSet<string> viewed = new();
+    private static readonly List<Entry> live = new();
+    private static int liveSerial;
 
     public static LedgerFile Data =>
         data ??= DataStore.LoadJson<LedgerFile>("res://data/phone/life_ledger.json") ?? new LedgerFile();
@@ -52,6 +56,8 @@ public static class LifeLedgerData
     {
         tags.Clear();
         viewed.Clear();
+        live.Clear();
+        liveSerial = 0;
     }
 
     public static LifeLedgerSave Export()
@@ -60,6 +66,7 @@ public static class LifeLedgerData
         {
             tags = new Dictionary<string, string>(tags),
             viewed = new List<string>(viewed),
+            live = new List<Entry>(live),
         };
     }
 
@@ -85,7 +92,47 @@ public static class LifeLedgerData
                     viewed.Add(id);
             }
         }
+        live.Clear();
+        liveSerial = 0;
+        if (save.live != null)
+        {
+            foreach (var entry in save.live)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.Id))
+                    continue;
+                live.Add(entry);
+                liveSerial++;
+            }
+        }
     }
+
+    /// <summary>自由活动日当场记下的流水。老档没有 live 字段时按空账。</summary>
+    public static void RecordLive(string merchant, string category, double amount, string wryNote,
+        bool spentOnHer = false, bool savedOnSelf = false, bool highlight = false)
+    {
+        if (string.IsNullOrEmpty(merchant))
+            return;
+        liveSerial++;
+        var gm = GameManager.Instance;
+        int chapter = gm?.StoryChapter ?? gm?.CurrentChapter ?? 1;
+        if (chapter <= 0 || chapter >= 99)
+            chapter = Math.Max(1, gm?.FurthestChapter ?? 1);
+        live.Add(new Entry
+        {
+            Id = $"live_{liveSerial}_{merchant}",
+            Chapter = chapter,
+            DateLabel = $"自由活动日 · 第 {CityFreeDayState.Day} 天",
+            Merchant = merchant,
+            Category = string.IsNullOrEmpty(category) ? "其他" : category,
+            Amount = amount,
+            WryNote = wryNote ?? "",
+            IsHighlight = highlight,
+            SpentOnHer = spentOnHer,
+            SavedOnSelf = savedOnSelf,
+        });
+    }
+
+    public static IReadOnlyList<Entry> LiveEntries => live;
 
     public static string TagOf(string id) =>
         !string.IsNullOrEmpty(id) && tags.TryGetValue(id, out var tag) ? tag : "";
@@ -130,6 +177,12 @@ public static class LifeLedgerData
             if (entryRank < 0 || reachedRank < entryRank)
                 continue;
             if (!string.IsNullOrEmpty(entry.ConditionFlag) && gm?.HasChoice(entry.ConditionFlag) != true)
+                continue;
+            list.Add(entry);
+        }
+        foreach (var entry in live)
+        {
+            if (entry == null || string.IsNullOrEmpty(entry.Id))
                 continue;
             list.Add(entry);
         }

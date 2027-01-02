@@ -950,6 +950,13 @@ public partial class ChapterBase : Control
         GameManager.Instance.ClearChapterProgress();
         GameManager.Instance.MarkProgress(nextChapterIndex);
         GameManager.Instance.SaveGame();
-        GameManager.Instance.ChangeSceneWithTransition(nextScenePath, nextChapterIndex);
+        void ContinueStory()
+        {
+            GameManager.Instance.ChangeSceneWithTransition(nextScenePath, nextChapterIndex);
+        }
+        if (ChapterIndex is 2 or 5 or 9 or 12)
+            CityMapFreeDayOverlay.OfferBetweenChapters(this, ContinueStory);
+        else
+            ContinueStory();
     }
 }
