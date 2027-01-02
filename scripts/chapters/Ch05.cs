@@ -56,8 +56,10 @@ public partial class Ch05 : ChapterBase
         ArtAnchor.TrackFraction(phoneBtn, new Rect2(0.69f, 0.555f, 0.055f, 0.05f));
         ArtAnchor.TrackFraction(bedBtn, new Rect2(0.58f, 0.64f, 0.40f, 0.34f));    // 右侧那张床
 
-        // "点万物有回应"（沿用宿舍那套：泡面碗、走廊声控灯）
+        // "点万物有回应"：左边的床、桌上的灯、地上的拖鞋、衣柜（data/flavor/ch05.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch05"));
+        phoneBtn.MoveToFront();
+        bedBtn.MoveToFront();
 
         UiSounds.WireAll(this);
 

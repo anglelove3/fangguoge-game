@@ -64,8 +64,9 @@ public partial class Ch08 : ChapterBase
         phoneBtn.Visible = false;
         phoneBtn.Disabled = true;
 
-        // "点万物有回应"：灯串、烤炉的白烟、一把空着的红塑料凳
+        // "点万物有回应"：烟盒、烤炉的白烟、空着的红塑料凳、椅背上的耳机
         AddChild(FlavorSpots.Create(hotspotsRoot, ChapterId));
+        pourBtn.MoveToFront();
 
         // "手机活起来"：手机热点右上角挂未读小红点
         LiveEvents.AttachPhoneDot(phoneBtn);

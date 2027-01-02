@@ -61,7 +61,7 @@ public partial class Ch06 : ChapterBase
         ArtAnchor.TrackFraction(ashtrayBtn, new Rect2(0.73f, 0.55f, 0.04f, 0.04f));
         earphonePatch = null;
 
-        // "点万物有回应"：窗外的灯、柜门上的照片、那两桶泡面（data/flavor/ch06.json）
+        // "点万物有回应"：阳台门、床、靠墙的两把吉他（data/flavor/ch06.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch06"));
         ashtrayBtn.MoveToFront();
         earphoneBtn.MoveToFront();
