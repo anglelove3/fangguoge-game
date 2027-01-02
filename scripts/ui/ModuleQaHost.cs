@@ -35,6 +35,52 @@ public partial class ModuleQaHost : Node
 
     public void OpenDesk(Control host) => DeskShowcase.Show(host);
 
+    public void SeedNarrative()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null)
+            return;
+        gm.MarkProgress(21);
+        string[] keys =
+        {
+            "ch09_billiard", "ch10_remark", "ch10_draft", "ch11_read", "ch12_why",
+            "ch13_firstword", "ch14_heartbeat", "ch15_shoulder", "ch16_final",
+            "ch18_notice", "ch18_notice_seat", "ch19_powder", "ch20_sorry", "ch21_shell",
+        };
+        foreach (var key in keys)
+            gm.RecordChoice(key, key == "ch16_final" ? 2 : 0);
+        gm.AddItem("train_tickets");
+        gm.AddItem("shell_pair");
+        gm.AddItem("lighter");
+        gm.AddItem("earphone");
+        gm.AddItem("rain_letter");
+        gm.AddItem("notes");
+        Cultivate.EnsureDay(gm);
+        NarrativeLedger.KeepDraft("draft_rain_keep", "雨夜里折好的信",
+            "先写到这里。雨停了再寄。或者不寄，也没关系。", "雨夜", "rain_letter");
+        NarrativeLedger.HarvestCuratedDrafts();
+        NarrativeLedger.TryUnlockPerspective("hp_ch09_billiard", out _);
+        NarrativeLedger.DiscoverCollage("train_tickets", "shell_pair");
+        NarrativeLedger.RecordTiming("ch09_jie", "now");
+        gm.SaveGame();
+    }
+
+    public void ShowRemembers(Control host)
+    {
+        var page = new RemembersAppPage();
+        host.AddChild(page);
+        page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        page.OnShown();
+    }
+
+    public void ShowNotes(Control host)
+    {
+        var page = new NotesAppPage();
+        host.AddChild(page);
+        page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        page.OnShown();
+    }
+
     public void OpenStory(Control host) => StoryTree.Show(host);
 
     public void OpenGallery(Control host) => MemoryGallery.Show(host);

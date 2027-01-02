@@ -9,10 +9,13 @@ public partial class DeskShowcase : PhoneAppPage
 {
     private GridContainer grid;
     private Label counter;
+    private Label collageCounter;
     private Label monologue;
     private Label detailName;
     private bool phoneChrome = true;
     private bool standalone;
+    private bool collageMode;
+    private string collageFirst = "";
     private Action requestRefresh;
 
     public static void Show(Control host)
@@ -111,7 +114,20 @@ public partial class DeskShowcase : PhoneAppPage
             outer.AddChild(MakeLabel(EconomyData.Desk.Title, 24, PaperUi.Ink));
         counter = MakeLabel("", 16, PaperUi.InkSoft);
         outer.AddChild(counter);
+        collageCounter = MakeLabel("", 15, PaperUi.InkSoft);
+        outer.AddChild(collageCounter);
         outer.AddChild(MakeLabel("剧情里捡到的，和小卖部带回来的，都摆在这儿。没拿到的只留一道影子。", 13, PaperUi.Muted));
+        var collageBtn = new Button { Text = "拼贴：选两件并排", CustomMinimumSize = new Vector2(0, 36) };
+        PaperUi.StyleDrawerRow(collageBtn, 14);
+        collageBtn.Pressed += () =>
+        {
+            collageMode = !collageMode;
+            collageFirst = "";
+            collageBtn.Text = collageMode ? "拼贴中：再点两件" : "拼贴：选两件并排";
+            if (detailName != null)
+                detailName.Text = collageMode ? NarrativeLedger.Collages.Hint : "点一件东西，听听它还记得什么。";
+        };
+        outer.AddChild(collageBtn);
 
         var scroll = new ScrollContainer
         {
@@ -152,6 +168,9 @@ public partial class DeskShowcase : PhoneAppPage
         var (owned, total) = Economy.DeskProgress();
         if (counter != null)
             counter.Text = string.Format(EconomyData.Desk.Counter ?? "已收集 {0} / {1}", owned, total);
+        if (collageCounter != null)
+            collageCounter.Text = string.Format(NarrativeLedger.Collages.Counter ?? "拼贴回忆 {0}/{1}",
+                NarrativeLedger.CollageDiscoveredCount, NarrativeLedger.CollageTotal);
         if (grid == null)
             return;
         foreach (var c in grid.GetChildren())
@@ -205,8 +224,61 @@ public partial class DeskShowcase : PhoneAppPage
         col.AddChild(name);
 
         var captured = item;
-        btn.Pressed += () => ShowItem(captured);
+        btn.Pressed += () =>
+        {
+            if (collageMode)
+                PickCollage(captured);
+            else
+                ShowItem(captured);
+        };
         return btn;
+    }
+
+    private void PickCollage(EconomyData.DeskItem item)
+    {
+        if (!Economy.DeskUnlocked(item))
+        {
+            if (detailName != null)
+                detailName.Text = EconomyData.Desk.LockedName;
+            if (monologue != null)
+                monologue.Text = string.IsNullOrEmpty(item.Hint) ? "还没拿到。影子先留在这儿。" : item.Hint;
+            return;
+        }
+        if (string.IsNullOrEmpty(collageFirst))
+        {
+            collageFirst = item.Id;
+            if (detailName != null)
+                detailName.Text = item.Name;
+            if (monologue != null)
+                monologue.Text = NarrativeLedger.Collages.NeedTwo;
+            return;
+        }
+        if (collageFirst == item.Id)
+        {
+            if (monologue != null)
+                monologue.Text = "同一件东西摆两次，还是它自己。再选另一件。";
+            return;
+        }
+        string firstId = collageFirst;
+        collageFirst = "";
+        var first = FindDeskItem(firstId);
+        string vignette = NarrativeLedger.DiscoverCollage(firstId, item.Id);
+        var pair = NarrativeLedger.FindPair(firstId, item.Id);
+        if (detailName != null)
+            detailName.Text = pair != null ? pair.Title : $"{first?.Name ?? firstId} · {item.Name}";
+        if (monologue != null)
+            monologue.Text = vignette;
+        if (collageCounter != null)
+            collageCounter.Text = string.Format(NarrativeLedger.Collages.Counter ?? "拼贴回忆 {0}/{1}",
+                NarrativeLedger.CollageDiscoveredCount, NarrativeLedger.CollageTotal);
+    }
+
+    private static EconomyData.DeskItem FindDeskItem(string id)
+    {
+        foreach (var item in EconomyData.Desk.Items ?? new List<EconomyData.DeskItem>())
+            if (item.Id == id)
+                return item;
+        return null;
     }
 
     private void ShowItem(EconomyData.DeskItem item)
