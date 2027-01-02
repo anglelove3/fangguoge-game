@@ -581,6 +581,7 @@ public partial class ChatOverlay : Control
                 ShowMain();
                 break;
             case "music":
+                musicPage.OnShown();
                 SetPage(musicPage);
                 break;
             case "album":
