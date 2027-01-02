@@ -471,7 +471,8 @@ public partial class MainMenu : Control
         {
             new() { Text = "这一路 · 进度 / 节奏 / 下一步", Action = () => JourneyPanel.Show(this) },
             new() { Text = "剧情树 · 章节与四种后来", Action = () => StoryTree.Show(this) },
-            new() { Text = "回忆画廊 · 画面 / 后来 / 歌 / 信", Action = () => MemoryGallery.Show(this) },
+            new() { Text = "回忆画廊 · 画面 / 后来 / 歌 / 信 / 备忘", Action = () => MemoryGallery.Show(this) },
+            new() { Text = "没发出去的青春 · 深夜备忘汇总", Action = () => MidnightMemoAppPage.ShowArchive(this) },
             new() { Text = "成就 · 这一路点亮的印子", Action = () => AchievementsScreen.Show(this) },
             new() { Text = "回廊 · 走过的画面", Action = () => GalleryPanel.Show(this) },
             new() { Text = "留声机 · 这一路的旋律", Action = () => Jukebox.Show(this) },

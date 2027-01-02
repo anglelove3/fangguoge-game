@@ -222,6 +222,16 @@ public partial class DemoEnd : Control
         // 结局图鉴：只记"走到过哪一种后来"，不报数字、不写条件（不鼓励刷分，只给二周目一个念想）
         BuildEndingCollection(box);
 
+        var memoBtn = new Button
+        {
+            Text = "汇总：没发出去的青春",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        memoBtn.AddThemeFontSizeOverride("font_size", 22);
+        memoBtn.Pressed += () => MidnightMemoAppPage.ShowArchive(this);
+        box.AddChild(memoBtn);
+
         // 旅行剪贴簿：最多八张纸片，把旅途手势 / 手账 / 纪念物收成可扫一眼的切片
         BuildTravelScrapbook(box);
 

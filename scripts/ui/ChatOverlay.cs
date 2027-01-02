@@ -76,7 +76,12 @@ public partial class ChatOverlay : Control
     private AlbumAppPage albumPage;     // 相册
     private MailAppPage mailPage;       // QQ邮箱
     private AiChatPage aiPage;          // DeepSeek
-    private NotesAppPage notesPage;     // 备忘录（第十六章新增）
+    private NotesAppPage notesPage;     // 备忘录里的草稿与手账
+    private MidnightMemoAppPage midnightPage; // 深夜备忘录
+    private bool draftsFromMidnight;
+
+    /// <summary>验收脚本用来打开某一条深夜备忘。</summary>
+    public MidnightMemoAppPage MidnightMemoPage => midnightPage;
     private SearchAppPage searchPage;   // 百度（搜索历史做实）
     private JobsAppPage jobsPage;       // 日常兼职
     private ShopAppPage shopPage;       // 晚风小卖部
@@ -372,13 +377,14 @@ public partial class ChatOverlay : Control
         || (shopPage != null && shopPage.Visible)
         || (deskPage != null && deskPage.Visible)
         || (notesPage != null && notesPage.Visible)
+        || (midnightPage != null && midnightPage.Visible)
         || (qqPage != null && qqPage.Visible)
         || (demoPage != null && demoPage.Visible);
 
     /// <summary>让当前可见的 App 先消化 Esc（内部层级）；true = 已消化</summary>
     private bool TryAppGoBack()
     {
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != null && app.Visible)
@@ -405,6 +411,7 @@ public partial class ChatOverlay : Control
         if (aiPage != null) aiPage.Visible = page == aiPage;
         if (searchPage != null) searchPage.Visible = page == searchPage;
         if (notesPage != null) notesPage.Visible = page == notesPage;
+        if (midnightPage != null) midnightPage.Visible = page == midnightPage;
         if (qqPage != null) qqPage.Visible = page == qqPage;
         if (jobsPage != null) jobsPage.Visible = page == jobsPage;
         if (shopPage != null) shopPage.Visible = page == shopPage;
@@ -524,13 +531,14 @@ public partial class ChatOverlay : Control
         mailPage = new MailAppPage();
         aiPage = new AiChatPage();
         notesPage = new NotesAppPage();
+        midnightPage = new MidnightMemoAppPage();
         searchPage = new SearchAppPage();
         jobsPage = new JobsAppPage();
         shopPage = new ShopAppPage();
         deskPage = new DeskShowcase();
         demoPage = new DemoAppPage();
 
-        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
         foreach (var page in pages)
         {
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -544,12 +552,34 @@ public partial class ChatOverlay : Control
         desktopPage.AppLaunched += LaunchApp;
 
         // App 的返回键回桌面；小提示接进手机统一的 toast
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
         foreach (var app in apps)
         {
-            app.BackRequested += ShowDesktop;
+            if (app != notesPage)
+                app.BackRequested += ShowDesktop;
             app.ToastRequested += ShowToast;
         }
+        notesPage.BackRequested += OnNotesBack;
+        midnightPage.DraftsRequested += ShowNotesDrafts;
+    }
+
+    private void ShowNotesDrafts()
+    {
+        draftsFromMidnight = true;
+        SetPage(notesPage);
+        notesPage.OnShown();
+    }
+
+    private void OnNotesBack()
+    {
+        if (draftsFromMidnight)
+        {
+            draftsFromMidnight = false;
+            SetPage(midnightPage);
+            midnightPage.OnShown();
+            return;
+        }
+        ShowDesktop();
     }
 
     /// <summary>去锁屏（手机"刚拿到手上"的样子；未读通知卡在这里刷）</summary>
@@ -595,8 +625,8 @@ public partial class ChatOverlay : Control
                 aiPage.OnShown();
                 break;
             case "notes":
-                SetPage(notesPage);
-                notesPage.OnShown();
+                SetPage(midnightPage);
+                midnightPage.OnShown();
                 break;
             case "qq":
                 SetPage(qqPage);
