@@ -5,7 +5,8 @@
 
 检查项：
   1. data 下全部 JSON 可解析
-  2. .cs / .tscn / .json 里的 res:// 引用全部存在（排除运行时拼接的动态路径）
+  2. .cs / .tscn / .json 里的 res:// 引用全部存在（排除运行时拼接的动态路径；
+     可选 Live2D 本机件缺失只 [WARN]，不断开 CI）
   3. 对白 key：代码里 PlaySequence/showChoice 引用的 key 必须在该章 dialogues json 里存在
   4. 章末卡：「—— 第X章 完 ——」的章号必须与文件名 NN 一致，且每章都要有
   5. 节点契约：章节代码 GetNode 路径必须存在于对应 tscn
@@ -42,6 +43,30 @@ def cn_num(n: int) -> str:
 
 
 problems = []
+warnings = []
+
+# Live2D 正式角色模型与 Cubism Core 是本机投放件：GitHub / CI 不入库，
+# 游戏侧无文件时回退水彩 L2 / 静帧。缺这些只警告，其它断链仍红。
+OPTIONAL_LIVE2D_REFS = {
+    "res://assets/live2d/jie/Jie.model3.json",
+    "res://assets/live2d/luxun/Luxun.model3.json",
+    "res://addons/gd_cubism/bin/windows/x86_64/Live2DCubismCore.dll",
+    "res://addons/gd_cubism/bin/macos/libLive2DCubismCore.dylib",
+    "res://addons/gd_cubism/bin/linux/x86_64/libLive2DCubismCore.so",
+}
+OPTIONAL_LIVE2D_PREFIXES = (
+    "assets/live2d/jie/",
+    "assets/live2d/luxun/",
+    "addons/gd_cubism/bin/",
+)
+
+
+def is_optional_live2d_ref(ref: str) -> bool:
+    """正式角色模型 / Cubism Core 本机件：仓库里可以没有。"""
+    if ref in OPTIONAL_LIVE2D_REFS:
+        return True
+    rel = ref.replace("res://", "").replace("\\", "/")
+    return rel.startswith(OPTIONAL_LIVE2D_PREFIXES)
 
 # ---------- 1. JSON ----------
 json_files = []
@@ -77,7 +102,12 @@ for dirpath, _, files in os.walk("."):
                 continue
             rel = ref.replace("res://", "")
             if not os.path.exists(rel):
-                problems.append(f"[REF] {p} → {ref} 不存在")
+                if is_optional_live2d_ref(ref):
+                    msg = f"[WARN] optional Live2D asset not present in repo: {ref} (from {p})"
+                    if msg not in warnings:
+                        warnings.append(msg)
+                else:
+                    problems.append(f"[REF] {p} → {ref} 不存在")
             checked += 1
 
 # ---------- 3. 对白 key ----------
@@ -366,6 +396,10 @@ print(f"res:// 引用：{checked} 条")
 print(f"对白 key：{key_checked} 处")
 print(f"章末卡：{card_checked} 章")
 print("=" * 56)
+if warnings:
+    print(f"\n{len(warnings)} 条可选资源警告（不阻断 CI）：")
+    for x in warnings:
+        print("  " + x)
 if problems:
     print(f"\n发现 {len(problems)} 个问题：")
     for x in problems:

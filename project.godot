@@ -20,6 +20,7 @@ config/icon="res://icon.png"
 
 [autoload]
 
+SteamManager="*res://scripts/autoload/SteamManager.cs"
 GameSettings="*res://scripts/autoload/GameSettings.cs"
 GameManager="*res://scripts/autoload/GameManager.cs"
 TransitionManager="*res://scripts/autoload/TransitionManager.cs"
