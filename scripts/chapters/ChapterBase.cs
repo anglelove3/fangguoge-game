@@ -385,6 +385,7 @@ public partial class ChapterBase : Control
 
         // 调用子类的自定义初始化（虚方法，子类可以重写）
         OnChapterReady();
+        AttachWeatherAtmosphere();
         GameManager.Instance.ChapterSceneReady = true;
         GameManager.Instance.SaveGame();
 
@@ -629,6 +630,24 @@ public partial class ChapterBase : Control
         AddChild(btn);
         GD.Print("[章节] 场景里没有返回按钮，已自动补一个");
         return btn;
+    }
+
+    /// <summary>
+    /// 章内季节天气氛围：挂在章节画面上，不挡点击。
+    /// 手机、对白、HUD 都在更上层，打开手机时雨丝不会盖住屏幕。
+    /// </summary>
+    private void AttachWeatherAtmosphere()
+    {
+        if (GetNodeOrNull("WeatherAtmosphere") != null)
+            return;
+        var overlay = new WeatherAtmosphereOverlay
+        {
+            Name = "WeatherAtmosphere",
+            ChapterIndex = ChapterIndex,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(overlay);
     }
 
     /// <summary>
