@@ -79,6 +79,7 @@ public partial class ChatOverlay : Control
     private NotesAppPage notesPage;     // 备忘录（第十六章新增）
     private RemembersAppPage remembersPage; // 她记得 / 她那边
     private LifeLedgerAppPage ledgerPage; // 生活账本
+    private VoiceRecorderAppPage recorderPage; // 录音机 / 声音记忆
     private SearchAppPage searchPage;   // 百度（搜索历史做实）
     private JobsAppPage jobsPage;       // 日常兼职
     private ShopAppPage shopPage;       // 晚风小卖部
@@ -381,13 +382,14 @@ public partial class ChatOverlay : Control
         || (notesPage != null && notesPage.Visible)
         || (remembersPage != null && remembersPage.Visible)
         || (ledgerPage != null && ledgerPage.Visible)
+        || (recorderPage != null && recorderPage.Visible)
         || (qqPage != null && qqPage.Visible)
         || (demoPage != null && demoPage.Visible);
 
     /// <summary>让当前可见的 App 先消化 Esc（内部层级）；true = 已消化</summary>
     private bool TryAppGoBack()
     {
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, ledgerPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != null && app.Visible)
@@ -416,6 +418,7 @@ public partial class ChatOverlay : Control
         if (notesPage != null) notesPage.Visible = page == notesPage;
         if (remembersPage != null) remembersPage.Visible = page == remembersPage;
         if (ledgerPage != null) ledgerPage.Visible = page == ledgerPage;
+        if (recorderPage != null) recorderPage.Visible = page == recorderPage;
         if (qqPage != null) qqPage.Visible = page == qqPage;
         if (jobsPage != null) jobsPage.Visible = page == jobsPage;
         if (shopPage != null) shopPage.Visible = page == shopPage;
@@ -538,6 +541,7 @@ public partial class ChatOverlay : Control
         notesPage = new NotesAppPage();
         remembersPage = new RemembersAppPage();
         ledgerPage = new LifeLedgerAppPage();
+        recorderPage = new VoiceRecorderAppPage();
         searchPage = new SearchAppPage();
         jobsPage = new JobsAppPage();
         shopPage = new ShopAppPage();
@@ -545,7 +549,7 @@ public partial class ChatOverlay : Control
         takeoutPage = new TakeoutAppPage();
         demoPage = new DemoAppPage();
 
-        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, ledgerPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
+        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var page in pages)
         {
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -559,7 +563,7 @@ public partial class ChatOverlay : Control
         desktopPage.AppLaunched += LaunchApp;
 
         // App 的返回键回桌面；小提示接进手机统一的 toast
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, ledgerPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             app.BackRequested += ShowDesktop;
@@ -621,6 +625,10 @@ public partial class ChatOverlay : Control
             case "ledger":
                 SetPage(ledgerPage);
                 ledgerPage.OnShown();
+                break;
+            case "recorder":
+                SetPage(recorderPage);
+                recorderPage.OnShown();
                 break;
             case "qq":
                 SetPage(qqPage);
