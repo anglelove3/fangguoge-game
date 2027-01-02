@@ -120,6 +120,14 @@
       "fromChapter": 5
     },
     {
+      "id": "weather",
+      "name": "天气",
+      "glyph": "晴",
+      "color": "#5B86A0",
+      "kind": "real",
+      "fromChapter": 0
+    },
+    {
       "id": "notes",
       "name": "备忘录",
       "glyph": "备",

@@ -1,0 +1,533 @@
+{
+  "_说明": "章节季节天气日历。手机「天气」卡与场景氛围层都读这里。preset 只能是 ClearDusk / LightRain / SummerNight / AutumnLeaves / WinterMist。关心条的角色须已在该章出场；师弟一律写「子轩」。",
+  "ui": {
+    "appName": "天气",
+    "careTitle": "今日关心",
+    "replyHint": "回复一句",
+    "replied": "已回复",
+    "atmosphere": "场景天气氛围",
+    "atmosphereOn": "开着",
+    "atmosphereOff": "关上",
+    "emptyCare": "今天没有新的天气提醒。",
+    "tempUnit": "℃"
+  },
+  "chapters": {
+    "prologue": {
+      "chapter": 0,
+      "date": "10月17日",
+      "season": "秋",
+      "place": "校园宿舍",
+      "weather": "夜凉",
+      "tempMin": 14,
+      "tempMax": 21,
+      "note": "窗缝里进来一点秋风，桌上的台灯还是暖的。",
+      "preset": "AutumnLeaves",
+      "care": [
+        {
+          "id": "prologue_roommate_coat",
+          "from": "室友",
+          "fromId": "roommate",
+          "text": "夜里风凉，出门把外套带上。",
+          "replies": ["带上了，你也早点睡。", "就在楼下，马上回。"]
+        }
+      ]
+    },
+    "ch01": {
+      "chapter": 1,
+      "date": "1月18日",
+      "season": "冬",
+      "place": "实验室",
+      "weather": "晴冷",
+      "tempMin": 2,
+      "tempMax": 9,
+      "note": "窗帘拉开以后，阳光是淡的，手还是凉的。",
+      "preset": "WinterMist",
+      "care": [
+        {
+          "id": "ch01_ma_coat",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "降温了，记得加衣服。棉衣穿上了没。",
+          "replies": ["穿上了，你也多穿点。", "实验室有暖气，别担心。"]
+        },
+        {
+          "id": "ch01_roommate_dinner",
+          "from": "室友",
+          "fromId": "roommate",
+          "text": "晚上聚餐，外面风大，围巾带着。",
+          "replies": ["带着呢，老地方见。", "好，我晚点到。"]
+        }
+      ]
+    },
+    "ch02": {
+      "chapter": 2,
+      "date": "3月21日",
+      "season": "春",
+      "place": "宿舍",
+      "weather": "夜风",
+      "tempMin": 8,
+      "tempMax": 15,
+      "note": "这座城的灯一盏一盏亮着，风从很远的地方过来。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch02_deskmate_damp",
+          "from": "同桌",
+          "fromId": "deskmate",
+          "text": "开春衣服还潮着，你那边下雨没。",
+          "replies": ["还没下，就是潮。", "你那边呢，衣服干了吗。"]
+        },
+        {
+          "id": "ch02_ma_window",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "夜里凉，别开着窗睡。",
+          "replies": ["关上了，你也早点歇。", "知道了，妈。"]
+        }
+      ]
+    },
+    "ch03": {
+      "chapter": 3,
+      "date": "3月21日",
+      "season": "春",
+      "place": "校园",
+      "weather": "小雨",
+      "tempMin": 8,
+      "tempMax": 14,
+      "note": "雨不大，石板路却亮了一层，像把白天轻轻按住。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch03_ma_rain_bike",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "下雨了，骑车慢点。",
+          "replies": ["好，我会慢点。", "今天走路回去。"]
+        },
+        {
+          "id": "ch03_deskmate_laundry",
+          "from": "同桌",
+          "fromId": "deskmate",
+          "text": "这雨一下，衣服又晾不干了。",
+          "replies": ["我那件也还潮着。", "先挂屋里吧，别急。"]
+        }
+      ]
+    },
+    "ch04": {
+      "chapter": 4,
+      "date": "3月21日",
+      "season": "春",
+      "place": "校园夜路",
+      "weather": "夜雨",
+      "tempMin": 8,
+      "tempMax": 14,
+      "note": "雨丝斜过来，路灯把水光拉得很长。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch04_ma_late_rain",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "这么晚还在外面？下雨就早点回。",
+          "replies": ["这就回宿舍。", "雨不大，我看着路。"]
+        }
+      ]
+    },
+    "ch05": {
+      "chapter": 5,
+      "date": "3月21日",
+      "season": "春",
+      "place": "宿舍",
+      "weather": "夜雨",
+      "tempMin": 7,
+      "tempMax": 13,
+      "note": "雨还在下，宿舍的灯一盏一盏暗下去。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch05_ma_goodnight",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "晚安。下雨记得关窗。",
+          "replies": ["关好了，妈晚安。", "你也早点睡。"]
+        }
+      ]
+    },
+    "ch06": {
+      "chapter": 6,
+      "date": "10月18日",
+      "season": "秋",
+      "place": "宿舍楼下",
+      "weather": "凌晨凉",
+      "tempMin": 12,
+      "tempMax": 19,
+      "note": "凌晨的风带着落叶味，楼道灯还没全醒。",
+      "preset": "AutumnLeaves",
+      "care": [
+        {
+          "id": "ch06_sanjin_coat",
+          "from": "三金师兄",
+          "fromId": "sanjin",
+          "text": "凌晨风凉，外套披上再下楼。",
+          "replies": ["披上了，师兄也早点歇。", "就下去透口气。"]
+        }
+      ]
+    },
+    "ch07": {
+      "chapter": 7,
+      "date": "10月19日",
+      "season": "秋",
+      "place": "校园",
+      "weather": "欲雨",
+      "tempMin": 15,
+      "tempMax": 22,
+      "note": "出校门时风里有潮湿的味道，像前面的天正在下雨。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch07_zixuan_umbrella",
+          "from": "子轩",
+          "fromId": "junjie",
+          "text": "师兄，外面要下雨，伞在仪器柜旁边。",
+          "replies": ["谢了，我拿一把。", "你自己也带上。"]
+        },
+        {
+          "id": "ch07_ma_rain_bike",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "要是下雨，骑车慢点。",
+          "replies": ["好，我会慢点。", "今天改走路。"]
+        }
+      ]
+    },
+    "ch08": {
+      "chapter": 8,
+      "date": "10月24日",
+      "season": "秋",
+      "place": "校园",
+      "weather": "落叶",
+      "tempMin": 13,
+      "tempMax": 20,
+      "note": "梧桐叶子落了一地，风一过就轻轻响。",
+      "preset": "AutumnLeaves",
+      "care": [
+        {
+          "id": "ch08_deskmate_leaves",
+          "from": "同桌",
+          "fromId": "deskmate",
+          "text": "叶子掉了一地，走路看着点，别踩滑了。",
+          "replies": ["看着呢，你也慢点。", "今晚风是挺大。"]
+        }
+      ]
+    },
+    "ch09": {
+      "chapter": 9,
+      "date": "10月26日",
+      "season": "秋",
+      "place": "校园雨夜",
+      "weather": "雨夜",
+      "tempMin": 12,
+      "tempMax": 18,
+      "note": "雨下了一夜，窗玻璃上的水珠比人先醒。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch09_jingen_rain",
+          "from": "金艮",
+          "fromId": "jingen",
+          "text": "今晚雨不小，散了局路上慢点。",
+          "replies": ["好，你也慢点回。", "我等雨小一点再走。"]
+        },
+        {
+          "id": "ch09_xiaomi_slip",
+          "from": "小米师妹",
+          "fromId": "xiaomi",
+          "text": "雨夜路滑，师兄注意脚下。",
+          "replies": ["记下了，你也小心。", "谢谢提醒。"]
+        }
+      ]
+    },
+    "ch10": {
+      "chapter": 10,
+      "date": "10月27日",
+      "season": "秋",
+      "place": "校园",
+      "weather": "晚凉",
+      "tempMin": 14,
+      "tempMax": 21,
+      "note": "阳台没有灯，远处宿舍的窗一格一格亮着。",
+      "preset": "AutumnLeaves",
+      "care": [
+        {
+          "id": "ch10_jie_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "早晚凉了，出门带件外套。",
+          "replies": ["带上了。你那边也凉吗。", "好，你也多穿一件。"]
+        },
+        {
+          "id": "ch10_ma_cool",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "降温了，记得加衣服。",
+          "replies": ["加上了，你也多穿点。", "知道了，妈。"]
+        }
+      ]
+    },
+    "ch11": {
+      "chapter": 11,
+      "date": "11月3日",
+      "season": "秋",
+      "place": "校园",
+      "weather": "秋末",
+      "tempMin": 10,
+      "tempMax": 17,
+      "note": "十一月的风已经有点硬，叶子比人先瘦下去。",
+      "preset": "AutumnLeaves",
+      "care": [
+        {
+          "id": "ch11_jie_scarf",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "这几天降温，围巾带着。",
+          "replies": ["带着呢。你那边冷不冷。", "好，你也围上。"]
+        },
+        {
+          "id": "ch11_deskmate_damp",
+          "from": "同桌",
+          "fromId": "deskmate",
+          "text": "秋末衣服更难干，阳台那排还在滴水。",
+          "replies": ["我那件也还潮着。", "先挂屋里吧。"]
+        }
+      ]
+    },
+    "ch12": {
+      "chapter": 12,
+      "date": "1月17日",
+      "season": "冬",
+      "place": "省道向南",
+      "weather": "冬雨",
+      "tempMin": 3,
+      "tempMax": 8,
+      "note": "她在的城市一冬都在下雨，省道上也湿着。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch12_jie_rain_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "你那边下雨没。外套和雨衣都带上。",
+          "replies": ["下了。雨衣在包里。", "还没到你那边，我看着路。"]
+        },
+        {
+          "id": "ch12_ma_winter_bike",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "冬天骑车，下雨慢点。到了报一声。",
+          "replies": ["好，到了给你说。", "我会慢点，妈。"]
+        }
+      ]
+    },
+    "ch13": {
+      "chapter": 13,
+      "date": "1月18日",
+      "season": "冬",
+      "place": "她的城市",
+      "weather": "雾",
+      "tempMin": 2,
+      "tempMax": 7,
+      "note": "雾气里看不清远处，路灯只照亮一小圈。",
+      "preset": "WinterMist",
+      "care": [
+        {
+          "id": "ch13_jie_fog",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "雾大，到了说一声。外套穿厚一点。",
+          "replies": ["到了。外套穿着。", "雾是大，我慢慢走。"]
+        }
+      ]
+    },
+    "ch18": {
+      "chapter": 18,
+      "date": "2月28日",
+      "season": "冬",
+      "place": "她的城市",
+      "weather": "晚风",
+      "tempMin": 5,
+      "tempMax": 12,
+      "note": "开学后的第一个周六，傍晚的风还带着冬天的尾。",
+      "preset": "WinterMist",
+      "care": [
+        {
+          "id": "ch18_jie_evening_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "傍晚风凉，外套别落在店里。",
+          "replies": ["带着呢。你也多穿一件。", "好，走的时候我看着。"]
+        }
+      ]
+    },
+    "ch14": {
+      "chapter": 14,
+      "date": "3月7日",
+      "season": "春",
+      "place": "校园",
+      "weather": "晴傍晚",
+      "tempMin": 9,
+      "tempMax": 16,
+      "note": "开学第二周，校园里的树还高，风却已经软了一点。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch14_jie_spring_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "开学风还凉，外套带着。",
+          "replies": ["带着呢。你到了说一声。", "好，校门口风是大。"]
+        },
+        {
+          "id": "ch14_zixuan_wind",
+          "from": "子轩",
+          "fromId": "junjie",
+          "text": "师兄，校园里风大，帽子按住。",
+          "replies": ["按住了，你也小心。", "谢了，我在路上。"]
+        }
+      ]
+    },
+    "ch15": {
+      "chapter": 15,
+      "date": "3月7日",
+      "season": "春",
+      "place": "学校东门",
+      "weather": "春夜",
+      "tempMin": 8,
+      "tempMax": 14,
+      "note": "网咖门外的夜还凉，路灯把人影拉得很短。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch15_jie_night_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "夜里凉，外套披着。",
+          "replies": ["披着。你也别着凉。", "好，回去路上慢点。"]
+        }
+      ]
+    },
+    "ch16": {
+      "chapter": 16,
+      "date": "7月19日",
+      "season": "夏",
+      "place": "实验室",
+      "weather": "台风",
+      "tempMin": 26,
+      "tempMax": 33,
+      "note": "台风过境，雨横着走，备忘录里却想写晴。",
+      "preset": "LightRain",
+      "care": [
+        {
+          "id": "ch16_jie_typhoon",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "台风了，我们这边树都刮歪了。你那边关好窗。",
+          "replies": ["窗关好了。你那边小心。", "雨是大，我在实验室。"]
+        },
+        {
+          "id": "ch16_ma_typhoon_bike",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "台风天别出门骑车。",
+          "replies": ["不出门，妈放心。", "好，今天待在屋里。"]
+        }
+      ]
+    },
+    "ch19": {
+      "chapter": 19,
+      "date": "9月12日",
+      "season": "秋",
+      "place": "南昌",
+      "weather": "晴热",
+      "tempMin": 22,
+      "tempMax": 29,
+      "note": "车开出二十分钟，河面、桥和山影开始往后退。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch19_jie_travel_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "出门防晒也防晚风，薄外套塞包里。",
+          "replies": ["塞好了。你的呢。", "好，滕王阁那边风大。"]
+        }
+      ]
+    },
+    "ch20": {
+      "chapter": 20,
+      "date": "9月13日",
+      "season": "秋",
+      "place": "南昌赣江",
+      "weather": "江风",
+      "tempMin": 21,
+      "tempMax": 28,
+      "note": "一早江面还是蓝的，夜里的风会从水面过来。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch20_jie_river_wind",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "江边风大，外套给我也行，你自己别着凉。",
+          "replies": ["外套给你。你脚还疼吗。", "好，今天不赶。"]
+        }
+      ]
+    },
+    "ch21": {
+      "chapter": 21,
+      "date": "9月20日",
+      "season": "秋",
+      "place": "海边",
+      "weather": "海风",
+      "tempMin": 23,
+      "tempMax": 29,
+      "note": "淡季的海滩没什么人，潮水退下去，风还留着。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch21_jie_sea_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "海边风凉，外套带着。潮要退了也别走远。",
+          "replies": ["带着。我就在你旁边。", "好，看完潮就回去。"]
+        }
+      ]
+    },
+    "ch17": {
+      "chapter": 17,
+      "date": "10月2日",
+      "season": "秋",
+      "place": "说好的城市",
+      "weather": "干风",
+      "tempMin": 16,
+      "tempMax": 23,
+      "note": "出站口的风是干的，地上没有雨。",
+      "preset": "ClearDusk",
+      "care": [
+        {
+          "id": "ch17_jie_station_coat",
+          "from": "江晚萤",
+          "fromId": "jie",
+          "text": "出站风干，外套还是带着。到了说一声。",
+          "replies": ["到了。外套带着。", "风是干的，我看见你了。"]
+        },
+        {
+          "id": "ch17_ma_arrive",
+          "from": "妈",
+          "fromId": "ma",
+          "text": "到了报一声。早晚凉，衣服带着。",
+          "replies": ["到了，妈。衣服带着。", "好，安顿好再给你打。"]
+        }
+      ]
+    }
+  }
+}

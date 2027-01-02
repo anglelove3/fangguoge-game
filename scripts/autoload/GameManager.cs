@@ -1024,6 +1024,7 @@ public partial class GameManager : Node
             lifeLedger = LifeLedgerData.Export(),
             voiceMemories = VoiceRecorderData.Export(),
             midnightMemos = MidnightMemoData.Export(),
+            seasonalWeather = SeasonalWeatherData.Export(),
             chapterProgress = CaptureChapterProgress(),
         };
 
@@ -1306,6 +1307,7 @@ public partial class GameManager : Node
             TakeoutLedger.Import(saveData.takeout);
             MemoryAlbum.Import(saveData.albumUnlocked);
             NarrativeLedger.Import(saveData.narrative);
+            SeasonalWeatherData.Import(saveData.seasonalWeather);
             MemoryAlbum.Backfill();
             ScrapbookState.Import(saveData.scrapbook);
             MusicExtras.Import(saveData.musicExtras);
@@ -1565,6 +1567,7 @@ public partial class GameManager : Node
         LifeLedgerData.Reset();
         VoiceRecorderData.Reset();
         MidnightMemoData.Reset();
+        SeasonalWeatherData.Reset();
         MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
@@ -1675,6 +1678,8 @@ public class SaveData
     public VoiceRecorderData.VoiceMemoriesSave voiceMemories { get; set; }
     /// <summary>深夜备忘录：已读、脚注、划掉重想（老存档没有 → null → 空账）</summary>
     public MidnightMemoData.MidnightMemoSave midnightMemos { get; set; }
+    /// <summary>季节天气氛围开关与已回复的关心条（老存档没有 → null → 氛围默认开）</summary>
+    public SeasonalWeatherData.SeasonalWeatherSave seasonalWeather { get; set; }
 
     /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
     public ChapterProgressSave chapterProgress { get; set; }

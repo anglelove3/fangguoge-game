@@ -81,6 +81,7 @@ public partial class ChatOverlay : Control
     private LifeLedgerAppPage ledgerPage; // 生活账本
     private VoiceRecorderAppPage recorderPage; // 录音机 / 声音记忆
     private MidnightMemoAppPage midnightPage; // 深夜备忘录
+    private WeatherCardPanel weatherPage; // 天气卡（季节氛围与今日关心）
     private bool draftsFromMidnight;
 
     /// <summary>验收脚本用来打开某一条深夜备忘。</summary>
@@ -389,13 +390,14 @@ public partial class ChatOverlay : Control
         || (ledgerPage != null && ledgerPage.Visible)
         || (recorderPage != null && recorderPage.Visible)
         || (midnightPage != null && midnightPage.Visible)
+        || (weatherPage != null && weatherPage.Visible)
         || (qqPage != null && qqPage.Visible)
         || (demoPage != null && demoPage.Visible);
 
     /// <summary>让当前可见的 App 先消化 Esc（内部层级）；true = 已消化</summary>
     private bool TryAppGoBack()
     {
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, weatherPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != null && app.Visible)
@@ -426,6 +428,7 @@ public partial class ChatOverlay : Control
         if (ledgerPage != null) ledgerPage.Visible = page == ledgerPage;
         if (recorderPage != null) recorderPage.Visible = page == recorderPage;
         if (midnightPage != null) midnightPage.Visible = page == midnightPage;
+        if (weatherPage != null) weatherPage.Visible = page == weatherPage;
         if (qqPage != null) qqPage.Visible = page == qqPage;
         if (jobsPage != null) jobsPage.Visible = page == jobsPage;
         if (shopPage != null) shopPage.Visible = page == shopPage;
@@ -550,6 +553,7 @@ public partial class ChatOverlay : Control
         ledgerPage = new LifeLedgerAppPage();
         recorderPage = new VoiceRecorderAppPage();
         midnightPage = new MidnightMemoAppPage();
+        weatherPage = new WeatherCardPanel();
         searchPage = new SearchAppPage();
         jobsPage = new JobsAppPage();
         shopPage = new ShopAppPage();
@@ -557,7 +561,7 @@ public partial class ChatOverlay : Control
         takeoutPage = new TakeoutAppPage();
         demoPage = new DemoAppPage();
 
-        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
+        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, weatherPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var page in pages)
         {
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -571,7 +575,7 @@ public partial class ChatOverlay : Control
         desktopPage.AppLaunched += LaunchApp;
 
         // App 的返回键回桌面；小提示接进手机统一的 toast
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, midnightPage, weatherPage, remembersPage, ledgerPage, recorderPage, searchPage, jobsPage, shopPage, deskPage, takeoutPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != notesPage)
@@ -659,6 +663,10 @@ public partial class ChatOverlay : Control
             case "recorder":
                 SetPage(recorderPage);
                 recorderPage.OnShown();
+                break;
+            case "weather":
+                SetPage(weatherPage);
+                weatherPage.OnShown();
                 break;
             case "qq":
                 SetPage(qqPage);
