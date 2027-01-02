@@ -1455,10 +1455,24 @@ public partial class BilliardGame : Control
         string mine = mySuit == 0 ? HudText("suitSolid") : mySuit == 1 ? HudText("suitStripe") : HudText("suitUndecided");
         string hers = herSuit == 0 ? HudText("suitSolid") : herSuit == 1 ? HudText("suitStripe") : HudText("suitUndecided");
         string turn = turnIsMine ? HudText("yourTurn") : HudText("herTurn");
+        if (turnLabel != null)
+        {
+            turnLabel.AddThemeColorOverride("font_color",
+                turnIsMine ? new Color(0.98f, 0.93f, 0.62f) : new Color(0.96f, 0.70f, 0.34f));
+            turnLabel.AddThemeFontSizeOverride("font_size", 24);
+        }
+        if (freeBallMe || freeBallHer)
+        {
+            hintLabel.Text = freeBallMe ? HudText("freeBallMe") : HudText("herFreeBall");
+            hintLabel.Visible = true;
+            hintLabel.AddThemeColorOverride("font_color", new Color(0.98f, 0.62f, 0.42f));
+        }
+        else if (hintLabel != null)
+            hintLabel.AddThemeColorOverride("font_color", new Color(0.93f, 0.88f, 0.70f));
 
         if (mySuit < 0)
         {
-            turnLabel.Text = turn + " · " + HudText("suitUndecided");
+            turnLabel.Text = (freeBallMe || freeBallHer ? "犯规 · 自由球 · " : "") + turn + " · " + HudText("suitUndecided");
             suitLabel.Text = string.Format(HudText("eightWarn"), mine, hers)
                 + (Mode == BilliardMode.Goal ? " · 胜负：清己方后收黑八" : "");
             return;
@@ -1469,7 +1483,7 @@ public partial class BilliardGame : Control
         bool myEight = myLeft == 0;
         bool herEight = herLeft == 0;
 
-        turnLabel.Text = turn + " · " + (turnIsMine
+        turnLabel.Text = (freeBallMe || freeBallHer ? "犯规 · 自由球 · " : "") + turn + " · " + (turnIsMine
             ? (myEight ? HudText("eightGo") : string.Format(HudText("suitLeft"), mine, myLeft))
             : (herEight ? HudText("herEight") : string.Format(HudText("suitLeft"), hers, herLeft)));
 
@@ -1746,6 +1760,16 @@ public partial class BilliardGame : Control
             float r = BallR * Mathf.Lerp(1f, 0.3f, k);
             float alpha = 1f - k;
             DrawBallAt(c, fx.Pos, r, fx.Col, fx.Number, alpha);
+            float ring = PocketVisR + k * 28f;
+            c.DrawArc(fx.Pos, ring, 0f, Mathf.Tau, 36, fx.Col with { A = (1f - k) * 0.85f }, 3.2f, true);
+            c.DrawArc(fx.Pos, ring * 0.62f, 0f, Mathf.Tau, 28, new Color(0.98f, 0.94f, 0.72f, (1f - k) * 0.55f), 2f, true);
+            if (drawFont != null && fx.Number > 0)
+            {
+                string pop = fx.Number == 8 ? "黑八" : $"+{fx.Number}";
+                var sz = drawFont.GetStringSize(pop, HorizontalAlignment.Left, -1, 20);
+                c.DrawString(drawFont, fx.Pos + new Vector2(-sz.X * 0.5f, -22f - k * 18f), pop,
+                    HorizontalAlignment.Left, -1, 20, new Color(0.98f, 0.94f, 0.78f, 1f - k));
+            }
         }
 
         // 球
@@ -1793,21 +1817,26 @@ public partial class BilliardGame : Control
         float tEnd = PredictRay(from, dir, out Ball hitBall, out Vector2 hitPoint);
         Vector2 end = from + dir * tEnd;
 
+        // 先铺一条淡底，再画虚线，瞄准线在绿呢上更清楚
+        c.DrawLine(from + dir * 22f, from + dir * tEnd, col with { A = alpha * 0.28f }, 7f);
+
         // 虚线
         float total = tEnd;
-        float dash = 16f, gap = 10f;
+        float dash = 18f, gap = 8f;
         float t = 26f; // 从球边外一点开始画
         while (t < total)
         {
             float segEnd = Mathf.Min(t + dash, total);
-            c.DrawLine(from + dir * t, from + dir * segEnd, col with { A = alpha * 0.9f }, 3f);
+            c.DrawLine(from + dir * t, from + dir * segEnd, col with { A = alpha * 0.98f }, 3.6f);
             t = segEnd + gap;
         }
 
         // 幽灵球（白球心到达接触点时的位置）
         if (hitBall != null)
         {
-            c.DrawArc(hitPoint, BallR, 0f, Mathf.Tau, 40, AimGhostCol with { A = alpha * 0.75f }, 2f, true);
+            c.DrawCircle(hitPoint, BallR, AimGhostCol with { A = alpha * 0.18f });
+            c.DrawArc(hitPoint, BallR, 0f, Mathf.Tau, 40, AimGhostCol with { A = alpha * 0.92f }, 2.6f, true);
+            c.DrawArc(hitBall.Pos, BallR + 3f, 0f, Mathf.Tau, 32, col with { A = alpha * 0.55f }, 2f, true);
 
             // 目标球走向短线：撞上之后它往哪边走，先给玩家看一眼（学球的人都靠这条线找袋口）
             Vector2 targetDir = hitBall.Pos - hitPoint;
@@ -1815,17 +1844,17 @@ public partial class BilliardGame : Control
             {
                 targetDir = targetDir.Normalized();
                 Vector2 t0 = hitBall.Pos + targetDir * (BallR + 4f);
-                Vector2 t1 = hitBall.Pos + targetDir * (BallR + 62f);
-                c.DrawLine(t0, t1, col with { A = alpha * 0.8f }, 3f);
-                c.DrawCircle(t1, 3.5f, col with { A = alpha * 0.8f });
+                Vector2 t1 = hitBall.Pos + targetDir * (BallR + 78f);
+                c.DrawLine(t0, t1, col with { A = alpha * 0.92f }, 3.4f);
+                c.DrawCircle(t1, 4.2f, col with { A = alpha * 0.92f });
             }
         }
 
         // 箭头尖
         var tip = from + dir * Mathf.Max(tEnd - 6f, 30f);
-        var left = tip - dir.Rotated(0.42f) * 16f;
-        var right = tip - dir.Rotated(-0.42f) * 16f;
-        c.DrawColoredPolygon(new[] { tip, left, right }, col with { A = alpha * 0.95f });
+        var left = tip - dir.Rotated(0.42f) * 18f;
+        var right = tip - dir.Rotated(-0.42f) * 18f;
+        c.DrawColoredPolygon(new[] { tip, left, right }, col with { A = alpha });
     }
 
     /// <summary>射线第一个撞点：t 是白球心能走的距离；hitBall=撞到的球（null=撞库）</summary>
@@ -1942,8 +1971,8 @@ public partial class BilliardGame : Control
     private void DrawPowerBar(CanvasItem c)
     {
         var barBg = new Rect2(240, 962, 320, 34);
-        c.DrawRect(barBg, new Color(0.08f, 0.09f, 0.08f, 0.8f));
-        c.DrawRect(barBg, new Color(0.90f, 0.85f, 0.65f, 0.5f), false, 2f);
+        c.DrawRect(barBg, new Color(0.08f, 0.09f, 0.08f, 0.86f));
+        c.DrawRect(barBg, new Color(0.90f, 0.85f, 0.65f, 0.62f), false, 2f);
 
         float power = 0f;
         if (dragging && gs == GState.Aim)
@@ -1953,12 +1982,24 @@ public partial class BilliardGame : Control
         }
         if (power > 0.01f)
         {
-            Color fill = Colors.Green.Lerp(Colors.Red, Mathf.Pow(power, 1.4f)) with { A = 0.9f };
-            c.DrawRect(new Rect2(barBg.Position + new Vector2(3, 3), new Vector2((barBg.Size.X - 6) * power, barBg.Size.Y - 6)), fill);
+            Color fill = Colors.Green.Lerp(Colors.Red, Mathf.Pow(power, 1.4f)) with { A = 0.94f };
+            float fillW = (barBg.Size.X - 6) * power;
+            c.DrawRect(new Rect2(barBg.Position + new Vector2(3, 3), new Vector2(fillW, barBg.Size.Y - 6)), fill);
+            if (power >= 0.92f)
+                c.DrawRect(barBg.Grow(2f), new Color(0.98f, 0.82f, 0.38f, 0.55f), false, 2.4f);
+        }
+        for (int i = 1; i <= 4; i++)
+        {
+            float x = barBg.Position.X + barBg.Size.X * (i / 5f);
+            c.DrawLine(new Vector2(x, barBg.Position.Y + 4f), new Vector2(x, barBg.End.Y - 4f),
+                new Color(0.96f, 0.92f, 0.78f, 0.28f), 1.2f);
         }
 
         if (drawFont != null)
-            c.DrawString(drawFont, new Vector2(240, 950), HudText("power"), HorizontalAlignment.Left, -1, 20, UIDim);
+        {
+            string label = power > 0.01f ? $"{HudText("power")}  {power * 100f:0}%" : HudText("power");
+            c.DrawString(drawFont, new Vector2(240, 950), label, HorizontalAlignment.Left, -1, 20, UIDim);
+        }
     }
 
     private void DrawSpinWidget(CanvasItem c)
