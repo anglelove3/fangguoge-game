@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// 主菜单抽屉：玩法 / 养成 / 生活 / 回忆 / 档案从手册右缘纸签打开。
+/// 主菜单抽屉：玩法 / 养成 / 生活 / 回忆 / 档案从左页底栏文字入口打开。
 /// </summary>
 public static class MenuDrawer
 {
