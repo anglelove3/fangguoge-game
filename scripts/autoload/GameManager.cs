@@ -1021,6 +1021,7 @@ public partial class GameManager : Node
             narrative = NarrativeLedger.Export(),
             scrapbook = ScrapbookState.Export(),
             musicExtras = MusicExtras.Export(),
+            lifeLedger = LifeLedgerData.Export(),
             chapterProgress = CaptureChapterProgress(),
         };
 
@@ -1306,6 +1307,7 @@ public partial class GameManager : Node
             MemoryAlbum.Backfill();
             ScrapbookState.Import(saveData.scrapbook);
             MusicExtras.Import(saveData.musicExtras);
+            LifeLedgerData.Import(saveData.lifeLedger);
             Achievements.SyncSilent(this);
 
             // 本轮游玩时长（老存档没有这个字段 → 0 起算）
@@ -1556,6 +1558,7 @@ public partial class GameManager : Node
         MemoryAlbum.Reset();
         ScrapbookState.Reset();
         MusicExtras.Reset();
+        LifeLedgerData.Reset();
         MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
@@ -1660,6 +1663,8 @@ public class SaveData
     public ScrapbookState.ScrapbookSave scrapbook { get; set; }
     /// <summary>卡带修理与一起听（老存档没有 → null → 按未修好、空列表）</summary>
     public MusicExtras.MusicExtrasSave musicExtras { get; set; }
+    /// <summary>生活账本的记一笔标签与翻开记录（老存档没有 → null → 空账）</summary>
+    public LifeLedgerData.LifeLedgerSave lifeLedger { get; set; }
 
     /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
     public ChapterProgressSave chapterProgress { get; set; }
