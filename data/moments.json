@@ -1039,6 +1039,99 @@
         "嗯。"
       ],
       "reply_chance": 0.0
+    },
+    {
+      "id": "echo_draft_hello",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "夜里",
+      "afterChapter": 11,
+      "requiresDraft": "draft_ch10_draft",
+      "text": "输入中停过一次。后来那句还是发出去了，比草稿短。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_draft_weather",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "台风过后",
+      "afterChapter": 17,
+      "requiresDraft": "draft_ch16_deleted",
+      "text": "风停了。有人把五个字留在草稿里，我这边只看见对话框暗下去。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_timing_jie_later",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "刚才",
+      "afterChapter": 9,
+      "requiresTimingChat": "ch09_jie",
+      "requiresTiming": "later",
+      "text": "有人晚点才回。我把窗关了一半，还是等到了。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_timing_jie_read",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "刚才",
+      "afterChapter": 9,
+      "requiresTimingChat": "ch09_jie",
+      "requiresTiming": "read",
+      "text": "已读。我又问了一句还在吗。不是催，是想确认你还在。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
+    },
+    {
+      "id": "echo_timing_jie_now",
+      "author": "江晚萤",
+      "authorId": "jie",
+      "avatar": "res://assets/art/chat/avatar_jie.png",
+      "time": "刚才",
+      "afterChapter": 9,
+      "requiresTimingChat": "ch09_jie",
+      "requiresTiming": "now",
+      "text": "回得很快。我看见了，没有拆穿自己在等。",
+      "images": [],
+      "likes": [],
+      "comments": [],
+      "commentReplies": [],
+      "commentFallback": [
+        "嗯。"
+      ],
+      "reply_chance": 0.0
     }
   ],
   "publishGroups": [

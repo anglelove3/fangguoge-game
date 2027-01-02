@@ -56,17 +56,21 @@ public static class MemoryGallery
         body.AddChild(pages);
 
         Control stills = BuildStillsPage();
-        Control endings = BuildEndingsPage();
+        Control endings = BuildEndingsPage(host);
         Control music = BuildHintPage("留声机", "九首这一路听过的曲子。点下面打开留声机试听。", () => Jukebox.Show(host));
         Control letters = BuildHintPage("深夜的信",
             SidePlay.HasLetter ? "写过的信还在。点下面再读一遍。" : "还没有写完的信。走到能写信的章节后，生活抽屉里可以写。",
             () => RainLetterGame.ShowArchive(host));
+        Control memos = BuildHintPage("没发出去的青春",
+            "备忘录里划掉的句子、留下的句子，还有你补上的脚注，会按走过的顺序串在一起。",
+            () => MidnightMemoAppPage.ShowArchive(host));
 
         pages.AddChild(stills);
         pages.AddChild(endings);
         pages.AddChild(music);
         pages.AddChild(letters);
-        foreach (var page in new[] { stills, endings, music, letters })
+        pages.AddChild(memos);
+        foreach (var page in new[] { stills, endings, music, letters, memos })
             page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         void ShowPage(int idx)
@@ -75,9 +79,10 @@ public static class MemoryGallery
             endings.Visible = idx == 1;
             music.Visible = idx == 2;
             letters.Visible = idx == 3;
+            memos.Visible = idx == 4;
         }
 
-        string[] names = { "画面", "后来", "留声机", "信" };
+        string[] names = { "画面", "后来", "留声机", "信", "备忘" };
         for (int i = 0; i < names.Length; i++)
         {
             int pick = i;
@@ -152,7 +157,7 @@ public static class MemoryGallery
         return card;
     }
 
-    private static Control BuildEndingsPage()
+    private static Control BuildEndingsPage(Control host)
     {
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 10);
@@ -183,6 +188,15 @@ public static class MemoryGallery
             lab.AddThemeColorOverride("font_color", seen ? PaperUi.Ink : PaperUi.Muted);
             box.AddChild(lab);
         }
+        var scrap = new Button
+        {
+            Text = "做一页手账",
+            FocusMode = Control.FocusModeEnum.All,
+            CustomMinimumSize = new Vector2(180, 44),
+        };
+        PaperUi.StyleDrawerRow(scrap, 20, false);
+        scrap.Pressed += () => ScrapbookOverlay.Show(host);
+        box.AddChild(scrap);
         return margin;
     }
 

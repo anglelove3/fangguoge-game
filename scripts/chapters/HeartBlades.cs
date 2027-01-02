@@ -86,6 +86,7 @@ public partial class HeartBlades : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         PaperUi.LockPlayOverlay();
         overlayLocked = true;
+        AudioManager.Instance?.DuckBgm(-11f, 0.9f);
 
         heart = ResourceLoader.Exists("res://assets/art/props/heart_v1.png")
             ? GD.Load<Texture2D>("res://assets/art/props/heart_v1.png") : null;
@@ -230,6 +231,7 @@ public partial class HeartBlades : Control
             return;
         overlayLocked = false;
         PaperUi.UnlockPlayOverlay();
+        AudioManager.Instance?.RestoreBgm(1.1f);
     }
 
     public override void _Input(InputEvent @event)

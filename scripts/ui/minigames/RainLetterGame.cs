@@ -157,6 +157,8 @@ public partial class RainLetterGame : Control
     {
         if (@event.IsActionPressed("ui_cancel"))
         {
+            if (!reviewing && chosen.Count > 0)
+                NarrativeLedger.KeepRainLetter(string.Join("\n\n", chosen));
             Close();
             GetViewport().SetInputAsHandled();
         }
@@ -227,8 +229,16 @@ public partial class RainLetterGame : Control
         paperLabel.Text = body;
         askLabel.Text = SidePlay.Letter.FinishToast;
         ClearOptions();
-        hintLabel.Text = "信已经收进存档。书桌陈列柜和回忆里都能再打开。";
+        hintLabel.Text = "信已经收进存档。书桌、回忆和备忘录的未发送草稿箱都能再打开。";
         DialogueManager.Instance?.ShowMetaToast("深夜的信", SidePlay.Letter.FinishToast);
+        var drafts = new Button { Text = "放进未发送草稿箱", CustomMinimumSize = new Vector2(0, 48) };
+        PaperUi.StyleDrawerRow(drafts, 18);
+        drafts.Pressed += () =>
+        {
+            NarrativeLedger.KeepRainLetter(body);
+            DialogueManager.Instance?.ShowMetaToast("未发送草稿箱", "这封信没有寄出。备忘录里能再打开。");
+        };
+        options.AddChild(drafts);
         var done = new Button { Text = "把信折好", CustomMinimumSize = new Vector2(0, 48) };
         PaperUi.StylePrimaryButton(done, 18);
         done.Pressed += Close;

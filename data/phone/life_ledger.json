@@ -1,0 +1,251 @@
+{
+  "_comment": "生活账本。chapter 按故事进度解锁；amount 正数为收入、负数为支出。spentOnHer / savedOnSelf 只服务顶部那条温柔统计，不改主线数值。conditionFlag 非空时须存档里有这把选择钥匙。",
+  "title": "账本",
+  "subtitle": "零钱明细",
+  "memoryTags": ["值了", "当时好穷", "想起来还是会笑"],
+  "entries": [
+    {
+      "id": "allowance_ch01",
+      "chapter": 1,
+      "dateLabel": "开学后第一周",
+      "merchant": "生活费到账",
+      "category": "其他",
+      "amount": 800.00,
+      "wryNote": "先把饭钱和车票钱分开。剩下的，再看。",
+      "isHighlight": false
+    },
+    {
+      "id": "chuanyu_ch01",
+      "chapter": 1,
+      "dateLabel": "聚餐那晚",
+      "merchant": "川渝人家",
+      "category": "餐饮",
+      "amount": -86.00,
+      "wryNote": "点了她爱吃的重庆辣子鸡，我说我不太饿。",
+      "isHighlight": true,
+      "spentOnHer": true
+    },
+    {
+      "id": "canteen_ch01",
+      "chapter": 1,
+      "dateLabel": "聚餐第二天",
+      "merchant": "食堂窗口",
+      "category": "餐饮",
+      "amount": -9.50,
+      "wryNote": "晚上那顿已经花过了。中午就一碗面。",
+      "savedOnSelf": true
+    },
+    {
+      "id": "hardseat_ch02",
+      "chapter": 2,
+      "dateLabel": "去见她那天",
+      "merchant": "绿皮车硬座",
+      "category": "交通",
+      "amount": -43.50,
+      "wryNote": "一千公里。硬座比卧铺便宜，到了再睡。",
+      "isHighlight": true
+    },
+    {
+      "id": "cocoa_ch02",
+      "chapter": 2,
+      "dateLabel": "她加班那晚",
+      "merchant": "热可可",
+      "category": "餐饮",
+      "amount": -18.00,
+      "wryNote": "给她买了热的，自己回宿舍喝白开水。",
+      "isHighlight": true,
+      "spentOnHer": true,
+      "savedOnSelf": true
+    },
+    {
+      "id": "standticket_ch03",
+      "chapter": 3,
+      "dateLabel": "铁盒里的车票",
+      "merchant": "周末硬座",
+      "category": "交通",
+      "amount": -43.50,
+      "wryNote": "又一张。站票那回，腿是麻的。",
+      "isHighlight": true
+    },
+    {
+      "id": "water_ch04",
+      "chapter": 4,
+      "dateLabel": "广场告别",
+      "merchant": "广场便利店",
+      "category": "日用",
+      "amount": -6.50,
+      "wryNote": "两瓶水。她说不用送，我还是买了。",
+      "spentOnHer": true
+    },
+    {
+      "id": "noodles_ch05",
+      "chapter": 5,
+      "dateLabel": "晚安那晚",
+      "merchant": "宿舍泡面",
+      "category": "餐饮",
+      "amount": -4.50,
+      "wryNote": "那晚没出门。热水一冲，就算晚饭。",
+      "savedOnSelf": true
+    },
+    {
+      "id": "barsing_ch05",
+      "chapter": 5,
+      "dateLabel": "第一次上台",
+      "merchant": "酒吧驻唱",
+      "category": "驻唱",
+      "amount": 36.00,
+      "wryNote": "唱熟的那几首。台下不一定听，信封还是推过来了。"
+    },
+    {
+      "id": "bartip_ch05",
+      "chapter": 5,
+      "dateLabel": "驻唱散场",
+      "merchant": "酒吧驻唱小费",
+      "category": "驻唱",
+      "amount": 150.00,
+      "wryNote": "唱完《开始懂了》那桌多点了一首。",
+      "isHighlight": true
+    },
+    {
+      "id": "strings_ch07",
+      "chapter": 7,
+      "dateLabel": "海边回来",
+      "merchant": "吉他换弦",
+      "category": "日用",
+      "amount": -35.00,
+      "wryNote": "旧弦锈了。台上不能再将就。",
+      "isHighlight": true
+    },
+    {
+      "id": "labdinner_ch07",
+      "chapter": 7,
+      "dateLabel": "实验室聚餐",
+      "merchant": "川渝人家",
+      "category": "餐饮",
+      "amount": -48.00,
+      "wryNote": "子轩喊着辣子鸡。这回是实验室的局，我多夹了两筷子。"
+    },
+    {
+      "id": "stall_ch08",
+      "chapter": 8,
+      "dateLabel": "放过自己那晚",
+      "merchant": "夜市帮忙",
+      "category": "其他",
+      "amount": 24.00,
+      "wryNote": "摊主缺一双手。工钱是皱的，我把它抚平。"
+    },
+    {
+      "id": "puncture_ch08",
+      "chapter": 8,
+      "dateLabel": "回宿舍路上",
+      "merchant": "单车补胎",
+      "category": "日用",
+      "amount": -12.00,
+      "wryNote": "后轮瘪了。推回去比骑回去慢。",
+      "isHighlight": true,
+      "savedOnSelf": true
+    },
+    {
+      "id": "milktea_ch09",
+      "chapter": 9,
+      "dateLabel": "台球散场",
+      "merchant": "台球房奶茶",
+      "category": "餐饮",
+      "amount": -18.00,
+      "wryNote": "先说好，输了记账。今晚是我请。",
+      "spentOnHer": true
+    },
+    {
+      "id": "sunflower_ch10",
+      "chapter": 10,
+      "dateLabel": "还想再见那天",
+      "merchant": "一小束向日葵",
+      "category": "礼物",
+      "amount": -36.00,
+      "wryNote": "花店收摊前剩下的。不隆重，刚好拿在手里。",
+      "isHighlight": true,
+      "spentOnHer": true
+    },
+    {
+      "id": "milktea_ch11",
+      "chapter": 11,
+      "dateLabel": "河堤那天",
+      "merchant": "全糖奶茶",
+      "category": "礼物",
+      "amount": -18.00,
+      "wryNote": "全糖，去冰。她爱喝的那种。",
+      "spentOnHer": true
+    },
+    {
+      "id": "fuel_ch12",
+      "chapter": 12,
+      "dateLabel": "向南那天",
+      "merchant": "省道加油站",
+      "category": "交通",
+      "amount": -42.00,
+      "wryNote": "油表掉下去就得停。保温杯里还有热水。",
+      "isHighlight": true
+    },
+    {
+      "id": "rail_ch13",
+      "chapter": 13,
+      "dateLabel": "十里长亭之后",
+      "merchant": "回程高铁",
+      "category": "交通",
+      "amount": -54.50,
+      "wryNote": "她说回去坐高铁。这次我听了。"
+    },
+    {
+      "id": "moment_ch18",
+      "chapter": 18,
+      "dateLabel": "只有两个人那天",
+      "merchant": "Moment 玻璃房",
+      "category": "餐饮",
+      "amount": -128.00,
+      "wryNote": "只有两个人。账单我先按住了。",
+      "isHighlight": true,
+      "spentOnHer": true
+    },
+    {
+      "id": "supper_ch14",
+      "chapter": 14,
+      "dateLabel": "三月七日",
+      "merchant": "校门外小馆",
+      "category": "餐饮",
+      "amount": -72.00,
+      "wryNote": "她说别点多。我还是把腊肠蒸上了。",
+      "spentOnHer": true
+    },
+    {
+      "id": "cafe_ch15",
+      "chapter": 15,
+      "dateLabel": "那束光那晚",
+      "merchant": "极速网咖热饮",
+      "category": "餐饮",
+      "amount": -8.00,
+      "wryNote": "她抢着开卡。我只买了两杯热的。",
+      "spentOnHer": true
+    },
+    {
+      "id": "instant_ch16",
+      "chapter": 16,
+      "dateLabel": "台风过境那天",
+      "merchant": "实验室泡面",
+      "category": "餐饮",
+      "amount": -5.00,
+      "wryNote": "台风天没出楼。热水壶又响了。",
+      "savedOnSelf": true
+    },
+    {
+      "id": "nanchang_ch19",
+      "chapter": 19,
+      "dateLabel": "去南昌那天",
+      "merchant": "去南昌高铁",
+      "category": "交通",
+      "amount": -178.00,
+      "wryNote": "两张票。来都来了，得留个纪念。",
+      "isHighlight": true,
+      "spentOnHer": true
+    }
+  ]
+}

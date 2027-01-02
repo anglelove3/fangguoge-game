@@ -451,6 +451,14 @@ public partial class GameManager : Node
     public bool HasHiddenItem(string itemId) =>
         !string.IsNullOrEmpty(itemId) && hiddenItemIds.Contains(itemId);
 
+    /// <summary>只改内存里的选择账，不立刻落档。自由活动日同步数值时用，避免连写八次存档。</summary>
+    public void RememberChoice(string choiceId, int optionIndex)
+    {
+        if (string.IsNullOrEmpty(choiceId))
+            return;
+        choiceHistory[choiceId] = optionIndex;
+    }
+
     /// <summary>
     /// 记录玩家的选择（用于结局判定和回看）
     /// </summary>
@@ -715,6 +723,8 @@ public partial class GameManager : Node
         {
             SaveGame(); // 拿到东西就落档，别等切场景
             Achievements.Check(this);
+            if (itemId != "phone")
+                AudioManager.Instance?.PlayKeepsakeChime(-15f);
             GD.Print($"[背包] 获得物品：{itemId}");
         }
     }
@@ -1014,7 +1024,16 @@ public partial class GameManager : Node
             momentPosts = MomentsPage.ExportUserPosts(),
             economy = Economy.Export(),
             minigames = SidePlay.Export(),
+            takeout = TakeoutLedger.Export(),
             albumUnlocked = MemoryAlbum.Export(),
+            narrative = NarrativeLedger.Export(),
+            scrapbook = ScrapbookState.Export(),
+            musicExtras = MusicExtras.Export(),
+            lifeLedger = LifeLedgerData.Export(),
+            voiceMemories = VoiceRecorderData.Export(),
+            midnightMemos = MidnightMemoData.Export(),
+            seasonalWeather = SeasonalWeatherData.Export(),
+            cityFreeDay = CityFreeDayState.Export(),
             chapterProgress = CaptureChapterProgress(),
         };
 
@@ -1294,8 +1313,17 @@ public partial class GameManager : Node
             // 生活费经济账：老存档没有 economy 字段 → 按空账导入，再补开局生活费
             Economy.Import(saveData.economy);
             SidePlay.Import(saveData.minigames);
+            TakeoutLedger.Import(saveData.takeout);
             MemoryAlbum.Import(saveData.albumUnlocked);
+            NarrativeLedger.Import(saveData.narrative);
+            SeasonalWeatherData.Import(saveData.seasonalWeather);
+            CityFreeDayState.Import(saveData.cityFreeDay);
             MemoryAlbum.Backfill();
+            ScrapbookState.Import(saveData.scrapbook);
+            MusicExtras.Import(saveData.musicExtras);
+            LifeLedgerData.Import(saveData.lifeLedger);
+            VoiceRecorderData.Import(saveData.voiceMemories);
+            MidnightMemoData.Import(saveData.midnightMemos);
             Achievements.SyncSilent(this);
 
             // 本轮游玩时长（老存档没有这个字段 → 0 起算）
@@ -1541,7 +1569,16 @@ public partial class GameManager : Node
         usedItems.Clear();      // 全新的一局：礼花筒还没拉过
         Economy.Reset();        // 生活费 / 兼职 / 小卖部 / 书桌，跟这一局一起重来
         SidePlay.Reset();       // 驻唱成绩与雨夜信件，跟这一局一起重来
+        NarrativeLedger.Reset();
+        TakeoutLedger.Reset();  // 外卖小票，跟这一局一起重来
+        CityFreeDayState.Reset();
         MemoryAlbum.Reset();
+        ScrapbookState.Reset();
+        MusicExtras.Reset();
+        LifeLedgerData.Reset();
+        VoiceRecorderData.Reset();
+        MidnightMemoData.Reset();
+        SeasonalWeatherData.Reset();
         MomentsPage.ClearPublished(); // 新开一局：朋友圈自己发的清掉（成就/已读仍跨周目）
         // 已读对白与成就故意不清：读过的句子还是读过，成就墙跨周目保留
         GD.Print("[重置] 游戏状态已重置");
@@ -1633,8 +1670,29 @@ public class SaveData
     /// <summary>酒吧驻唱 / 雨夜信件（老存档没有 → null → 空账）</summary>
     public SidePlay.SidePlaySave minigames { get; set; }
 
+    /// <summary>外卖小票与当日自点次数（老存档没有 → null → 空账）</summary>
+    public TakeoutLedger.TakeoutSave takeout { get; set; }
+
     /// <summary>纪念相册已解锁条目（老存档没有 → null → 读档时按进度回填）</summary>
     public System.Collections.Generic.List<string> albumUnlocked { get; set; }
+
+    /// <summary>她那边 / 未发送草稿 / 回复时机 / 书桌拼贴（老存档没有 → null → 空账）</summary>
+    public NarrativeLedger.NarrativeSave narrative { get; set; }
+
+    /// <summary>「后来」手账页（老存档没有 → null → 按默认纸、邮戳和题字）</summary>
+    public ScrapbookState.ScrapbookSave scrapbook { get; set; }
+    /// <summary>卡带修理与一起听（老存档没有 → null → 按未修好、空列表）</summary>
+    public MusicExtras.MusicExtrasSave musicExtras { get; set; }
+    /// <summary>生活账本的记一笔标签与翻开记录（老存档没有 → null → 空账）</summary>
+    public LifeLedgerData.LifeLedgerSave lifeLedger { get; set; }
+    /// <summary>录音机已听 / 收藏（老存档没有 → null → 按空账）</summary>
+    public VoiceRecorderData.VoiceMemoriesSave voiceMemories { get; set; }
+    /// <summary>深夜备忘录：已读、脚注、划掉重想（老存档没有 → null → 空账）</summary>
+    public MidnightMemoData.MidnightMemoSave midnightMemos { get; set; }
+    /// <summary>季节天气氛围开关与已回复的关心条（老存档没有 → null → 氛围默认开）</summary>
+    public SeasonalWeatherData.SeasonalWeatherSave seasonalWeather { get; set; }
+    /// <summary>自由活动日地图进度（老存档没有 → null → 按新开一局处理）</summary>
+    public CityFreeDayState.CityFreeDaySave cityFreeDay { get; set; }
 
     /// <summary>章内续玩进度（老存档没有 → null → 从章首开始）</summary>
     public ChapterProgressSave chapterProgress { get; set; }

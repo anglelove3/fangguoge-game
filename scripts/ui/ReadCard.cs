@@ -200,7 +200,7 @@ public partial class ReadCard : Control
 
             btn.MouseEntered += () =>
             {
-                AudioManager.Instance?.PlaySfx(AudioManager.SfxHover, -16f);
+                AudioManager.Instance?.PlayInkHover(-23f);
                 TweenScale(btn, 1.03f, 0.12f);
             };
             btn.MouseExited += () => TweenScale(btn, 1.0f, 0.12f);
@@ -216,6 +216,7 @@ public partial class ReadCard : Control
         }
 
         Show();
+        AudioManager.Instance?.PlayPaperTurn(-19f);
 
         var bubbleTween = quoteBubble.CreateTween();
         bubbleTween.TweenProperty(quoteBubble, "modulate:a", 1.0f, 0.3f);

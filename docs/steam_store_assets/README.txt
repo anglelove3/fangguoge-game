@@ -35,3 +35,8 @@ library_logo_transparent.png      1280 × 343      Library Assets → Library Lo
 审阅图
 ------
 steam_pack_preview.png 是七张素材的对照总览（不上传 Steam，也不在压缩包内）。
+
+商店文案与发行核对
+----------------
+steam_store_copy_zh_en.md  可直接粘贴的中英短描述、BBCode 长描述、标签、系统需求、内容描述与成就 API Name。
+perf_audit_2027.md         发行前贴图体积 / mipmap 审计与可执行建议（本目录胶囊图按 Steam 尺寸保留，不按游戏内贴图去压）。

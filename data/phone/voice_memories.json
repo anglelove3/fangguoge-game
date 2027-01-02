@@ -1,0 +1,175 @@
+{
+  "_comment": "手机录音机：按章节解锁的声音记忆。audioPath 必须是仓库里真实存在的 res:// 音频。",
+  "clips": [
+    {
+      "id": "ch01_chuanyu",
+      "chapter": 1,
+      "title": "川渝人家晚饭 · 锅气与人声",
+      "recordedAt": "1月18日 18:46",
+      "location": "川渝人家",
+      "durationLabel": "0:31",
+      "audioPath": "res://assets/audio/ambience/amb_market_loop.wav",
+      "waveformSeed": 1801,
+      "lockHint": "某个油烟很重的晚饭局",
+      "monologueLines": [
+        "碗筷一响，整张桌子就热起来了。",
+        "那时我还以为，热闹可以替我把话说完。",
+        "后来才知道，有些话要等锅气散了才听得见。"
+      ],
+      "whisperCaption": "回放时才注意到：有人把辣椒碟往我这边推了推。"
+    },
+    {
+      "id": "ch05_bar_soundcheck",
+      "chapter": 5,
+      "title": "酒吧试音 · 还没人来的时候",
+      "recordedAt": "3月22日 17:12",
+      "location": "街角小酒吧",
+      "durationLabel": "0:25",
+      "audioPath": "res://assets/audio/bgm/bgm_piano_between.mp3",
+      "waveformSeed": 3225,
+      "lockHint": "一间还没开门的店",
+      "monologueLines": [
+        "灯还没全开，椅子都反扣在桌上。",
+        "我把前奏弹了一遍，又停住。",
+        "空场比满场更诚实——它不催你开口。"
+      ],
+      "whisperCaption": "调音台轻轻跳了一下，像有人在远处试麦。"
+    },
+    {
+      "id": "ch06_dorm_guitar",
+      "chapter": 6,
+      "title": "宿舍深夜 · 轻轻拨响的吉他",
+      "recordedAt": "10月18日 00:40",
+      "location": "宿舍",
+      "durationLabel": "3:04",
+      "audioPath": "res://assets/audio/bgm/gymnopedie_no1.ogg",
+      "waveformSeed": 6180,
+      "lockHint": "一间熄了大灯的宿舍",
+      "monologueLines": [
+        "室友睡着了。我只敢拨最轻的那几根弦。",
+        "琴箱里的木头味，比白天更清楚。",
+        "有些晚上不是为了弹出曲子，是为了确认自己还在。"
+      ],
+      "whisperCaption": "最后一下泛音拖得很长，长到我以为录音已经停了。"
+    },
+    {
+      "id": "ch08_night_pour",
+      "chapter": 8,
+      "title": "后门小烧烤 · 酒线落进杯里",
+      "recordedAt": "10月24日 21:48",
+      "location": "后门小烧烤",
+      "durationLabel": "0:02",
+      "audioPath": "res://assets/audio/sfx/sfx_pour.wav",
+      "waveformSeed": 8241,
+      "lockHint": "一张只谈今晚的桌子",
+      "monologueLines": [
+        "酒是慢慢倒的。话说到一半，先停在杯沿。",
+        "金艮说今晚不聊实验。我居然真的松了口气。",
+        "有些放过，是从肯把杯子接满开始的。"
+      ],
+      "whisperCaption": "瓶口离开的时候，有一声很轻的回响，像把夜晚按住了。"
+    },
+    {
+      "id": "ch09_mahjong",
+      "chapter": 9,
+      "title": "周末牌桌 · 洗牌与人声",
+      "recordedAt": "10月26日 17:26",
+      "location": "牌桌边",
+      "durationLabel": "0:07",
+      "audioPath": "res://assets/audio/sfx/sfx_mahjong_loop.wav",
+      "waveformSeed": 9267,
+      "lockHint": "一桌还没散的周末",
+      "monologueLines": [
+        "牌一推开，屋里就只剩下这种脆响。",
+        "我坐在边上，听他们笑，自己也跟着笑了一下。",
+        "原来重新学会待在人群里，可以先从听开始。"
+      ],
+      "whisperCaption": "有一枚牌被推远了，滚到桌沿又被按住。"
+    },
+    {
+      "id": "ch11_river_wind",
+      "chapter": 11,
+      "title": "河堤傍晚 · 风从江面过来",
+      "recordedAt": "11月8日 16:50",
+      "location": "河堤",
+      "durationLabel": "0:08",
+      "audioPath": "res://assets/audio/sfx/sfx_river_wind_loop.wav",
+      "waveformSeed": 1108,
+      "lockHint": "一条对着江面的堤",
+      "monologueLines": [
+        "风先到，话后到。",
+        "江面把远处的声音削薄了，只剩这一层。",
+        "我站了一会儿，忽然觉得有些事可以慢一点说。"
+      ],
+      "whisperCaption": "风停的那两秒里，能听见自己把外套拉链拉上。"
+    },
+    {
+      "id": "ch12_rain_ride",
+      "chapter": 12,
+      "title": "雨夜骑行 · 车轮压过积水",
+      "recordedAt": "1月18日 19:20",
+      "location": "南下省道",
+      "durationLabel": "0:02",
+      "audioPath": "res://assets/audio/sfx/sfx_scooter_loop.wav",
+      "waveformSeed": 1218,
+      "lockHint": "一段夜里还在下雨的路",
+      "monologueLines": [
+        "雨衣贴在背上，车轮一下一下切开积水。",
+        "九十九公里被雨声量成更长的一段。",
+        "我没有回头。路灯把湿路面照成一条一条的镜子。"
+      ],
+      "whisperCaption": "有一滩水比预想更深，引擎声忽然闷了一拍。"
+    },
+    {
+      "id": "ch14_her_hum",
+      "chapter": 14,
+      "title": "她随口哼的半句歌",
+      "recordedAt": "3月7日 21:36",
+      "location": "实验楼下",
+      "durationLabel": "0:32",
+      "audioPath": "res://assets/audio/bgm/bgm_sun_theme_v1.mp3",
+      "waveformSeed": 1407,
+      "lockHint": "一句没唱完的调子",
+      "monologueLines": [
+        "她只哼了半句，自己先笑场。",
+        "跑调的地方我记得比旋律更清楚。",
+        "原来被一个人轻轻带进歌里，心跳会先于耳朵。"
+      ],
+      "whisperCaption": "尾音落下去之前，她吸了一小口气，像还想再哼一次。"
+    },
+    {
+      "id": "ch16_typhoon_rain",
+      "chapter": 16,
+      "title": "台风夜里 · 雨打实验室窗",
+      "recordedAt": "7月19日 18:42",
+      "location": "实验室",
+      "durationLabel": "0:10",
+      "audioPath": "res://assets/audio/ambience/amb_rain_loop.wav",
+      "waveformSeed": 1619,
+      "lockHint": "一扇被雨敲了一整夜的窗",
+      "monologueLines": [
+        "雨不是一阵一阵，是整面墙压过来。",
+        "我写下那五个字，又把手机扣上。",
+        "窗外越响，屋里那句没发出去的话就越清楚。"
+      ],
+      "whisperCaption": "有一滴水从窗框渗进来，落在笔记本边，没有晕开字。"
+    },
+    {
+      "id": "ch20_carriage_wind",
+      "chapter": 20,
+      "title": "回程车厢 · 窗外风声",
+      "recordedAt": "旅行回程 16:18",
+      "location": "回程车厢",
+      "durationLabel": "0:10",
+      "audioPath": "res://assets/audio/ambience/amb_wind_loop.wav",
+      "waveformSeed": 2016,
+      "lockHint": "一节往回开的车厢",
+      "monologueLines": [
+        "车窗把风景切成一段一段往后退。",
+        "她靠着睡了一会儿，呼吸比风更近。",
+        "原来一起回去，和一个人出发，不是同一种安静。"
+      ],
+      "whisperCaption": "过隧道时风声忽然收紧，她的手在座位缝里碰到了我。"
+    }
+  ]
+}

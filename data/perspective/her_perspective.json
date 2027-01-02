@@ -1,0 +1,166 @@
+{
+  "_comment": "她那边：关键选择之后，花 1 点精力回看江晚萤当时怎么理解你说的话、做的事。重读免费。不改好感/勇气。",
+  "title": "她那边",
+  "energyCost": 1,
+  "unlockHint": "花 1 点精力，看看她当时怎么接住这句话。",
+  "lockedHint": "走到那一处选择之后，才能回看她那边。",
+  "rereadHint": "已经看过。再读一遍不用精力。",
+  "moments": [
+    {
+      "id": "hp_ch09_billiard",
+      "chapter": 9,
+      "title": "收杆之后",
+      "triggerChoiceOrChapter": "ch09_billiard",
+      "energyCost": 1,
+      "herLines": [
+        "球停在袋口边上。她把杆靠回架子，指腹还热着。",
+        "你收杆的那一下比平时慢半拍。她看见了，没问。",
+        "回宿舍的路上她把这件事又过了一遍：不是输赢，是你肯把力气收住。"
+      ],
+      "afterNote": "后来她跟小米说，那晚的灯有点晃。她记住的是杆尖停住的位置。"
+    },
+    {
+      "id": "hp_ch10_remark",
+      "chapter": 10,
+      "title": "备注那一栏",
+      "triggerChoiceOrChapter": "ch10_remark",
+      "energyCost": 1,
+      "herLines": [
+        "她改完备注，把手机扣在桌上，过了一会儿又翻过来看。",
+        "那几个字不长。她读的时候嘴唇动了一下，没有出声。",
+        "她想：被认真称呼，是这种感觉。像有人把杯子放到她手边。"
+      ],
+      "afterNote": "备注还在。她没有再改回去。"
+    },
+    {
+      "id": "hp_ch11_read",
+      "chapter": 11,
+      "title": "没事两个字",
+      "triggerChoiceOrChapter": "ch11_read",
+      "energyCost": 1,
+      "herLines": [
+        "她打出「没事」，把手机扣过去。屏幕又亮了一下，是你的回复。",
+        "她盯着那一行字，把被子拉到下巴。窗外有车开过，灯扫过天花板。",
+        "她没有再解释。你读懂了，她就把那句没说完的话收进口袋。"
+      ],
+      "afterNote": "那晚她睡得比预想早。不是因为不累，是因为有人接住了。"
+    },
+    {
+      "id": "hp_ch12_why",
+      "chapter": 12,
+      "title": "南下之前",
+      "triggerChoiceOrChapter": "ch12_why",
+      "energyCost": 1,
+      "herLines": [
+        "你说要去的时候，她正在倒水。杯子满了，她才发现。",
+        "她回得很短。短不是冷，是怕自己一开口就把担心说漏。",
+        "挂掉之后她把天气预报刷了三遍。雨衣、油、位置，她在备忘录里列成三行。"
+      ],
+      "afterNote": "九十九公里。她后来承认，那天她把手机音量开到最大。"
+    },
+    {
+      "id": "hp_ch13_firstword",
+      "chapter": 13,
+      "title": "长亭第一句",
+      "triggerChoiceOrChapter": "ch13_firstword",
+      "energyCost": 1,
+      "herLines": [
+        "她在长亭外站了一会儿，把围巾又绕紧一圈。",
+        "你开口之前，她已经把想说的话在心里排过队。真见面，队伍散了。",
+        "你说什么她都听见了。你没说，她也听见了——两个人都先笑，风把那一下吹得很轻。"
+      ],
+      "afterNote": "她后来记得的不是台词，是你走近时鞋底蹭过石板的声音。"
+    },
+    {
+      "id": "hp_ch14_heartbeat",
+      "chapter": 14,
+      "title": "实验楼下",
+      "triggerChoiceOrChapter": "ch14_heartbeat",
+      "energyCost": 1,
+      "herLines": [
+        "她说「你的心跳得好快」的时候，自己的手也没闲着，捏着书包带。",
+        "你怎么接，她都把那一下心跳记下了。承认、嘴硬、分耳机，三条路她都走得进去。",
+        "回程的车上她把耳机线绕好。左边那只还温着，像有人刚握过。"
+      ],
+      "afterNote": "她没有把这句话发到群里。有些快，只适合两个人知道。"
+    },
+    {
+      "id": "hp_ch15_shoulder",
+      "chapter": 15,
+      "title": "肩上那一觉",
+      "triggerChoiceOrChapter": "ch15_shoulder",
+      "energyCost": 1,
+      "herLines": [
+        "她醒来时先摸自己的头发，确认没有压乱你的衣服。",
+        "包间的光还亮着。她不好意思，又舍不得立刻坐直。",
+        "你盖外套、调暗屏幕、或者叫醒她——她都记得你先做了哪一件。"
+      ],
+      "afterNote": "那一觉很沉。她后来跟自己说：可以在别人旁边睡着。"
+    },
+    {
+      "id": "hp_ch16_final",
+      "chapter": 16,
+      "title": "台风夜里的五个字",
+      "triggerChoiceOrChapter": "ch16_final",
+      "energyCost": 1,
+      "herLines": [
+        "她那边树在响。手机亮着，对话框空了一会儿。",
+        "你发出去、改成别的、或者删掉，她都按自己的方式读完。",
+        "五个字也好，一句「多穿点」也好，空白也好——她把手机扣上之前，还是看了一眼窗外。"
+      ],
+      "afterNote": "台风过境的第二天，她把那晚的对话框又点开一次。没有新消息，她也没有追问。"
+    },
+    {
+      "id": "hp_ch18_notice",
+      "chapter": 18,
+      "title": "玻璃房里那一眼",
+      "triggerChoiceOrChapter": "ch18_notice",
+      "energyCost": 1,
+      "herLines": [
+        "店员来拍照的时候，她把杯子往你那边推了半寸。",
+        "你说出口也好，把「好看」咽回去也好，她都看见你看她的那一眼。",
+        "散场后她在备忘录里写了两个字，又删掉。纸上什么都没留下，她记得。"
+      ],
+      "afterNote": "合照糊了一点。她没让你重拍。"
+    },
+    {
+      "id": "hp_ch19_powder",
+      "chapter": 19,
+      "title": "拌粉的辣",
+      "triggerChoiceOrChapter": "ch19_powder",
+      "energyCost": 1,
+      "herLines": [
+        "老板问辣度。她先看你，再报自己的。",
+        "你选的那一档，她记在心里，不当成考试。",
+        "吃到一半她把醋碟推过来。不是纠正，是怕你辣到后面说不出话。"
+      ],
+      "afterNote": "下次点单，她还是会先问你一句。问完，按你上次的来。"
+    },
+    {
+      "id": "hp_ch20_sorry",
+      "chapter": 20,
+      "title": "先蹲下来",
+      "triggerChoiceOrChapter": "ch20_sorry",
+      "energyCost": 1,
+      "herLines": [
+        "脚后跟磨破的时候，她本想说没事。你先蹲下来，她把那句没事咽回去。",
+        "江风很大。她低头看见你的发旋，忽然不知道手该放哪儿。",
+        "创可贴贴好之后，她走得慢一点。不是疼，是想把这段路走完。"
+      ],
+      "afterNote": "她跟朋友提过这件事。提的时候只说：他先蹲下来了。"
+    },
+    {
+      "id": "hp_ch21_shell",
+      "chapter": 21,
+      "title": "成对的贝壳",
+      "triggerChoiceOrChapter": "ch21_shell",
+      "energyCost": 1,
+      "herLines": [
+        "潮水退下去，沙滩上留下湿印。她蹲着找，你也蹲着找。",
+        "两只贝壳凑到一起时，她把它们放在掌心，对着光看了一眼。",
+        "她说回家就能看见海。说完把其中一只递给你，自己留另一只。"
+      ],
+      "afterNote": "贝壳进了抽屉。她没有用盒子装，怕装得太郑重。"
+    }
+  ]
+}

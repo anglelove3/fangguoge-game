@@ -82,12 +82,8 @@
       "name": "外卖",
       "glyph": "美",
       "color": "#FFC300",
-      "kind": "demo",
+      "kind": "real",
       "darkGlyph": true,
-      "lines": [
-        "附近：兰州拉面 ¥18 · 黄焖鸡米饭 ¥22 · 麻辣烫 ¥26",
-        "看了看余额，再看了一会儿。"
-      ],
       "fromChapter": 5
     },
     {
@@ -124,12 +120,36 @@
       "fromChapter": 5
     },
     {
+      "id": "weather",
+      "name": "天气",
+      "glyph": "晴",
+      "color": "#5B86A0",
+      "kind": "real",
+      "fromChapter": 0
+    },
+    {
       "id": "notes",
       "name": "备忘录",
       "glyph": "备",
       "color": "#F2C14E",
       "kind": "real",
-      "fromChapter": 4
+      "fromChapter": 1
+    },
+    {
+      "id": "ledger",
+      "name": "账本",
+      "glyph": "账",
+      "color": "#8A6239",
+      "kind": "real",
+      "fromChapter": 1
+    },
+    {
+      "id": "recorder",
+      "name": "录音机",
+      "glyph": "录",
+      "color": "#8A5A32",
+      "kind": "real",
+      "fromChapter": 1
     },
     {
       "id": "jobs",
@@ -200,7 +220,7 @@
       "name": "她记得",
       "glyph": "记",
       "color": "#C46A7A",
-      "kind": "demo",
+      "kind": "real",
       "lines": [
         "你做过的事，她那边都记着账。",
         "记了多少，看你走到了哪儿。"

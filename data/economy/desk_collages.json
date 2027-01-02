@@ -1,0 +1,80 @@
+{
+  "_comment": "书桌拼贴：任选两件已拥有的陈列物并排。命中手写配对才出专属回忆；其它组合走 fallback。不改好感/勇气。",
+  "title": "拼贴回忆",
+  "counter": "拼贴回忆 {0}/{1}",
+  "hint": "点两件已经放上桌的东西，并排看看。",
+  "needTwo": "再选一件。两样东西摆在一起，才知道它们记不记得同一天。",
+  "fallback": "这两样东西摆在一起，好像各自记着不同的那一天。",
+  "pairs": [
+    {
+      "id": "col_tickets_shells",
+      "a": "train_tickets",
+      "b": "shell_pair",
+      "title": "车票挨着贝壳",
+      "vignette": "两张去南昌的车票对折放着，一对贝壳挨在旁边。去的时候纸还新，回来的时候盐边还在。路走完了，桌上这两样东西还坐在一起。"
+    },
+    {
+      "id": "col_lighter_earphone",
+      "a": "lighter",
+      "b": "earphone",
+      "title": "火和只响一边的耳机",
+      "vignette": "蓝色打火机躺在旧耳机旁边。一个负责把蜡烛点着，一个负责把能响的那边递过去。两件都不新，都还在。"
+    },
+    {
+      "id": "col_lighter_cassette",
+      "a": "lighter",
+      "b": "desk_cassette",
+      "title": "空白磁带旁的火",
+      "vignette": "磁带标签上只写了日期。打火机没有去点什么，只是搁在旁边。有些声音还没录，火也先不用。"
+    },
+    {
+      "id": "col_stub_photo",
+      "a": "moment_stub",
+      "b": "moment_photo",
+      "title": "票根和糊掉的合照",
+      "vignette": "票根边角被捏热过。合照糊了一点，没删。两样东西并排，那一晚就不用再讲一遍。"
+    },
+    {
+      "id": "col_tickets_ganjiang",
+      "a": "train_tickets",
+      "b": "ganjiang_photo",
+      "title": "车票和江边的灯",
+      "vignette": "车票证明你们去过。合影里灯很多，你记住的是她脚后跟上那一块红。纸和照片放在一起，旅行才不像只存在相册里。"
+    },
+    {
+      "id": "col_notes_earphone",
+      "a": "notes",
+      "b": "earphone",
+      "title": "便利贴和耳机",
+      "vignette": "便利贴上写着今天记得吃饭。耳机只响一边。一个叮嘱胃，一个把能听的那一半让出去。都是很小的事，都还在桌上。"
+    },
+    {
+      "id": "col_scarf_notes",
+      "a": "scarf",
+      "b": "notes",
+      "title": "围巾和那张便利贴",
+      "vignette": "针脚一边松一边紧。便利贴的字也歪。两样都不是漂亮的成品，都是她亲手放到你这边的。"
+    },
+    {
+      "id": "col_letter_earphone",
+      "a": "rain_letter",
+      "b": "earphone",
+      "title": "没寄出的信压着耳机",
+      "vignette": "信没有寄出。耳机线发黄。你把纸压在耳机旁边，像给一句没说完的话留了座位。雨停过几次，这两样都没挪。"
+    },
+    {
+      "id": "col_ticket_cracker",
+      "a": "ticket",
+      "b": "cracker",
+      "title": "电影票和没拉的礼花",
+      "vignette": "有一张票没舍得撕。礼花筒也有一晚没拉响。后来拉响了，纸屑落下来之前，你们还来得及把想说的话说完。"
+    },
+    {
+      "id": "col_milktea_notes",
+      "a": "gift_milktea",
+      "b": "notes",
+      "title": "全糖奶茶和记得吃饭",
+      "vignette": "全糖，去冰。便利贴写着今天记得吃饭。甜的和热的放在一起，桌上就不只是论文和充电器。"
+    }
+  ]
+}

@@ -50,6 +50,9 @@ public partial class RideTrack : Control
     private Tween batteryLowTw;
     private float batteryPercent = 100f;
     private float kmLeft = 99f;
+    private int lastKmMark = 99;
+    private float fuelPulseT;
+    private float fuelDeltaShown;
     private TextureRect rainOverlayA;
     private TextureRect rainOverlayB;
     private TextureRect bagCloseup;
@@ -433,6 +436,7 @@ public partial class RideTrack : Control
     public void EnableRideGameplay()
     {
         rideGameplay = true;
+        lastKmMark = 99;
         SetObjective(string.IsNullOrEmpty(objectiveLabel?.Text)
             ? "骑行 · ← → 或点左右半屏躲开水洼，油量会自己往下走"
             : objectiveLabel.Text);
@@ -464,6 +468,8 @@ public partial class RideTrack : Control
         hitLock = 0.9f;
         wobbleT = 0.58f;
         splashT = kind == 0 ? 0.72f : 0.38f;
+        fuelPulseT = 0.42f;
+        fuelDeltaShown = -2f;
         float next = Mathf.Max(0f, batteryPercent - 2f);
         ApplyBattery(next, "");
         string sfx = kind == 0 ? "res://assets/audio/sfx/sfx_rain.wav" : AudioManager.SfxMetalTap;
@@ -489,11 +495,17 @@ public partial class RideTrack : Control
             : percent > 12f
                 ? new Color(0.86f, 0.62f, 0.34f)
                 : new Color(0.78f, 0.38f, 0.28f);
+        if (fuelPulseT > 0f)
+            c = c.Lightened(0.18f);
         batteryFill.Color = c;
         if (pushing)
             batteryLabel.Text = "推车前行";
+        else if (!string.IsNullOrEmpty(text))
+            batteryLabel.Text = text;
+        else if (fuelPulseT > 0f && fuelDeltaShown < -0.1f)
+            batteryLabel.Text = $"油量 {percent:0}%  {fuelDeltaShown:0}";
         else
-            batteryLabel.Text = string.IsNullOrEmpty(text) ? $"油量 {percent:0}%" : text;
+            batteryLabel.Text = $"油量 {percent:0}%";
         if (batteryHint != null)
         {
             batteryHint.Visible = pushing || percent <= 35f;
@@ -598,7 +610,27 @@ public partial class RideTrack : Control
     {
         if (kmLabel == null)
             return;
-        kmLabel.Text = pushing ? $"还剩 {Mathf.Max(1, kmLeft):0} 公里 · 推车" : $"还剩 {kmLeft:0} 公里";
+        float ridden = Mathf.Clamp(99f - kmLeft, 0f, 99f);
+        kmLabel.Text = pushing
+            ? $"已骑 {ridden:0} / 99 · 还剩 {Mathf.Max(1, kmLeft):0} 公里 · 推车"
+            : $"已骑 {ridden:0} / 99 · 还剩 {kmLeft:0} 公里";
+    }
+
+    private void MaybeSpawnKmSign()
+    {
+        int[] marks = { 90, 75, 60, 45, 30, 15, 8, 3 };
+        int now = Mathf.Max(0, (int)kmLeft);
+        foreach (int mark in marks)
+        {
+            if (lastKmMark > mark && now <= mark)
+            {
+                lastKmMark = mark;
+                AddSign($"里程碑 · 还剩 {mark} 公里", 0.05f, 1.15f);
+                AddMarker($"99→{99 - mark}", 0.2f, 1.05f);
+                return;
+            }
+        }
+        lastKmMark = Mathf.Min(lastKmMark, now);
     }
 
     public void ShowBanner(string contact, string text)
@@ -813,14 +845,14 @@ public partial class RideTrack : Control
             if (spawnTimer > signCountdown)
             {
                 spawnTimer = 0;
-                signCountdown = rng.Next(5, 10);
-                int km = Mathf.Max(1, (int)kmLeft - rng.Next(0, 4));
-                AddMarker($"S211 {km}", 0f, 1f);
+                signCountdown = rng.Next(7, 12);
+                AddMarker($"S211 {Mathf.Max(1, (int)kmLeft)}", 0f, 1f);
             }
             float kmRate = pushing ? 0.42f : raining ? 0.88f : 1.32f;
             if (practiceDrain)
                 kmRate *= 2.4f;
             kmLeft = Mathf.Max(0f, kmLeft - dt * kmRate);
+            MaybeSpawnKmSign();
             RefreshKmHud();
         }
 
@@ -834,12 +866,17 @@ public partial class RideTrack : Control
         parallaxT += dt;
         float steer = road?.Steer ?? 0f;
         float scroll = road?.ScrollPixels ?? 0f;
-        float far = -Mathf.PosMod(scroll * 0.18f, 96f) + steer * -8f;
+        float far = -Mathf.PosMod(scroll * 0.22f, 120f) + steer * -14f;
+        float mid = -Mathf.PosMod(scroll * 0.38f, 80f) + steer * -22f;
         ApplyParallax(bgMorning, far);
-        ApplyParallax(bgRain, far * 1.04f);
+        ApplyParallax(bgRain, far * 1.06f);
         ApplyParallax(bgDusk, far);
         if (mistBand != null)
-            mistBand.OffsetLeft = steer * -6f;
+        {
+            mistBand.OffsetLeft = mid;
+            mistBand.OffsetRight = mid;
+            mistBand.OffsetTop = Mathf.Sin(parallaxT * 0.7f) * 4f;
+        }
     }
 
     private static void ApplyParallax(TextureRect rect, float x)
@@ -880,7 +917,7 @@ public partial class RideTrack : Control
     {
         if (!raining || GameSettings.Instance?.ReduceMotion == true)
             return;
-        rainScroll += dt * 220f;
+        rainScroll += dt * 280f;
         if (rainOverlayA != null)
         {
             rainOverlayA.OffsetLeft = -Mathf.PosMod(rainScroll, 240f);
@@ -952,6 +989,9 @@ public partial class RideTrack : Control
         hitLock = Mathf.Max(0f, hitLock - dt);
         wobbleT = Mathf.Max(0f, wobbleT - dt);
         splashT = Mathf.Max(0f, splashT - dt);
+        fuelPulseT = Mathf.Max(0f, fuelPulseT - dt);
+        if (fuelPulseT <= 0f)
+            fuelDeltaShown = 0f;
         if (!roadMoving || pushing)
             return;
 
@@ -965,6 +1005,11 @@ public partial class RideTrack : Control
             return;
         float drop = drainCarry;
         drainCarry = 0f;
+        if (drop >= 0.35f)
+        {
+            fuelPulseT = 0.18f;
+            fuelDeltaShown = -drop;
+        }
         float next = batteryPercent - drop;
         if (next <= 0.05f)
         {
@@ -992,10 +1037,10 @@ public partial class RideTrack : Control
         {
             Name = "Rain",
             Emitting = false,
-            Amount = 480,
+            Amount = 560,
             AmountRatio = 0f,
-            Lifetime = 1.0f,
-            Preprocess = 0.75f,
+            Lifetime = 1.15f,
+            Preprocess = 0.85f,
             Texture = tex,
             ProcessMaterial = MakeRainMaterial(new Vector2(1150, 20)),
         };
@@ -1011,8 +1056,8 @@ public partial class RideTrack : Control
             EmissionBoxExtents = new Vector3(extents.X, extents.Y, 1),
             Direction = new Vector3(-0.18f, 1f, 0),
             Spread = 2f,
-            InitialVelocityMin = 950f,
-            InitialVelocityMax = 1250f,
+            InitialVelocityMin = 1080f,
+            InitialVelocityMax = 1420f,
             Gravity = new Vector3(120, 60, 0),
             ScaleMin = 0.8f,
             ScaleMax = 1.5f,
@@ -1034,12 +1079,12 @@ public partial class RideTrack : Control
         kmCard.AnchorLeft = 0f; kmCard.AnchorRight = 0f;
         kmCard.AnchorTop = 1f; kmCard.AnchorBottom = 1f;
         kmCard.OffsetLeft = 32; kmCard.OffsetTop = -96;
-        kmCard.OffsetRight = 280; kmCard.OffsetBottom = -44;
+        kmCard.OffsetRight = 420; kmCard.OffsetBottom = -44;
         batteryHud.AddChild(kmCard);
 
         kmLabel = new Label
         {
-            Text = "还剩 99 公里",
+            Text = "已骑 0 / 99 · 还剩 99 公里",
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
@@ -1194,8 +1239,8 @@ public partial class RideTrack : Control
                     steerInput = Mathf.Clamp(stick, -1f, 1f);
             }
 
-            float steerIn = GameSettings.Instance?.ReduceMotion == true ? 3.2f : 4.6f;
-            float steerOut = GameSettings.Instance?.ReduceMotion == true ? 2.6f : 3.6f;
+            float steerIn = GameSettings.Instance?.ReduceMotion == true ? 3.6f : 5.4f;
+            float steerOut = GameSettings.Instance?.ReduceMotion == true ? 2.8f : 4.2f;
             if (G != null && G.IsRaining)
             {
                 steerIn *= 0.62f;
@@ -1213,7 +1258,7 @@ public partial class RideTrack : Control
 
             if (moving)
             {
-                float roll = GameSettings.Instance?.ReduceMotion == true ? 0.58f : 0.78f;
+                float roll = GameSettings.Instance?.ReduceMotion == true ? 0.60f : 0.82f;
                 if (G != null && G.IsRaining)
                     roll *= G.RideGameplayOn ? 0.50f : 0.72f;
                 if (G != null && G.IsPushing)
@@ -1319,10 +1364,22 @@ public partial class RideTrack : Control
             DrawRoadStrip(roadRain, rainW, w, roadY, roadH, scrollPx);
             DrawRoadStrip(roadDusk, duskW, w, roadY, roadH, scrollPx);
 
-            DrawScrollingProp(shopTex, w, h, scrollPx * 0.72f, 0.18f, 168f, 0.70f);
-            DrawScrollingProp(milestoneTex, w, h, scrollPx * 0.84f, 0.61f, 78f, 0.72f);
+            DrawScrollingProp(shopTex, w, h, scrollPx * 0.62f, 0.18f, 168f, 0.70f);
+            DrawScrollingProp(milestoneTex, w, h, scrollPx * 0.88f, 0.61f, 86f, 0.72f);
             Texture2D sign = mornW >= rainW && mornW >= duskW ? sign68 : rainW >= duskW ? sign35 : sign12;
-            DrawScrollingProp(sign, w, h, scrollPx * 0.90f, 0.42f, 128f, 0.71f);
+            DrawScrollingProp(sign, w, h, scrollPx * 0.96f, 0.42f, 136f, 0.71f);
+
+            if (G != null && G.IsRaining)
+            {
+                float streakScroll = scrollPx * 1.15f + tSec * 420f;
+                for (int i = 0; i < 22; i++)
+                {
+                    float sx = Mathf.PosMod(i * 97f + streakScroll * 0.35f, w + 40f) - 20f;
+                    float sy = Mathf.PosMod(i * 53f + streakScroll, h * 0.72f);
+                    DrawLine(new Vector2(sx, sy), new Vector2(sx - 10f, sy + 28f),
+                        new Color(0.78f, 0.84f, 0.92f, 0.22f), 1.6f);
+                }
+            }
 
             Texture2D puddle = rainW > 0.45f ? puddleRain : duskW > 0.45f ? puddleDusk : puddleMorning;
             foreach (var ob in obstacles)
@@ -1444,10 +1501,13 @@ public partial class RideTrack : Control
             bool lampOn = G != null && (G.IsRaining || (G.MoodDusk > 0.4f) || G.CurrentMood == "night");
             if (lampOn && headlightTex != null && !pushingNow)
             {
-                float glowW = 220f * s;
-                float glowH = 110f * s;
-                DrawTextureRect(headlightTex, new Rect2(frontX + 18f * s, wheelY - glowH * 0.72f, glowW, glowH),
-                    false, new Color(1f, 0.92f, 0.72f, 0.78f));
+                float pulse = 0.70f + 0.16f * Mathf.Sin(tSec * 5.4f);
+                float glowW = 248f * s;
+                float glowH = 124f * s;
+                DrawTextureRect(headlightTex, new Rect2(frontX + 14f * s, wheelY - glowH * 0.74f, glowW, glowH),
+                    false, new Color(1f, 0.93f, 0.74f, pulse));
+                DrawCircle(new Vector2(frontX + 86f * s, wheelY + 8f * s), 54f * s,
+                    new Color(1f, 0.90f, 0.62f, 0.10f + 0.04f * Mathf.Sin(tSec * 5.4f)));
             }
 
             if (moving && Mathf.Abs(steer) < 0.04f)

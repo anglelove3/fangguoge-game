@@ -222,6 +222,18 @@ public partial class DemoEnd : Control
         // 结局图鉴：只记"走到过哪一种后来"，不报数字、不写条件（不鼓励刷分，只给二周目一个念想）
         BuildEndingCollection(box);
 
+        var memoBtn = new Button
+        {
+            Text = "汇总：没发出去的青春",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        memoBtn.AddThemeFontSizeOverride("font_size", 22);
+        memoBtn.Pressed += () => MidnightMemoAppPage.ShowArchive(this);
+        box.AddChild(memoBtn);
+
+        BuildFreeDayReview(box);
+
         // 旅行剪贴簿：最多八张纸片，把旅途手势 / 手账 / 纪念物收成可扫一眼的切片
         BuildTravelScrapbook(box);
 
@@ -247,6 +259,12 @@ public partial class DemoEnd : Control
         backBtn.GetParent().AddChild(replayBtn);
         backBtn.GetParent().MoveChild(replayBtn, backBtn.GetIndex());
 
+        var timelineBtn = new Button { Text = "时间线与分叉树", FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand };
+        timelineBtn.AddThemeFontSizeOverride("font_size", 22);
+        timelineBtn.Pressed += () => TimelineTreeOverlay.Show(this);
+        backBtn.GetParent().AddChild(timelineBtn);
+        backBtn.GetParent().MoveChild(timelineBtn, replayBtn.GetIndex() + 1);
+
         // 「我的后来」分享卡：把这一局的结局渲成一张纸片图，存下来给玩家带走
         var shareBtn = new Button
         {
@@ -257,7 +275,18 @@ public partial class DemoEnd : Control
         shareBtn.AddThemeFontSizeOverride("font_size", 22);
         shareBtn.Pressed += ShowShareCard;
         backBtn.GetParent().AddChild(shareBtn);
-        backBtn.GetParent().MoveChild(shareBtn, replayBtn.GetIndex() + 1);
+        backBtn.GetParent().MoveChild(shareBtn, replayBtn.GetIndex() + 2);
+
+        var scrapBtn = new Button
+        {
+            Text = "做一页手账",
+            FocusMode = FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        scrapBtn.AddThemeFontSizeOverride("font_size", 22);
+        scrapBtn.Pressed += () => ScrapbookOverlay.Show(this);
+        backBtn.GetParent().AddChild(scrapBtn);
+        backBtn.GetParent().MoveChild(scrapBtn, shareBtn.GetIndex() + 1);
 
         // 按钮音效
         UiSounds.WireAll(this);
@@ -770,6 +799,41 @@ public partial class DemoEnd : Control
     /// 旅行剪贴簿：八张纸片上限。亮的是真走过的切片，暗的只留空位——
     /// 不泄条件，只让玩家感觉「这一路留下过什么」。
     /// </summary>
+    private void BuildFreeDayReview(VBoxContainer box)
+    {
+        CityFreeDayState.EnsureInited();
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
+        var head = new Label { Text = "自由活动日 · 你过过的日子" };
+        head.AddThemeFontSizeOverride("font_size", 22);
+        head.AddThemeColorOverride("font_color", ChapterColor);
+        box.AddChild(head);
+
+        if (!CityFreeDayState.HasLivedFreeDay)
+        {
+            var empty = new Label
+            {
+                Text = "地图还在主菜单「生活」里。章与章之间也可以过一天自由日程。",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            empty.AddThemeFontSizeOverride("font_size", 20);
+            empty.AddThemeColorOverride("font_color", MissingColor);
+            box.AddChild(empty);
+            return;
+        }
+
+        foreach (var line in CityFreeDayState.StorySummary().Split('\n'))
+        {
+            var l = new Label
+            {
+                Text = "· " + line,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            l.AddThemeFontSizeOverride("font_size", 20);
+            l.AddThemeColorOverride("font_color", AnswerColor);
+            box.AddChild(l);
+        }
+    }
+
     private void BuildTravelScrapbook(VBoxContainer box)
     {
         var gm = GameManager.Instance;

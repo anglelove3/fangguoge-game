@@ -1,0 +1,117 @@
+{
+  "_comment": "未发送草稿箱。雨夜信、章节里打了又删的句子、玩家自己留下的短句，都进这里。echo 在后续章节以朋友圈评论或备忘录脚注轻轻回响。不改好感/勇气。",
+  "title": "未发送草稿箱",
+  "emptyHint": "还没有留下的句子。雨夜里写过、打了又删的，会停在这儿。",
+  "composeHint": "写一句不发出去的话。短一点就好。",
+  "saveLabel": "留在草稿箱",
+  "presets": [
+    "这句话先放在这儿。",
+    "我想说，又怕说重了。",
+    "今天有点想你。先不发。"
+  ],
+  "entries": [
+    {
+      "id": "draft_ch05_goodnight",
+      "chapter": 5,
+      "triggerChoice": "ch05_goodnight",
+      "triggerValue": 99,
+      "date": "晚安那晚",
+      "title": "没发出去的晚安",
+      "text": "晚安。",
+      "echoes": [
+        {
+          "afterChapter": 6,
+          "kind": "notes",
+          "text": "后来你再打开备忘录，这两个字还在。她不知道。你知道。"
+        }
+      ]
+    },
+    {
+      "id": "draft_ch10_draft",
+      "chapter": 10,
+      "triggerChoice": "ch10_draft",
+      "date": "还想再见那天",
+      "title": "打了又删的开场",
+      "text": "你好。我想了很久，还是想再见你一面。",
+      "echoes": [
+        {
+          "afterChapter": 11,
+          "kind": "moments",
+          "postId": "echo_draft_hello",
+          "commentAuthor": "江晚萤",
+          "comment": "有人把开场白写了又删。我看见输入中停过一次。"
+        }
+      ]
+    },
+    {
+      "id": "draft_ch16_deleted",
+      "chapter": 16,
+      "triggerChoice": "ch16_final",
+      "triggerValue": 2,
+      "date": "7 月 19 日 · 台风",
+      "title": "今天天气晴",
+      "text": "今天天气晴。",
+      "echoes": [
+        {
+          "afterChapter": 17,
+          "kind": "notes",
+          "text": "人先到了说好的城市。这五个字还停在草稿里。"
+        },
+        {
+          "afterChapter": 17,
+          "kind": "moments",
+          "postId": "echo_draft_weather",
+          "commentAuthor": "江晚萤",
+          "comment": "你们那里后来晴了吗。我这边风停了。"
+        }
+      ]
+    },
+    {
+      "id": "draft_ch16_soft",
+      "chapter": 16,
+      "triggerChoice": "ch16_final",
+      "triggerValue": 1,
+      "date": "7 月 19 日 · 台风",
+      "title": "改过的那一句",
+      "text": "今天天气晴。",
+      "echoes": [
+        {
+          "afterChapter": 17,
+          "kind": "notes",
+          "text": "发出去的是另一句。原稿还在。"
+        }
+      ]
+    },
+    {
+      "id": "draft_ch18_unsaid",
+      "chapter": 18,
+      "triggerChoice": "ch18_notice_seat",
+      "date": "2 月 28 日 · 夜里",
+      "title": "没说出口",
+      "text": "你今天很好看。",
+      "echoes": [
+        {
+          "afterChapter": 14,
+          "kind": "notes",
+          "text": "她来学校那天，这句还在草稿箱。微信里没有。"
+        }
+      ]
+    },
+    {
+      "id": "draft_rain_keep",
+      "chapter": 4,
+      "triggerChoice": "",
+      "date": "雨夜",
+      "title": "雨夜里折好的信",
+      "text": "先写到这里。雨停了再寄。或者不寄，也没关系。",
+      "fromRainLetter": true,
+      "echoes": [
+        {
+          "afterChapter": 16,
+          "kind": "notes",
+          "text": "台风夜你又想起这封没寄出的信。纸还在耳机旁边。"
+        }
+      ]
+    }
+  ]
+}

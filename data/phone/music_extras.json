@@ -1,0 +1,164 @@
+{
+  "cassette": {
+    "songTitle": "卡带里的 demo",
+    "repairedFile": "res://assets/audio/bgm/bgm_piano_between.mp3",
+    "repairedCover": "res://assets/art/backgrounds/dorm_dawn_v4.jpg",
+    "repairedArtist": "卡带 · 修好了",
+    "panelTitle": "受潮的卡带",
+    "panelHint": "带子松了，磁头也潮。慢慢来，别硬拽。",
+    "windLabel": "顺时针卷紧",
+    "blowLabel": "轻吹受潮磁头",
+    "speedLabel": "微调转速",
+    "speedHint": "把滑条停在中间那截稳态区间。",
+    "speedMin": 0.42,
+    "speedMax": 0.58,
+    "windNeeded": 3,
+    "holdSeconds": 0.7,
+    "windDone": "带子咬住了。",
+    "blowDone": "磁头干了一点。",
+    "speedDone": "转速稳住了。",
+    "successToast": "带子转起来了。",
+    "linerTitle": "内页",
+    "linerClose": "合上内页",
+    "linerProtagonist": "抽屉最底下那盘。潮气把磁粉咬住了。我把带子慢慢卷紧，吹了吹磁头，转速拧回中间。前奏很短，像有人在空教室里试了一句，又停住。",
+    "linerJie": "这段我听过。不是完整的歌。你修的时候手很稳。",
+    "linerJieLocked": "内页另一侧有一行铅笔字，字迹还对不上人。"
+  },
+  "listenTogether": {
+    "fromChapter": 9,
+    "herName": "江晚萤",
+    "toggleSend": "一起听 · 发给江晚萤",
+    "toggleStop": "结束一起听",
+    "statusPrefix": "正在和江晚萤一起听",
+    "needSong": "先选一首能放的歌。",
+    "needMeet": "还没认识她。这首先自己听。",
+    "songs": [
+      {
+        "title": "回忆里那个人",
+        "stages": [
+          {
+            "afterChapter": 9,
+            "lines": [
+              "这首我听过前奏。后面我就不问了。",
+              "你要是想停，现在就可以停。",
+              "我在。歌先放着。"
+            ]
+          },
+          {
+            "afterChapter": 13,
+            "lines": [
+              "还是这首。你没有跳过。",
+              "我听完再说话。",
+              "今天风不大。耳机分你一边也行。"
+            ]
+          },
+          {
+            "afterChapter": 18,
+            "lines": [
+              "这首我现在能听完。",
+              "你不用解释给谁听。",
+              "我在这边。歌放到副歌就好。"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "撕裂的深夜",
+        "stages": [
+          {
+            "afterChapter": 9,
+            "lines": [
+              "夜里这首会沉一点。",
+              "你要是睡不着，就放到这里。",
+              "我不催你关。"
+            ]
+          },
+          {
+            "afterChapter": 16,
+            "lines": [
+              "台风那阵我也听过类似的静。",
+              "这首比雨声整齐。",
+              "听完喝口水。别空着肚子。"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "小太阳",
+        "stages": [
+          {
+            "afterChapter": 11,
+            "lines": [
+              "这首亮一点。我喜欢中间那段停顿。",
+              "你把音量放轻就好。",
+              "我这边也开着。"
+            ]
+          },
+          {
+            "afterChapter": 18,
+            "lines": [
+              "还是这首。比第一次听的时候稳。",
+              "钢琴没有催人。",
+              "你要是走路，就让它跟着。"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "只有两个人",
+        "stages": [
+          {
+            "afterChapter": 18,
+            "lines": [
+              "那天店里也差不多这个亮度。",
+              "照片糊了一点。歌没有。",
+              "我还记得你把杯子转正。"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "一起出门",
+        "stages": [
+          {
+            "afterChapter": 19,
+            "lines": [
+              "车上适合这首。窗外会往后走。",
+              "到站前不用切歌。",
+              "我把耳机线理顺了。"
+            ]
+          },
+          {
+            "afterChapter": 21,
+            "lines": [
+              "海边回来再听，还是这首。",
+              "潮水退了。歌还在。",
+              "下次出门，还放它。"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "卡带里的 demo",
+        "stages": [
+          {
+            "afterChapter": 9,
+            "lines": [
+              "这段很短。你修好了。",
+              "磁头不潮了。我听见了。",
+              "先别倒带。就停在这儿。"
+            ]
+          },
+          {
+            "afterChapter": 13,
+            "lines": [
+              "还是那一小段。比卡带里清楚。",
+              "你修的时候我在旁边看着。",
+              "这首不用放到很长。"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

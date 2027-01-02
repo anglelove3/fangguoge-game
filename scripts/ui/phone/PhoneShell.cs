@@ -581,6 +581,9 @@ public partial class PhoneDesktop : Control
             int badge = neverOpened && unlocked > 0 ? unlocked : Math.Max(0, unlocked - seen);
             heRemembers.SetBadge(badge);
         }
+
+        if (icons.TryGetValue("notes", out var notes))
+            notes.SetBadge(MidnightMemoData.UnreadCount());
     }
 }
 

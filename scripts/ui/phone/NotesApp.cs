@@ -71,6 +71,11 @@ public partial class NotesAppPage : PhoneAppPage
     private Label detailTitle;
     private VBoxContainer detailBody;
     private Label detailFooter;
+    private Button tabNotes;
+    private Button tabDrafts;
+    private bool showingDrafts;
+    private LineEdit draftInput;
+    private NarrativeLedger.DraftSave openDraft;
 
     private readonly List<NoteEntry> notes = new();
     private NoteEntry openNote;
@@ -85,6 +90,7 @@ public partial class NotesAppPage : PhoneAppPage
         var (_, box, _) = MakeHeader(PaperBg);
         AddBackAndTitle(box, PhoneData.App("notes")?.Name ?? "备忘录", InkDark);
 
+        BuildTabs();
         BuildListView();
         BuildDetailView();
     }
@@ -94,6 +100,7 @@ public partial class NotesAppPage : PhoneAppPage
     {
         notes.Clear();
         notes.AddRange(Data.Notes);
+        NarrativeLedger.HarvestCuratedDrafts();
         RebuildList();
         if (detailView != null)
             detailView.Visible = false;
@@ -119,7 +126,7 @@ public partial class NotesAppPage : PhoneAppPage
 
         var pad = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
         pad.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        pad.OffsetTop = 116;
+        pad.OffsetTop = 168;
         pad.OffsetBottom = -18;
         pad.AddThemeConstantOverride("margin_left", 36);
         pad.AddThemeConstantOverride("margin_right", 36);
@@ -147,6 +154,12 @@ public partial class NotesAppPage : PhoneAppPage
             return;
         foreach (var child in listColumn.GetChildren())
             child.QueueFree();
+
+        if (showingDrafts)
+        {
+            RebuildDraftList();
+            return;
+        }
 
         if (notes.Count == 0)
         {
@@ -370,6 +383,7 @@ public partial class NotesAppPage : PhoneAppPage
         openNote = note;
         var state = StateOf(note);
 
+        openDraft = null;
         detailDate.Text = note.Date;
         detailTitle.Text = note.Title;
 
@@ -422,5 +436,216 @@ public partial class NotesAppPage : PhoneAppPage
         if (string.IsNullOrEmpty(key))
             return null;
         return note.States.TryGetValue(key, out var st) ? st : null;
+    }
+
+    private void BuildTabs()
+    {
+        var tabs = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        tabs.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        tabs.OffsetTop = 108;
+        tabs.OffsetBottom = 160;
+        tabs.OffsetLeft = 24;
+        tabs.OffsetRight = -24;
+        tabs.AddThemeConstantOverride("separation", 10);
+        AddChild(tabs);
+        tabNotes = MakeTab("备忘", true);
+        tabDrafts = MakeTab("未发送草稿箱", false);
+        tabNotes.Pressed += () => ShowNotesTab(false);
+        tabDrafts.Pressed += () => ShowNotesTab(true);
+        tabs.AddChild(tabNotes);
+        tabs.AddChild(tabDrafts);
+    }
+
+    private void ShowNotesTab(bool drafts)
+    {
+        showingDrafts = drafts;
+        StyleTab(tabNotes, !drafts);
+        StyleTab(tabDrafts, drafts);
+        if (detailView != null)
+            detailView.Visible = false;
+        RebuildList();
+    }
+
+    private Button MakeTab(string text, bool on)
+    {
+        var btn = new Button
+        {
+            Text = text,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, 44),
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        StyleTab(btn, on);
+        return btn;
+    }
+
+    private static void StyleTab(Button btn, bool on)
+    {
+        if (btn == null)
+            return;
+        var sb = new StyleBoxFlat { BgColor = on ? new Color(0.72f, 0.52f, 0.22f) : new Color(0.90f, 0.84f, 0.70f) };
+        sb.SetCornerRadiusAll(14);
+        btn.AddThemeStyleboxOverride("normal", sb);
+        btn.AddThemeStyleboxOverride("hover", sb);
+        btn.AddThemeStyleboxOverride("pressed", sb);
+        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        btn.AddThemeColorOverride("font_color", on ? Colors.White : InkDark);
+        btn.AddThemeFontSizeOverride("font_size", 20);
+    }
+
+    private void RebuildDraftList()
+    {
+        var file = NarrativeLedger.Drafts;
+        var hint = new Label
+        {
+            Text = file.ComposeHint,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        hint.AddThemeFontSizeOverride("font_size", 18);
+        hint.AddThemeColorOverride("font_color", InkGrey);
+        listColumn.AddChild(hint);
+
+        draftInput = new LineEdit
+        {
+            PlaceholderText = "写一句不发出去的话",
+            CustomMinimumSize = new Vector2(0, 48),
+        };
+        StylePaperField(draftInput);
+        listColumn.AddChild(draftInput);
+
+        var save = new Button { Text = file.SaveLabel, CustomMinimumSize = new Vector2(0, 48) };
+        StylePaperButton(save, true);
+        save.Pressed += () =>
+        {
+            string text = draftInput?.Text ?? "";
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                Toast("先写一句。");
+                return;
+            }
+            NarrativeLedger.KeepDraft("", "自己留下的", text.Trim(), "刚才", "custom");
+            draftInput.Text = "";
+            RebuildList();
+        };
+        listColumn.AddChild(save);
+
+        foreach (var preset in file.Presets ?? new List<string>())
+        {
+            string line = preset;
+            var chip = new Button { Text = line, CustomMinimumSize = new Vector2(0, 44) };
+            StylePaperButton(chip, false);
+            chip.Pressed += () =>
+            {
+                NarrativeLedger.KeepDraft("", "自己留下的", line, "刚才", "preset");
+                RebuildList();
+            };
+            listColumn.AddChild(chip);
+        }
+
+        var saved = NarrativeLedger.SavedDrafts;
+        if (saved.Count == 0)
+        {
+            var empty = new Label { Text = file.EmptyHint, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+            empty.AddThemeFontSizeOverride("font_size", 20);
+            empty.AddThemeColorOverride("font_color", InkGrey);
+            listColumn.AddChild(empty);
+            return;
+        }
+        foreach (var draft in saved)
+            listColumn.AddChild(MakeDraftCard(draft));
+    }
+
+    private static void StylePaperField(LineEdit edit)
+    {
+        var sb = new StyleBoxFlat { BgColor = new Color(0.99f, 0.97f, 0.93f) };
+        sb.SetCornerRadiusAll(12);
+        sb.SetBorderWidthAll(1);
+        sb.BorderColor = new Color(0.72f, 0.64f, 0.50f, 0.55f);
+        sb.ContentMarginLeft = 14;
+        sb.ContentMarginRight = 14;
+        edit.AddThemeStyleboxOverride("normal", sb);
+        edit.AddThemeStyleboxOverride("focus", sb);
+        edit.AddThemeColorOverride("font_color", InkDark);
+        edit.AddThemeColorOverride("font_placeholder_color", DraftGrey);
+        edit.AddThemeFontSizeOverride("font_size", 20);
+    }
+
+    private static void StylePaperButton(Button btn, bool primary)
+    {
+        var sb = new StyleBoxFlat
+        {
+            BgColor = primary ? new Color(0.72f, 0.52f, 0.22f) : new Color(0.96f, 0.92f, 0.84f),
+        };
+        sb.SetCornerRadiusAll(12);
+        btn.AddThemeStyleboxOverride("normal", sb);
+        btn.AddThemeStyleboxOverride("hover", sb);
+        btn.AddThemeStyleboxOverride("pressed", sb);
+        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        btn.AddThemeColorOverride("font_color", primary ? Colors.White : InkDark);
+        btn.AddThemeFontSizeOverride("font_size", 20);
+    }
+
+    private Button MakeDraftCard(NarrativeLedger.DraftSave draft)
+    {
+        var btn = new Button
+        {
+            CustomMinimumSize = new Vector2(0, 120),
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        var sb = new StyleBoxFlat { BgColor = new Color(0.975f, 0.952f, 0.886f) };
+        sb.SetCornerRadiusAll(14);
+        btn.AddThemeStyleboxOverride("normal", sb);
+        btn.AddThemeStyleboxOverride("hover", sb);
+        btn.AddThemeStyleboxOverride("pressed", sb);
+        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        col.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        col.OffsetLeft = 18;
+        col.OffsetRight = -18;
+        col.OffsetTop = 12;
+        btn.AddChild(col);
+        var title = new Label { Text = draft.Title, MouseFilter = MouseFilterEnum.Ignore };
+        title.AddThemeFontSizeOverride("font_size", 24);
+        title.AddThemeColorOverride("font_color", InkGrey);
+        col.AddChild(title);
+        var date = new Label { Text = draft.Date + " · 未发送", MouseFilter = MouseFilterEnum.Ignore };
+        date.AddThemeFontSizeOverride("font_size", 16);
+        date.AddThemeColorOverride("font_color", DraftGrey);
+        col.AddChild(date);
+        var body = new Label
+        {
+            Text = Truncate(draft.Text, 28),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        body.AddThemeFontSizeOverride("font_size", 18);
+        body.AddThemeColorOverride("font_color", InkGrey);
+        col.AddChild(body);
+        var captured = draft;
+        btn.Pressed += () => OpenDraft(captured);
+        return btn;
+    }
+
+    private void OpenDraft(NarrativeLedger.DraftSave draft)
+    {
+        openDraft = draft;
+        openNote = null;
+        detailDate.Text = draft.Date + " · 草稿 · 未发送";
+        detailTitle.Text = draft.Title;
+        foreach (var child in detailBody.GetChildren())
+            child.QueueFree();
+        var l = new Label
+        {
+            Text = draft.Text,
+            MouseFilter = MouseFilterEnum.Ignore,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        l.AddThemeFontSizeOverride("font_size", 24);
+        l.AddThemeColorOverride("font_color", new Color(0.22f, 0.19f, 0.14f));
+        detailBody.AddChild(l);
+        var echoes = NarrativeLedger.EchoNotesFor(draft);
+        detailFooter.Text = echoes.Count == 0 ? "还没有后来的回声。" : string.Join("\n", echoes);
+        detailFooter.AddThemeColorOverride("font_color", InkGrey);
+        detailView.Visible = true;
     }
 }

@@ -129,8 +129,11 @@ public static class WeChatData
                 if (picked < 0 || (p.RequiresValue >= 0 && picked != p.RequiresValue))
                     continue;
             }
+            if (!NarrativeLedger.TimingPostVisible(p) || !NarrativeLedger.DraftPostVisible(p))
+                continue;
             visible.Posts.Add(p);
         }
+        NarrativeLedger.ApplyMomentEchoes(visible);
         return visible;
     }
 
@@ -385,6 +388,13 @@ public class MomentPost
     /// </summary>
     public string RequiresChoice { get; set; } = "";
     public int RequiresValue { get; set; } = -1;
+
+    /// <summary>回复时机门控：要先在对应会话里选过马上回 / 晚点回 / 已读不回。</summary>
+    public string RequiresTimingChat { get; set; } = "";
+    public string RequiresTiming { get; set; } = "";
+
+    /// <summary>未发送草稿门控：草稿箱里留下过这一条才刷出来。</summary>
+    public string RequiresDraft { get; set; } = "";
 
     /// <summary>
     /// 玩家评论后作者回复的概率（第二十四轮 F34，0~1，默认 1.0 必回）。

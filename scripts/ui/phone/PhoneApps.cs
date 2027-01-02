@@ -123,7 +123,12 @@ public partial class MusicAppPage : PhoneAppPage
 
     private readonly List<Label> rowIndex = new();
     private readonly List<Label> rowTitles = new();
-    private readonly List<bool> rowLocked = new();
+    private readonly List<Label> rowLockedTags = new();
+    private readonly List<int> rowSongIndex = new();
+    private ScrollContainer songScroll;
+    private VBoxContainer songList;
+    private Button listenToggle;
+    private MusicExtrasPanel extras;
 
     public override void _Ready()
     {
@@ -137,7 +142,26 @@ public partial class MusicAppPage : PhoneAppPage
 
         BuildNowPlaying();
         BuildSongList();
+        BuildExtras();
         UpdateNowPlaying();
+    }
+
+    public override void OnShown()
+    {
+        RebuildSongList();
+        UpdateNowPlaying();
+    }
+
+    public override bool GoBack()
+    {
+        if (extras != null && extras.TryCloseOverlay())
+            return true;
+        if (extras != null && extras.ListenOn)
+        {
+            extras.StopListen();
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -150,10 +174,10 @@ public partial class MusicAppPage : PhoneAppPage
         disc = new VinylDisc { MouseFilter = MouseFilterEnum.Ignore };
         disc.AnchorLeft = 0.5f;
         disc.AnchorRight = 0.5f;
-        disc.OffsetLeft = -170;
-        disc.OffsetRight = 170;
-        disc.OffsetTop = 118;
-        disc.OffsetBottom = 458;
+        disc.OffsetLeft = -108;
+        disc.OffsetRight = 108;
+        disc.OffsetTop = 108;
+        disc.OffsetBottom = 324;
         AddChild(disc);
 
         // ---- 歌名 / 歌手 ----
@@ -166,8 +190,8 @@ public partial class MusicAppPage : PhoneAppPage
         npTitle.AnchorRight = 1f;
         npTitle.OffsetLeft = 40;
         npTitle.OffsetRight = -40;
-        npTitle.OffsetTop = 474;
-        npTitle.OffsetBottom = 514;
+        npTitle.OffsetTop = 328;
+        npTitle.OffsetBottom = 362;
         npTitle.AddThemeFontSizeOverride("font_size", 30);
         npTitle.AddThemeColorOverride("font_color", RowTitleColor);
         AddChild(npTitle);
@@ -181,8 +205,8 @@ public partial class MusicAppPage : PhoneAppPage
         npArtist.AnchorRight = 1f;
         npArtist.OffsetLeft = 40;
         npArtist.OffsetRight = -40;
-        npArtist.OffsetTop = 514;
-        npArtist.OffsetBottom = 544;
+        npArtist.OffsetTop = 362;
+        npArtist.OffsetBottom = 388;
         npArtist.AddThemeFontSizeOverride("font_size", 22);
         npArtist.AddThemeColorOverride("font_color", RowGreyColor);
         AddChild(npArtist);
@@ -198,8 +222,8 @@ public partial class MusicAppPage : PhoneAppPage
         seekBar.AnchorRight = 1f;
         seekBar.OffsetLeft = 44;
         seekBar.OffsetRight = -44;
-        seekBar.OffsetTop = 570;
-        seekBar.OffsetBottom = 606;
+        seekBar.OffsetTop = 396;
+        seekBar.OffsetBottom = 428;
         var sliderBg = new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0.10f) };
         sliderBg.SetCornerRadiusAll(3);
         sliderBg.ContentMarginTop = 8;
@@ -234,8 +258,8 @@ public partial class MusicAppPage : PhoneAppPage
         timeNow.AnchorLeft = 0f;
         timeNow.AnchorRight = 0.5f;
         timeNow.OffsetLeft = 48;
-        timeNow.OffsetTop = 608;
-        timeNow.OffsetBottom = 636;
+        timeNow.OffsetTop = 430;
+        timeNow.OffsetBottom = 454;
         timeNow.AddThemeFontSizeOverride("font_size", 20);
         timeNow.AddThemeColorOverride("font_color", RowGreyColor);
         AddChild(timeNow);
@@ -248,8 +272,8 @@ public partial class MusicAppPage : PhoneAppPage
         timeTotal.AnchorLeft = 0.5f;
         timeTotal.AnchorRight = 1f;
         timeTotal.OffsetRight = -48;
-        timeTotal.OffsetTop = 608;
-        timeTotal.OffsetBottom = 636;
+        timeTotal.OffsetTop = 430;
+        timeTotal.OffsetBottom = 454;
         timeTotal.AddThemeFontSizeOverride("font_size", 20);
         timeTotal.AddThemeColorOverride("font_color", RowGreyColor);
         AddChild(timeTotal);
@@ -264,21 +288,21 @@ public partial class MusicAppPage : PhoneAppPage
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
         var circle = new StyleBoxFlat { BgColor = NeteaseRed };
-        circle.SetCornerRadiusAll(46);
+        circle.SetCornerRadiusAll(38);
         var hover = new StyleBoxFlat { BgColor = NeteaseRed.Lightened(0.12f) };
-        hover.SetCornerRadiusAll(46);
+        hover.SetCornerRadiusAll(38);
         var pressedSb = new StyleBoxFlat { BgColor = NeteaseRed.Darkened(0.14f) };
-        pressedSb.SetCornerRadiusAll(46);
+        pressedSb.SetCornerRadiusAll(38);
         playBtn.AddThemeStyleboxOverride("normal", circle);
         playBtn.AddThemeStyleboxOverride("hover", hover);
         playBtn.AddThemeStyleboxOverride("pressed", pressedSb);
         playBtn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         playBtn.AnchorLeft = 0.5f;
         playBtn.AnchorRight = 0.5f;
-        playBtn.OffsetLeft = -46;
-        playBtn.OffsetRight = 46;
-        playBtn.OffsetTop = 656;
-        playBtn.OffsetBottom = 748;
+        playBtn.OffsetLeft = -38;
+        playBtn.OffsetRight = 38;
+        playBtn.OffsetTop = 462;
+        playBtn.OffsetBottom = 538;
         playBtn.GrowHorizontal = GrowDirection.Both;
         playBtn.Pressed += TogglePlay;
         AddChild(playBtn);
@@ -308,8 +332,8 @@ public partial class MusicAppPage : PhoneAppPage
         btn.AnchorRight = 0.5f;
         btn.OffsetLeft = offsetPx - 40;
         btn.OffsetRight = offsetPx + 40;
-        btn.OffsetTop = 660;
-        btn.OffsetBottom = 744;
+        btn.OffsetTop = 466;
+        btn.OffsetBottom = 534;
         btn.Pressed += () => SkipSong(forward);
         AddChild(btn);
         btn.AddChild(new SkipGlyph { Forward = forward });
@@ -337,10 +361,77 @@ public partial class MusicAppPage : PhoneAppPage
         title.AddThemeFontSizeOverride("font_size", 24);
         title.AddThemeColorOverride("font_color", new Color(0.35f, 0.35f, 0.38f));
         title.OffsetLeft = 30;
-        title.OffsetTop = 768;
-        title.OffsetRight = 300;
-        title.OffsetBottom = 802;
+        title.OffsetTop = 548;
+        title.OffsetRight = 220;
+        title.OffsetBottom = 580;
         AddChild(title);
+
+        listenToggle = new Button
+        {
+            Text = MusicExtras.Data.ListenTogether.ToggleSend,
+            MouseFilter = MouseFilterEnum.Stop,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        var listenNormal = new StyleBoxFlat { BgColor = new Color(0.96f, 0.90f, 0.88f) };
+        listenNormal.SetCornerRadiusAll(14);
+        var listenHover = new StyleBoxFlat { BgColor = new Color(0.94f, 0.84f, 0.80f) };
+        listenHover.SetCornerRadiusAll(14);
+        listenToggle.AddThemeStyleboxOverride("normal", listenNormal);
+        listenToggle.AddThemeStyleboxOverride("hover", listenHover);
+        listenToggle.AddThemeStyleboxOverride("pressed", listenHover);
+        listenToggle.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        listenToggle.AddThemeFontSizeOverride("font_size", 18);
+        listenToggle.AddThemeColorOverride("font_color", new Color(0.55f, 0.22f, 0.22f));
+        listenToggle.AnchorLeft = 1f;
+        listenToggle.AnchorRight = 1f;
+        listenToggle.OffsetLeft = -340;
+        listenToggle.OffsetRight = -24;
+        listenToggle.OffsetTop = 544;
+        listenToggle.OffsetBottom = 584;
+        listenToggle.GrowHorizontal = GrowDirection.Begin;
+        listenToggle.Pressed += OnListenToggle;
+        AddChild(listenToggle);
+
+        songScroll = new ScrollContainer { MouseFilter = MouseFilterEnum.Stop };
+        songScroll.AnchorRight = 1f;
+        songScroll.AnchorBottom = 1f;
+        songScroll.OffsetTop = 592;
+        songScroll.OffsetBottom = -8;
+        songScroll.GrowHorizontal = GrowDirection.Both;
+        songScroll.GrowVertical = GrowDirection.Both;
+        songScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
+        AddChild(songScroll);
+
+        songList = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        songList.AddThemeConstantOverride("separation", 8);
+        var listWrap = UiKit.WrapMargin(songList, 24, 0, 24, 16);
+        listWrap.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        songScroll.AddChild(listWrap);
+
+        RebuildSongList();
+    }
+
+    private void BuildExtras()
+    {
+        extras = new MusicExtrasPanel();
+        extras.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        extras.ToastRequested += Toast;
+        extras.CassetteRepaired += OnCassetteRepaired;
+        extras.BindListenToggle(listenToggle);
+        extras.ListenToggled += OnListenToggled;
+        AddChild(extras);
+    }
+
+    private void RebuildSongList()
+    {
+        if (songList == null)
+            return;
+        foreach (var child in songList.GetChildren())
+            child.QueueFree();
+        rowIndex.Clear();
+        rowTitles.Clear();
+        rowLockedTags.Clear();
+        rowSongIndex.Clear();
 
         int chapter = GameManager.Instance?.StoryChapter ?? 0;
         var songs = PhoneData.Data.Music.Songs;
@@ -351,10 +442,12 @@ public partial class MusicAppPage : PhoneAppPage
             if (s.AfterChapter > chapter)
                 continue;
 
+            bool locked = MusicExtras.IsSongLocked(s);
             var row = new Button
             {
                 MouseFilter = MouseFilterEnum.Stop,
                 MouseDefaultCursorShape = CursorShape.PointingHand,
+                CustomMinimumSize = new Vector2(0, 88),
             };
             var normal = new StyleBoxFlat { BgColor = Colors.White };
             normal.SetCornerRadiusAll(16);
@@ -366,18 +459,11 @@ public partial class MusicAppPage : PhoneAppPage
             row.AddThemeStyleboxOverride("hover", hover);
             row.AddThemeStyleboxOverride("pressed", pressedSb);
             row.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-            row.AnchorRight = 1f;
-            row.OffsetLeft = 24;
-            row.OffsetRight = -24;
-            row.OffsetTop = 810 + i * 96;
-            row.OffsetBottom = row.OffsetTop + 88;
-            row.GrowHorizontal = GrowDirection.Both;
             row.Pressed += () => PlaySong(idx);
-            AddChild(row);
+            songList.AddChild(row);
 
             var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             line.AddThemeConstantOverride("separation", 16);
-            // 行是 Button（不是容器），内容层必须自己锚定铺满——顺带把内容垂直居中
             var lineWrap = UiKit.WrapMargin(line, 20, 0, 18, 0);
             lineWrap.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             row.AddChild(lineWrap);
@@ -417,7 +503,7 @@ public partial class MusicAppPage : PhoneAppPage
 
             var a = new Label
             {
-                Text = s.Artist,
+                Text = MusicExtras.PlayArtist(s),
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 MouseFilter = MouseFilterEnum.Ignore,
             };
@@ -425,20 +511,19 @@ public partial class MusicAppPage : PhoneAppPage
             a.AddThemeColorOverride("font_color", RowGreyColor);
             col.AddChild(a);
 
-            if (s.Locked)
+            var lockedTag = new Label
             {
-                var lockedTag = new Label
-                {
-                    Text = DataStore.Text("phone.music.locked_tag"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                    MouseFilter = MouseFilterEnum.Ignore,
-                };
-                lockedTag.AddThemeFontSizeOverride("font_size", 20);
-                lockedTag.AddThemeColorOverride("font_color", new Color(0.72f, 0.72f, 0.75f));
-                line.AddChild(lockedTag);
-            }
-            rowLocked.Add(s.Locked);
+                Text = DataStore.Text("phone.music.locked_tag"),
+                VerticalAlignment = VerticalAlignment.Center,
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                MouseFilter = MouseFilterEnum.Ignore,
+                Visible = locked,
+            };
+            lockedTag.AddThemeFontSizeOverride("font_size", 20);
+            lockedTag.AddThemeColorOverride("font_color", new Color(0.72f, 0.72f, 0.75f));
+            line.AddChild(lockedTag);
+            rowLockedTags.Add(lockedTag);
+            rowSongIndex.Add(idx);
         }
     }
 
@@ -451,8 +536,15 @@ public partial class MusicAppPage : PhoneAppPage
             return;
         var s = songs[index];
 
-        var loaded = !string.IsNullOrEmpty(s.File) ? GD.Load<AudioStream>(s.File) : null;
-        if (s.Locked || loaded == null)
+        if (MusicExtras.IsCassette(s) && MusicExtras.IsSongLocked(s))
+        {
+            extras?.OpenRepair();
+            return;
+        }
+
+        string file = MusicExtras.PlayFile(s);
+        var loaded = !string.IsNullOrEmpty(file) ? GD.Load<AudioStream>(file) : null;
+        if (MusicExtras.IsSongLocked(s) || loaded == null)
         {
             Toast(!string.IsNullOrEmpty(s.Hint) ? s.Hint : DataStore.Text("phone.music.locked_tag"));
             return;
@@ -477,6 +569,7 @@ public partial class MusicAppPage : PhoneAppPage
         lastShownTime = "";
         // 手机里的歌一响，章节 BGM 让位（收起手机 / 暂停时还回去）
         AudioManager.Instance?.SetBgmDuck(-60f);
+        extras?.SyncListenSong(s, true);
         UpdateNowPlaying();
     }
 
@@ -493,7 +586,7 @@ public partial class MusicAppPage : PhoneAppPage
         for (int i = 0; i < songs.Count; i++)
         {
             idx = (idx + dir + songs.Count) % songs.Count;
-            if (!songs[idx].Locked && songs[idx].AfterChapter <= chapter)
+            if (!MusicExtras.IsSongLocked(songs[idx]) && songs[idx].AfterChapter <= chapter)
             {
                 PlaySong(idx);
                 return;
@@ -541,6 +634,7 @@ public partial class MusicAppPage : PhoneAppPage
             lastShownTime = now;
             timeNow.Text = now;
         }
+        extras?.TickListenClock((float)player.GetPlaybackPosition());
     }
 
     public override void _ExitTree()
@@ -562,23 +656,79 @@ public partial class MusicAppPage : PhoneAppPage
         if (s == null)
             return;
         npTitle.Text = string.IsNullOrEmpty(s.Title) ? DataStore.Text("phone.music.nothing") : s.Title;
-        npArtist.Text = s.Artist;
-        bool hasCover = !string.IsNullOrEmpty(s.Cover) && ResourceLoader.Exists(s.Cover);
-        disc.Cover = hasCover ? GD.Load<Texture2D>(s.Cover) : null;
+        npArtist.Text = MusicExtras.PlayArtist(s);
+        string cover = MusicExtras.PlayCover(s);
+        bool hasCover = !string.IsNullOrEmpty(cover) && ResourceLoader.Exists(cover);
+        disc.Cover = hasCover ? GD.Load<Texture2D>(cover) : null;
         disc.Spinning = player != null && player.Playing && !player.StreamPaused;
         disc.QueueRedraw();
 
+        var songsNow = PhoneData.Data.Music.Songs;
         for (int i = 0; i < rowTitles.Count; i++)
         {
-            bool playing = i == currentIndex;
-            bool locked = i < rowLocked.Count && rowLocked[i];
+            int songIdx = i < rowSongIndex.Count ? rowSongIndex[i] : i;
+            bool playing = songIdx == currentIndex;
+            bool locked = songIdx >= 0 && songIdx < songsNow.Count && MusicExtras.IsSongLocked(songsNow[songIdx]);
             Color titleColor = locked ? new Color(0.62f, 0.62f, 0.65f)
                 : playing ? NeteaseRed : RowTitleColor;
             Color indexColor = locked ? new Color(0.72f, 0.72f, 0.75f)
                 : playing ? NeteaseRed : RowGreyColor;
             rowTitles[i].AddThemeColorOverride("font_color", titleColor);
             rowIndex[i].AddThemeColorOverride("font_color", indexColor);
+            if (i < rowLockedTags.Count)
+                rowLockedTags[i].Visible = locked;
         }
+    }
+
+    private void OnListenToggled()
+    {
+        if (songScroll != null)
+            songScroll.Visible = extras == null || !extras.ListenOn;
+    }
+
+    private void OnListenToggle()
+    {
+        var songs = PhoneData.Data.Music.Songs;
+        PhoneData.SongEntry song = currentIndex >= 0 && currentIndex < songs.Count ? songs[currentIndex] : null;
+        bool playable = song != null && !MusicExtras.IsSongLocked(song) && player?.Stream != null;
+        extras?.ToggleListen(song, playable);
+    }
+
+    private void OnCassetteRepaired()
+    {
+        RebuildSongList();
+        int cassette = FindCassetteIndex();
+        if (cassette >= 0)
+            PlaySong(cassette);
+        UpdateNowPlaying();
+    }
+
+    private static int FindCassetteIndex()
+    {
+        var songs = PhoneData.Data.Music.Songs;
+        for (int i = 0; i < songs.Count; i++)
+            if (MusicExtras.IsCassette(songs[i]))
+                return i;
+        return -1;
+    }
+
+    /// <summary>验收截图：打开受潮卡带修理台。</summary>
+    public void QaOpenCassetteRepair()
+    {
+        extras?.OpenRepair();
+    }
+
+    /// <summary>验收截图：修好卡带并开始播放。</summary>
+    public void QaFinishCassetteRepair()
+    {
+        extras?.QaCompleteRepairSteps();
+    }
+
+    /// <summary>验收截图：播第一首能放的歌并打开一起听。</summary>
+    public void QaStartListenTogether()
+    {
+        PlaySong(0);
+        OnListenToggle();
     }
 }
 
@@ -745,13 +895,42 @@ public partial class AlbumAppPage : PhoneAppPage
         progressLabel.AddThemeColorOverride("font_color", new Color(0.38f, 0.38f, 0.42f));
         progressLabel.AnchorRight = 1f;
         progressLabel.OffsetTop = 100;
-        progressLabel.OffsetBottom = 132;
+        progressLabel.OffsetBottom = 128;
         AddChild(progressLabel);
+
+        var scrapBtn = new Button
+        {
+            Text = "做一页手账",
+            FocusMode = FocusModeEnum.All,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        scrapBtn.AddThemeFontSizeOverride("font_size", 20);
+        scrapBtn.AddThemeColorOverride("font_color", new Color(0.28f, 0.18f, 0.10f));
+        var scrapIdle = new StyleBoxFlat { BgColor = new Color(0.96f, 0.86f, 0.68f, 0.96f) };
+        scrapIdle.SetCornerRadiusAll(12);
+        scrapIdle.ContentMarginLeft = scrapIdle.ContentMarginRight = 16;
+        scrapIdle.ContentMarginTop = scrapIdle.ContentMarginBottom = 6;
+        var scrapHover = new StyleBoxFlat { BgColor = new Color(0.98f, 0.90f, 0.74f, 1f) };
+        scrapHover.SetCornerRadiusAll(12);
+        scrapHover.ContentMarginLeft = scrapHover.ContentMarginRight = 16;
+        scrapHover.ContentMarginTop = scrapHover.ContentMarginBottom = 6;
+        scrapBtn.AddThemeStyleboxOverride("normal", scrapIdle);
+        scrapBtn.AddThemeStyleboxOverride("hover", scrapHover);
+        scrapBtn.AddThemeStyleboxOverride("pressed", scrapHover);
+        scrapBtn.AddThemeStyleboxOverride("focus", scrapIdle);
+        scrapBtn.AnchorLeft = 0.5f;
+        scrapBtn.AnchorRight = 0.5f;
+        scrapBtn.OffsetLeft = -110;
+        scrapBtn.OffsetRight = 110;
+        scrapBtn.OffsetTop = 130;
+        scrapBtn.OffsetBottom = 168;
+        scrapBtn.Pressed += OpenScrapbook;
+        AddChild(scrapBtn);
 
         var pad = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
         pad.AnchorRight = 1f;
         pad.AnchorBottom = 1f;
-        pad.OffsetTop = 140;
+        pad.OffsetTop = 176;
         pad.OffsetBottom = -18;
         pad.GrowHorizontal = GrowDirection.Both;
         pad.GrowVertical = GrowDirection.Both;
@@ -953,7 +1132,40 @@ public partial class AlbumAppPage : PhoneAppPage
             CloseViewer();
             return true;
         }
+        var host = ScrapbookHost();
+        var scrap = host?.GetNodeOrNull<Control>("ScrapbookOverlay");
+        if (scrap != null)
+        {
+            scrap.QueueFree();
+            return true;
+        }
         return false;
+    }
+
+    private void OpenScrapbook()
+    {
+        var host = ScrapbookHost();
+        if (host == null)
+        {
+            Toast("这会儿打不开手账。");
+            return;
+        }
+        ScrapbookOverlay.Show(host);
+    }
+
+    private Control ScrapbookHost()
+    {
+        if (GetTree()?.CurrentScene is Control scene)
+            return scene;
+        Node n = this;
+        Control last = this;
+        while (n != null)
+        {
+            if (n is Control c)
+                last = c;
+            n = n.GetParent();
+        }
+        return last;
     }
 }
 
