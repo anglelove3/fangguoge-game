@@ -1,0 +1,66 @@
+{
+  "title": "后来",
+  "subtitle": "把走过的四张照片，贴成一页手账。",
+  "emptySlot": "还空着",
+  "emptyAlbum": "相册里还没有可以贴上的照片。先把这一路再走一段。",
+  "customPlaceholder": "写一句自己的话",
+  "customMaxLength": 28,
+  "papers": [
+    {
+      "id": "cream",
+      "name": "暖奶油手账纸",
+      "paper": "#F6EBD4",
+      "paperDeep": "#EBD9B8",
+      "ink": "#3D2918",
+      "inkSoft": "#6A4E34",
+      "tape": "#F3E2B8",
+      "polaroid": "#FFFaf2",
+      "stamp": "#B85A3A"
+    },
+    {
+      "id": "rain",
+      "name": "雨夜蓝灰纸",
+      "paper": "#C9D3DC",
+      "paperDeep": "#B4C0CB",
+      "ink": "#243040",
+      "inkSoft": "#4A5A6A",
+      "tape": "#D7E0E6",
+      "polaroid": "#F4F7F8",
+      "stamp": "#3E5870"
+    },
+    {
+      "id": "kraft",
+      "name": "晴天牛皮纸",
+      "paper": "#D4B483",
+      "paperDeep": "#C4A06C",
+      "ink": "#3A2A18",
+      "inkSoft": "#5C4630",
+      "tape": "#E8D3A4",
+      "polaroid": "#F7EFE0",
+      "stamp": "#8A4A28"
+    }
+  ],
+  "stamps": [
+    { "id": "sunny", "name": "晴天邮戳", "glyph": "晴", "hint": "天气真的晴了" },
+    { "id": "drizzle", "name": "小雨", "glyph": "雨", "hint": "雨点还敲在棚子上" },
+    { "id": "km99", "name": "99km 里程章", "glyph": "99", "hint": "一条省道直着往南" },
+    { "id": "nanchang", "name": "南昌车票", "glyph": "票", "hint": "四个小时的车程" },
+    { "id": "shells", "name": "一对贝壳", "glyph": "贝", "hint": "回家就能看见海" },
+    { "id": "ginkgo", "name": "银杏叶", "glyph": "杏", "hint": "叶子落下来的时候" }
+  ],
+  "captions": [
+    { "id": "later_sunny", "text": "后来，天气真的晴了。" },
+    { "id": "rain_paper", "text": "雨停之后，纸还是潮的。" },
+    { "id": "south_road", "text": "九十九公里，风一直往南。" },
+    { "id": "ticket_fold", "text": "车票对折，路还坐在桌上。" },
+    { "id": "shell_home", "text": "一对贝壳，回家就能看见海。" },
+    { "id": "ginkgo_quiet", "text": "银杏落下来的时候，我们都没说话。" },
+    { "id": "keep_page", "text": "这一页，留给后来的人看。" },
+    { "id": "four_photos", "text": "四张照片，刚好够把后来贴住。" }
+  ],
+  "defaults": {
+    "paperId": "cream",
+    "stampId": "sunny",
+    "captionId": "later_sunny"
+  }
+}

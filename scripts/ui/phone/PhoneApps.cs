@@ -745,13 +745,42 @@ public partial class AlbumAppPage : PhoneAppPage
         progressLabel.AddThemeColorOverride("font_color", new Color(0.38f, 0.38f, 0.42f));
         progressLabel.AnchorRight = 1f;
         progressLabel.OffsetTop = 100;
-        progressLabel.OffsetBottom = 132;
+        progressLabel.OffsetBottom = 128;
         AddChild(progressLabel);
+
+        var scrapBtn = new Button
+        {
+            Text = "做一页手账",
+            FocusMode = FocusModeEnum.All,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        scrapBtn.AddThemeFontSizeOverride("font_size", 20);
+        scrapBtn.AddThemeColorOverride("font_color", new Color(0.28f, 0.18f, 0.10f));
+        var scrapIdle = new StyleBoxFlat { BgColor = new Color(0.96f, 0.86f, 0.68f, 0.96f) };
+        scrapIdle.SetCornerRadiusAll(12);
+        scrapIdle.ContentMarginLeft = scrapIdle.ContentMarginRight = 16;
+        scrapIdle.ContentMarginTop = scrapIdle.ContentMarginBottom = 6;
+        var scrapHover = new StyleBoxFlat { BgColor = new Color(0.98f, 0.90f, 0.74f, 1f) };
+        scrapHover.SetCornerRadiusAll(12);
+        scrapHover.ContentMarginLeft = scrapHover.ContentMarginRight = 16;
+        scrapHover.ContentMarginTop = scrapHover.ContentMarginBottom = 6;
+        scrapBtn.AddThemeStyleboxOverride("normal", scrapIdle);
+        scrapBtn.AddThemeStyleboxOverride("hover", scrapHover);
+        scrapBtn.AddThemeStyleboxOverride("pressed", scrapHover);
+        scrapBtn.AddThemeStyleboxOverride("focus", scrapIdle);
+        scrapBtn.AnchorLeft = 0.5f;
+        scrapBtn.AnchorRight = 0.5f;
+        scrapBtn.OffsetLeft = -110;
+        scrapBtn.OffsetRight = 110;
+        scrapBtn.OffsetTop = 130;
+        scrapBtn.OffsetBottom = 168;
+        scrapBtn.Pressed += OpenScrapbook;
+        AddChild(scrapBtn);
 
         var pad = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
         pad.AnchorRight = 1f;
         pad.AnchorBottom = 1f;
-        pad.OffsetTop = 140;
+        pad.OffsetTop = 176;
         pad.OffsetBottom = -18;
         pad.GrowHorizontal = GrowDirection.Both;
         pad.GrowVertical = GrowDirection.Both;
@@ -953,7 +982,40 @@ public partial class AlbumAppPage : PhoneAppPage
             CloseViewer();
             return true;
         }
+        var host = ScrapbookHost();
+        var scrap = host?.GetNodeOrNull<Control>("ScrapbookOverlay");
+        if (scrap != null)
+        {
+            scrap.QueueFree();
+            return true;
+        }
         return false;
+    }
+
+    private void OpenScrapbook()
+    {
+        var host = ScrapbookHost();
+        if (host == null)
+        {
+            Toast("这会儿打不开手账。");
+            return;
+        }
+        ScrapbookOverlay.Show(host);
+    }
+
+    private Control ScrapbookHost()
+    {
+        if (GetTree()?.CurrentScene is Control scene)
+            return scene;
+        Node n = this;
+        Control last = this;
+        while (n != null)
+        {
+            if (n is Control c)
+                last = c;
+            n = n.GetParent();
+        }
+        return last;
     }
 }
 

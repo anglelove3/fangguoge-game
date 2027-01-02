@@ -56,7 +56,7 @@ public static class MemoryGallery
         body.AddChild(pages);
 
         Control stills = BuildStillsPage();
-        Control endings = BuildEndingsPage();
+        Control endings = BuildEndingsPage(host);
         Control music = BuildHintPage("留声机", "九首这一路听过的曲子。点下面打开留声机试听。", () => Jukebox.Show(host));
         Control letters = BuildHintPage("深夜的信",
             SidePlay.HasLetter ? "写过的信还在。点下面再读一遍。" : "还没有写完的信。走到能写信的章节后，生活抽屉里可以写。",
@@ -152,7 +152,7 @@ public static class MemoryGallery
         return card;
     }
 
-    private static Control BuildEndingsPage()
+    private static Control BuildEndingsPage(Control host)
     {
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 10);
@@ -183,6 +183,15 @@ public static class MemoryGallery
             lab.AddThemeColorOverride("font_color", seen ? PaperUi.Ink : PaperUi.Muted);
             box.AddChild(lab);
         }
+        var scrap = new Button
+        {
+            Text = "做一页手账",
+            FocusMode = Control.FocusModeEnum.All,
+            CustomMinimumSize = new Vector2(180, 44),
+        };
+        PaperUi.StyleDrawerRow(scrap, 20, false);
+        scrap.Pressed += () => ScrapbookOverlay.Show(host);
+        box.AddChild(scrap);
         return margin;
     }
 
