@@ -1,0 +1,705 @@
+{
+  "title": "时间线与分叉树",
+  "subtitle": "走过的墨点还在。没走到的分叉，只留一句不剧透的线索。",
+  "nodes": [
+    {
+      "id": "ch00",
+      "kind": "chapter",
+      "chapterId": 0,
+      "title": "序章 · 那首歌",
+      "summary": "耳机里那首歌循环到副歌。有些称呼，是从这一晚开始的。",
+      "branchConditionKey": "growth_done_0",
+      "seenHint": "那首歌还在循环。你已经从这里出发过。",
+      "lockedHint": "故事从一首还没听完的歌开始。",
+      "parentId": "",
+      "replayChoice": "",
+      "replayChapterId": "prologue",
+      "x": 20,
+      "y": 18
+    },
+    {
+      "id": "ch01",
+      "kind": "chapter",
+      "chapterId": 1,
+      "title": "第一章 · 都行",
+      "summary": "菜单翻过来的时候，有人把决定权轻轻放下。",
+      "branchConditionKey": "growth_done_1",
+      "seenHint": "那一桌菜，你已经点过一次。",
+      "lockedHint": "有一顿饭，还没轮到你开口。",
+      "parentId": "",
+      "replayChoice": "ch01_order_food",
+      "replayChapterId": "ch01",
+      "x": 212,
+      "y": 18
+    },
+    {
+      "id": "ch02",
+      "kind": "chapter",
+      "chapterId": 2,
+      "title": "第二章 · 一千公里",
+      "summary": "窗上有雾。一千公里之外，消息还亮着。",
+      "branchConditionKey": "growth_done_2",
+      "seenHint": "窗雾擦过，那条消息你回过了。",
+      "lockedHint": "车窗外还有一层没擦开的雾。",
+      "parentId": "",
+      "replayChoice": "ch02_reply",
+      "replayChapterId": "ch02",
+      "x": 404,
+      "y": 18
+    },
+    {
+      "id": "ch03",
+      "kind": "chapter",
+      "chapterId": 3,
+      "title": "第三章 · 天平",
+      "summary": "天平两端放着回忆和补偿。有一把钥匙，可以推过去，也可以收回来。",
+      "branchConditionKey": "growth_done_3",
+      "seenHint": "天平歪过一次。钥匙和刀，都还记在这一章。",
+      "lockedHint": "有一架天平，还没被你碰过。",
+      "parentId": "",
+      "replayChoice": "ch03_breakup",
+      "replayChapterId": "ch03",
+      "x": 596,
+      "y": 18
+    },
+    {
+      "id": "ch03_key",
+      "kind": "branch",
+      "chapterId": 3,
+      "title": "天平 · 钥匙收回",
+      "summary": "手边那串钥匙，推过去或收回来，后面的重量会不一样。",
+      "branchConditionKey": "key_taken_back",
+      "seenHint": "那把钥匙，你已经做过一次决定。",
+      "lockedHint": "天平旁边还有一串钥匙，等你伸手。",
+      "parentId": "ch03",
+      "replayChoice": "",
+      "replayChapterId": "ch03",
+      "x": 548,
+      "y": 108
+    },
+    {
+      "id": "ch03_blades",
+      "kind": "branch",
+      "chapterId": 3,
+      "title": "天平 · 心脏拔刀",
+      "summary": "黑暗里有刀扎进来。拔不拔，心跳都还在。",
+      "branchConditionKey": "heart_pulled",
+      "seenHint": "那些刀，你已经面对过一次。",
+      "lockedHint": "有一段心跳，还藏在天平后面。",
+      "parentId": "ch03",
+      "replayChoice": "",
+      "replayChapterId": "ch03",
+      "x": 712,
+      "y": 108
+    },
+    {
+      "id": "ch04",
+      "kind": "chapter",
+      "chapterId": 4,
+      "title": "第四章 · 星月",
+      "summary": "喷泉边上，有一只手快要滑走。抓住或松开，都是你自己的。",
+      "branchConditionKey": "growth_done_4",
+      "seenHint": "星月广场那一晚，你已经走过。",
+      "lockedHint": "夜里还有一座喷泉，水声还没停。",
+      "parentId": "",
+      "replayChoice": "",
+      "replayChapterId": "ch04",
+      "x": 788,
+      "y": 18
+    },
+    {
+      "id": "ch05",
+      "kind": "chapter",
+      "chapterId": 5,
+      "title": "第五章 · 晚安",
+      "summary": "备忘录里写着一句晚安。手机里还有一个可以自己翻开的空间。",
+      "branchConditionKey": "growth_done_5",
+      "seenHint": "那句晚安，你已经决定发或不发。",
+      "lockedHint": "有一晚，屏幕还会再亮一次。",
+      "parentId": "",
+      "replayChoice": "ch05_goodnight",
+      "replayChapterId": "ch05",
+      "x": 980,
+      "y": 18
+    },
+    {
+      "id": "ch05_qq",
+      "kind": "branch",
+      "chapterId": 5,
+      "title": "晚安 · QQ空间",
+      "summary": "伤害有时不是别人告诉你的，是你自己翻到的。",
+      "branchConditionKey": "qq_discovered",
+      "seenHint": "那个空间，你已经打开过。",
+      "lockedHint": "手机里还有一页，可以自己点开。",
+      "parentId": "ch05",
+      "replayChoice": "",
+      "replayChapterId": "ch05",
+      "x": 986,
+      "y": 108
+    },
+    {
+      "id": "ch06",
+      "kind": "chapter",
+      "chapterId": 6,
+      "title": "第六章 · 最近还好吗",
+      "summary": "凌晨一点半，有人问你最近还好吗。",
+      "branchConditionKey": "growth_done_6",
+      "seenHint": "那条夜里的消息，你已经回过。",
+      "lockedHint": "有一条消息，会在很晚的时候亮起来。",
+      "parentId": "",
+      "replayChoice": "ch06_night",
+      "replayChapterId": "ch06",
+      "x": 20,
+      "y": 200
+    },
+    {
+      "id": "ch07",
+      "kind": "chapter",
+      "chapterId": 7,
+      "title": "第七章 · 来了就行",
+      "summary": "群里喊你聚会。窗外落着雨，来了就行。",
+      "branchConditionKey": "growth_done_7",
+      "seenHint": "那场聚会，你已经回过话。",
+      "lockedHint": "有一场雨，还在窗外等你。",
+      "parentId": "",
+      "replayChoice": "ch07_comfort",
+      "replayChapterId": "ch07",
+      "x": 212,
+      "y": 200
+    },
+    {
+      "id": "ch08",
+      "kind": "chapter",
+      "chapterId": 8,
+      "title": "第八章 · 放过自己",
+      "summary": "河边的选项之外，还有一种回答：什么都不选，只看河水。",
+      "branchConditionKey": "growth_done_8",
+      "seenHint": "河边那一晚，你已经坐过。",
+      "lockedHint": "有一条河，水还在流。",
+      "parentId": "",
+      "replayChoice": "ch08_reply",
+      "replayChapterId": "ch08",
+      "x": 404,
+      "y": 200
+    },
+    {
+      "id": "ch08_river",
+      "kind": "branch",
+      "chapterId": 8,
+      "title": "河边 · 超时沉默",
+      "summary": "到点还没选，河水继续流。沉默也是一种回答。",
+      "branchConditionKey": "river_wait",
+      "seenHint": "在河边，你什么都没选，只看了很久的河水。",
+      "lockedHint": "河边的选项，也可以一直不点。",
+      "parentId": "ch08",
+      "replayChoice": "ch08_river",
+      "replayChapterId": "ch08",
+      "x": 410,
+      "y": 290
+    },
+    {
+      "id": "ch09",
+      "kind": "chapter",
+      "chapterId": 9,
+      "title": "第九章 · 三点水",
+      "summary": "包厢里只剩两张空椅子。台球桌上，手心会发潮。",
+      "branchConditionKey": "growth_done_9",
+      "seenHint": "那一杆，你已经打过。",
+      "lockedHint": "还有一张桌子，灯还没亮。",
+      "parentId": "",
+      "replayChoice": "ch09_seat",
+      "replayChapterId": "ch09",
+      "x": 596,
+      "y": 200
+    },
+    {
+      "id": "ch10",
+      "kind": "chapter",
+      "chapterId": 10,
+      "title": "第十章 · 还想再见",
+      "summary": "删了三遍之后发出去的那一句，决定了再见从哪里开始。",
+      "branchConditionKey": "growth_done_10",
+      "seenHint": "那句还想再见，你已经发出去过。",
+      "lockedHint": "有一次见面，还停在草稿里。",
+      "parentId": "",
+      "replayChoice": "ch10_draft",
+      "replayChapterId": "ch10",
+      "x": 788,
+      "y": 200
+    },
+    {
+      "id": "ch11",
+      "kind": "chapter",
+      "chapterId": 11,
+      "title": "第十一章 · 置顶",
+      "summary": "会话被按到最上面。通讯录里还有一个旧头像。",
+      "branchConditionKey": "growth_done_11",
+      "seenHint": "置顶之后的那些夜晚，你已经走过。",
+      "lockedHint": "有一栏会话，还没被按到最上面。",
+      "parentId": "",
+      "replayChoice": "ch11_busy",
+      "replayChapterId": "ch11",
+      "x": 980,
+      "y": 200
+    },
+    {
+      "id": "ch11_ex",
+      "kind": "branch",
+      "chapterId": 11,
+      "title": "置顶 · 前女友微信",
+      "summary": "手指停在那个头像上。删掉，或留着，都是一种放下。",
+      "branchConditionKey": "ex_wechat",
+      "seenHint": "那个旧头像，你已经决定删或不删。",
+      "lockedHint": "通讯录里还有一个很久没点开的人。",
+      "parentId": "ch11",
+      "replayChoice": "ch11_ex_wechat",
+      "replayChapterId": "ch11",
+      "x": 986,
+      "y": 290
+    },
+    {
+      "id": "ch12",
+      "kind": "chapter",
+      "chapterId": 12,
+      "title": "第十二章 · 向南",
+      "summary": "九十九公里的路。油表见底时，稳一点，或赌一把。",
+      "branchConditionKey": "growth_done_12",
+      "seenHint": "向南的那一程，你已经骑过。",
+      "lockedHint": "还有一条公路，油表还是满的。",
+      "parentId": "",
+      "replayChoice": "ch12_why",
+      "replayChapterId": "ch12",
+      "x": 20,
+      "y": 382
+    },
+    {
+      "id": "ch12_charge",
+      "kind": "branch",
+      "chapterId": 12,
+      "title": "向南 · 九十九公里加油",
+      "summary": "前方三公里有站，下一家在十二公里外。这个选择会带到下一章的街口。",
+      "branchConditionKey": "ch12_charge1",
+      "seenHint": "油量见底的上午，你已经做过一次抉择。",
+      "lockedHint": "公路上还有一次加油，会改写后面的路。",
+      "parentId": "ch12",
+      "replayChoice": "ch12_charge1",
+      "replayChapterId": "ch12",
+      "x": 26,
+      "y": 472
+    },
+    {
+      "id": "ch13",
+      "kind": "chapter",
+      "chapterId": 13,
+      "title": "第十三章 · 十里长亭",
+      "summary": "最后一百米。走了两步，身后她还站在原地。",
+      "branchConditionKey": "growth_done_13",
+      "seenHint": "长亭那一面，你已经见过。",
+      "lockedHint": "还有一段路，终点站着一个人。",
+      "parentId": "",
+      "replayChoice": "ch13_firstword",
+      "replayChapterId": "ch13",
+      "x": 212,
+      "y": 382
+    },
+    {
+      "id": "ch13_lookback",
+      "kind": "branch",
+      "chapterId": 13,
+      "title": "长亭 · 回头或不回头",
+      "summary": "走之前最后一次。回头看她一眼，或不回头一直往前走。",
+      "branchConditionKey": "ch13_lookback",
+      "seenHint": "分别的那两步，你已经选过回头或不回头。",
+      "lockedHint": "走出去之后，还有一次可以回头。",
+      "parentId": "ch13",
+      "replayChoice": "ch13_lookback",
+      "replayChapterId": "ch13",
+      "x": 218,
+      "y": 472
+    },
+    {
+      "id": "ch18",
+      "kind": "chapter",
+      "chapterId": 18,
+      "title": "约会 · 只有两个人",
+      "summary": "玻璃房里只有两个人。饭桌上要守住一场冷场。",
+      "branchConditionKey": "growth_done_18",
+      "seenHint": "那一桌冷场，你已经守过。",
+      "lockedHint": "还有一顿只有两个人的饭。",
+      "parentId": "",
+      "replayChoice": "ch18_notice",
+      "replayChapterId": "ch18",
+      "x": 404,
+      "y": 382
+    },
+    {
+      "id": "ch18_cold",
+      "kind": "branch",
+      "chapterId": 18,
+      "title": "约会 · 冷场评级",
+      "summary": "冷场保卫战只评Ｓ、Ａ、Ｂ，不记输。评级会改写后面的备注和合照。",
+      "branchConditionKey": "ch18_cold",
+      "seenHint": "那一桌的评级，已经写进你的后来。",
+      "lockedHint": "饭桌上还有一场没有分数的仗。",
+      "parentId": "ch18",
+      "replayChoice": "",
+      "replayChapterId": "ch18",
+      "x": 410,
+      "y": 472
+    },
+    {
+      "id": "ch14",
+      "kind": "chapter",
+      "chapterId": 14,
+      "title": "第十四章 · 不算了",
+      "summary": "她第一次来你的学校。心跳被说破的时候，你可以承认、嘴硬，或把耳机分她一半。",
+      "branchConditionKey": "growth_done_14",
+      "seenHint": "校门口那一天，你已经走过。",
+      "lockedHint": "还有一个人，会第一次走进你的学校。",
+      "parentId": "",
+      "replayChoice": "ch14_heartbeat",
+      "replayChapterId": "ch14",
+      "x": 596,
+      "y": 382
+    },
+    {
+      "id": "ch15",
+      "kind": "chapter",
+      "chapterId": 15,
+      "title": "第十五章 · 那束光",
+      "summary": "网咖包夜。她靠在肩上睡着，屏幕还亮着。",
+      "branchConditionKey": "growth_done_15",
+      "seenHint": "那束光，你已经决定怎么挡住。",
+      "lockedHint": "还有一夜，屏幕会一直亮着。",
+      "parentId": "",
+      "replayChoice": "ch15_shoulder",
+      "replayChapterId": "ch15",
+      "x": 788,
+      "y": 382
+    },
+    {
+      "id": "ch16",
+      "kind": "chapter",
+      "chapterId": 16,
+      "title": "第十六章 · 今天天气晴",
+      "summary": "台风天，备忘录里写下五个字。发、改、删，或不点，都是落笔。",
+      "branchConditionKey": "growth_done_16",
+      "seenHint": "那五个字，你已经决定过一次。",
+      "lockedHint": "还有一个台风天，备忘录还是空的。",
+      "parentId": "",
+      "replayChoice": "ch16_final",
+      "replayChapterId": "ch16",
+      "x": 980,
+      "y": 382
+    },
+    {
+      "id": "ch16_memo",
+      "kind": "branch",
+      "chapterId": 16,
+      "title": "备忘录 · 今天天气晴",
+      "summary": "发给她、改成别的、不发删掉。光标还在闪的时候，不点也是一种落笔。",
+      "branchConditionKey": "ch16_final",
+      "seenHint": "备忘录里那五个字，你已经落过笔。",
+      "lockedHint": "备忘录里还有五个字，等你决定发不发。",
+      "parentId": "ch16",
+      "replayChoice": "ch16_final",
+      "replayChapterId": "ch16",
+      "x": 986,
+      "y": 472
+    },
+    {
+      "id": "ch19",
+      "kind": "chapter",
+      "chapterId": 19,
+      "title": "旅行篇 · 去南昌",
+      "summary": "四个小时的车程。攻略可以删，拌粉的辣度要当场选。",
+      "branchConditionKey": "growth_done_19",
+      "seenHint": "去南昌的第一天，你已经走过。",
+      "lockedHint": "还有一趟车，票还没检。",
+      "parentId": "",
+      "replayChoice": "ch19_seat",
+      "replayChapterId": "ch19",
+      "x": 20,
+      "y": 564
+    },
+    {
+      "id": "ch20",
+      "kind": "chapter",
+      "chapterId": 20,
+      "title": "旅行篇 · 赣江的夜",
+      "summary": "江边的夜。她脚磨破了，你先做什么，会被记住。",
+      "branchConditionKey": "growth_done_20",
+      "seenHint": "赣江那一夜，你已经走过。",
+      "lockedHint": "江边还有一张合照，灯还没亮。",
+      "parentId": "",
+      "replayChoice": "ch20_sorry",
+      "replayChapterId": "ch20",
+      "x": 212,
+      "y": 564
+    },
+    {
+      "id": "ch21",
+      "kind": "chapter",
+      "chapterId": 21,
+      "title": "旅行篇 · 潮水",
+      "summary": "说好的海边。潮水上来之前，你们先做什么。",
+      "branchConditionKey": "growth_done_21",
+      "seenHint": "潮水那一趟，你已经走到海边。",
+      "lockedHint": "还有一片海，约定还没兑现。",
+      "parentId": "",
+      "replayChoice": "ch21_swim",
+      "replayChapterId": "ch21",
+      "x": 404,
+      "y": 564
+    },
+    {
+      "id": "ch17",
+      "kind": "chapter",
+      "chapterId": 17,
+      "title": "第十七章 · 后来",
+      "summary": "所有路径都到说好的城市，再落到同一间有阳台的小屋。",
+      "branchConditionKey": "growth_done_17",
+      "seenHint": "阳台那一幕，你已经看过一种后来。",
+      "lockedHint": "故事的最后，还有一间有阳台的屋子。",
+      "parentId": "",
+      "replayChoice": "ch17_heart_home",
+      "replayChapterId": "ch17",
+      "x": 596,
+      "y": 564
+    },
+    {
+      "id": "ending_sunny",
+      "kind": "ending",
+      "chapterId": 17,
+      "title": "后来 · 晴天",
+      "summary": "走到过的后来会亮起来。没走到的，只留一句念想。",
+      "branchConditionKey": "ending_seen_1",
+      "seenHint": "《晴天》——你走到过这里。",
+      "lockedHint": "听说，要先敢把话说出口。",
+      "parentId": "ch17",
+      "replayChoice": "",
+      "replayChapterId": "ch17",
+      "x": 500,
+      "y": 668
+    },
+    {
+      "id": "ending_south",
+      "kind": "ending",
+      "chapterId": 17,
+      "title": "后来 · 南风",
+      "summary": "走到过的后来会亮起来。没走到的，只留一句念想。",
+      "branchConditionKey": "ending_seen_2",
+      "seenHint": "《南风》——你走到过这里。",
+      "lockedHint": "有些路，是往南走出来的。",
+      "parentId": "ch17",
+      "replayChoice": "",
+      "replayChapterId": "ch17",
+      "x": 668,
+      "y": 668
+    },
+    {
+      "id": "ending_hermit",
+      "kind": "ending",
+      "chapterId": 17,
+      "title": "后来 · 寄居蟹",
+      "summary": "走到过的后来会亮起来。没走到的，只留一句念想。",
+      "branchConditionKey": "ending_seen_3",
+      "seenHint": "《寄居蟹》——你走到过这里。",
+      "lockedHint": "躲起来，也是一种过法。",
+      "parentId": "ch17",
+      "replayChoice": "",
+      "replayChapterId": "ch17",
+      "x": 836,
+      "y": 668
+    },
+    {
+      "id": "ending_hidden",
+      "kind": "ending",
+      "chapterId": 17,
+      "title": "后来 · 开始懂了",
+      "summary": "走到过的后来会亮起来。没走到的，只留一句念想。",
+      "branchConditionKey": "ending_seen_4",
+      "seenHint": "《开始懂了》——你走到过这里。",
+      "lockedHint": "懂，从来不是算出来的。",
+      "parentId": "ch17",
+      "replayChoice": "",
+      "replayChapterId": "ch17",
+      "x": 1004,
+      "y": 668
+    }
+  ],
+  "edges": [
+    {
+      "from": "ch00",
+      "to": "ch01"
+    },
+    {
+      "from": "ch01",
+      "to": "ch02"
+    },
+    {
+      "from": "ch02",
+      "to": "ch03"
+    },
+    {
+      "from": "ch03",
+      "to": "ch04"
+    },
+    {
+      "from": "ch04",
+      "to": "ch05"
+    },
+    {
+      "from": "ch05",
+      "to": "ch06"
+    },
+    {
+      "from": "ch06",
+      "to": "ch07"
+    },
+    {
+      "from": "ch07",
+      "to": "ch08"
+    },
+    {
+      "from": "ch08",
+      "to": "ch09"
+    },
+    {
+      "from": "ch09",
+      "to": "ch10"
+    },
+    {
+      "from": "ch10",
+      "to": "ch11"
+    },
+    {
+      "from": "ch11",
+      "to": "ch12"
+    },
+    {
+      "from": "ch12",
+      "to": "ch13"
+    },
+    {
+      "from": "ch13",
+      "to": "ch18"
+    },
+    {
+      "from": "ch18",
+      "to": "ch14"
+    },
+    {
+      "from": "ch14",
+      "to": "ch15"
+    },
+    {
+      "from": "ch15",
+      "to": "ch16"
+    },
+    {
+      "from": "ch16",
+      "to": "ch19"
+    },
+    {
+      "from": "ch19",
+      "to": "ch20"
+    },
+    {
+      "from": "ch20",
+      "to": "ch21"
+    },
+    {
+      "from": "ch21",
+      "to": "ch17"
+    },
+    {
+      "from": "ch03",
+      "to": "ch03_key"
+    },
+    {
+      "from": "ch03",
+      "to": "ch03_blades"
+    },
+    {
+      "from": "ch05",
+      "to": "ch05_qq"
+    },
+    {
+      "from": "ch08",
+      "to": "ch08_river"
+    },
+    {
+      "from": "ch11",
+      "to": "ch11_ex"
+    },
+    {
+      "from": "ch12",
+      "to": "ch12_charge"
+    },
+    {
+      "from": "ch13",
+      "to": "ch13_lookback"
+    },
+    {
+      "from": "ch18",
+      "to": "ch18_cold"
+    },
+    {
+      "from": "ch16",
+      "to": "ch16_memo"
+    },
+    {
+      "from": "ch17",
+      "to": "ending_sunny"
+    },
+    {
+      "from": "ch17",
+      "to": "ending_south"
+    },
+    {
+      "from": "ch17",
+      "to": "ending_hermit"
+    },
+    {
+      "from": "ch17",
+      "to": "ending_hidden"
+    }
+  ],
+  "optionLabels": {
+    "key_taken_back": [
+      "钥匙留在她那边",
+      "钥匙在最后一秒收回来"
+    ],
+    "qq_discovered": [
+      "合上手机，没有翻到那一页",
+      "自己翻到了那张照片"
+    ],
+    "river_wait": [
+      "河边选过别的回答",
+      "什么都没选，只看河水"
+    ],
+    "ex_wechat": [
+      "她的微信，删了",
+      "她的微信，还留着"
+    ],
+    "ch12_charge1": [
+      "现在进站，加满再走",
+      "赌一把，冲到镇上再加油"
+    ],
+    "ch13_lookback": [
+      "回头看她一眼",
+      "不回头，一直往前走"
+    ],
+    "ch18_cold": [
+      "冷场保卫战 · Ｓ",
+      "冷场保卫战 · Ａ",
+      "冷场保卫战 · Ｂ"
+    ],
+    "ch16_final": [
+      "发给她",
+      "改成别的",
+      "不发删掉"
+    ]
+  }
+}

@@ -150,6 +150,10 @@ public static class ChapterJump
         legend.AddThemeFontSizeOverride("font_size", 15);
         legend.AddThemeColorOverride("font_color", PaperUi.Muted);
         col.AddChild(legend);
+        var timelineBtn = new Button { Text = "时间线与分叉树", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 36) };
+        PaperUi.StyleDrawerRow(timelineBtn, 18, false);
+        timelineBtn.Pressed += () => { layer.QueueFree(); TimelineTreeOverlay.Show(host); };
+        col.AddChild(timelineBtn);
         col.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8), MouseFilter = Control.MouseFilterEnum.Ignore });
 
         var scroll = new ScrollContainer { MouseFilter = Control.MouseFilterEnum.Stop };
