@@ -204,6 +204,7 @@ public static class SidePlay
         letters.Add(rec);
         if (gm != null && !string.IsNullOrEmpty(Letter.UnlockItem) && !gm.HasItem(Letter.UnlockItem))
             gm.AddItem(Letter.UnlockItem);
+        NarrativeLedger.KeepRainLetter(body);
         gm?.SaveGame();
         return rec;
     }

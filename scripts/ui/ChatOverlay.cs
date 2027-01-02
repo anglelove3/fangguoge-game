@@ -77,6 +77,7 @@ public partial class ChatOverlay : Control
     private MailAppPage mailPage;       // QQ邮箱
     private AiChatPage aiPage;          // DeepSeek
     private NotesAppPage notesPage;     // 备忘录（第十六章新增）
+    private RemembersAppPage remembersPage; // 她记得 / 她那边
     private SearchAppPage searchPage;   // 百度（搜索历史做实）
     private JobsAppPage jobsPage;       // 日常兼职
     private ShopAppPage shopPage;       // 晚风小卖部
@@ -136,6 +137,9 @@ public partial class ChatOverlay : Control
 
     /// <summary>已经用过预设回复的会话（预设条只出现一次）</summary>
     private static readonly HashSet<string> usedQuickReplies = new();
+
+    /// <summary>当前快捷回复的时机：now / later / read。默认马上回，不拖慢快读。</summary>
+    private string selectedReplyTiming = "now";
 
     /// <summary>
     /// 本局内被点开过的会话（第十八轮：第十章要知道"他真的去翻她的聊天了吗"）。
@@ -372,13 +376,14 @@ public partial class ChatOverlay : Control
         || (shopPage != null && shopPage.Visible)
         || (deskPage != null && deskPage.Visible)
         || (notesPage != null && notesPage.Visible)
+        || (remembersPage != null && remembersPage.Visible)
         || (qqPage != null && qqPage.Visible)
         || (demoPage != null && demoPage.Visible);
 
     /// <summary>让当前可见的 App 先消化 Esc（内部层级）；true = 已消化</summary>
     private bool TryAppGoBack()
     {
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             if (app != null && app.Visible)
@@ -405,6 +410,7 @@ public partial class ChatOverlay : Control
         if (aiPage != null) aiPage.Visible = page == aiPage;
         if (searchPage != null) searchPage.Visible = page == searchPage;
         if (notesPage != null) notesPage.Visible = page == notesPage;
+        if (remembersPage != null) remembersPage.Visible = page == remembersPage;
         if (qqPage != null) qqPage.Visible = page == qqPage;
         if (jobsPage != null) jobsPage.Visible = page == jobsPage;
         if (shopPage != null) shopPage.Visible = page == shopPage;
@@ -524,13 +530,14 @@ public partial class ChatOverlay : Control
         mailPage = new MailAppPage();
         aiPage = new AiChatPage();
         notesPage = new NotesAppPage();
+        remembersPage = new RemembersAppPage();
         searchPage = new SearchAppPage();
         jobsPage = new JobsAppPage();
         shopPage = new ShopAppPage();
         deskPage = new DeskShowcase();
         demoPage = new DemoAppPage();
 
-        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        Control[] pages = { lockPage, desktopPage, musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
         foreach (var page in pages)
         {
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -544,7 +551,7 @@ public partial class ChatOverlay : Control
         desktopPage.AppLaunched += LaunchApp;
 
         // App 的返回键回桌面；小提示接进手机统一的 toast
-        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
+        PhoneAppPage[] apps = { musicPage, albumPage, mailPage, aiPage, notesPage, remembersPage, searchPage, jobsPage, shopPage, deskPage, demoPage, qqPage };
         foreach (var app in apps)
         {
             app.BackRequested += ShowDesktop;
@@ -597,6 +604,10 @@ public partial class ChatOverlay : Control
             case "notes":
                 SetPage(notesPage);
                 notesPage.OnShown();
+                break;
+            case "remembers":
+                SetPage(remembersPage);
+                remembersPage.OnShown();
                 break;
             case "qq":
                 SetPage(qqPage);
@@ -993,13 +1004,28 @@ public partial class ChatOverlay : Control
         AddPlusItem(plusGrid, DataStore.Text("chat.plus_redpack"));
 
         // ---- 预设回复条（默认隐藏，浮在输入栏上方）----
+        var quickBack = new ColorRect
+        {
+            Name = "QuickBarBack",
+            Color = new Color(0.93f, 0.93f, 0.94f, 0.96f),
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        quickBack.AnchorTop = 1;
+        quickBack.AnchorRight = 1;
+        quickBack.AnchorBottom = 1;
+        quickBack.OffsetTop = -102 - 400;
+        quickBack.OffsetBottom = -102;
+        quickBack.GrowHorizontal = GrowDirection.Both;
+        quickBack.GrowVertical = GrowDirection.Begin;
+        chatPage.AddChild(quickBack);
         quickBar = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         quickBar.AddThemeConstantOverride("separation", 12);
         quickBar.AnchorTop = 1;
         quickBar.AnchorRight = 1;
         quickBar.AnchorBottom = 1;
         quickBar.OffsetLeft = 24;
-        quickBar.OffsetTop = -102 - 300;
+        quickBar.OffsetTop = -102 - 380;
         quickBar.OffsetRight = -24;
         quickBar.OffsetBottom = -114;
         quickBar.GrowHorizontal = GrowDirection.Both;
@@ -1887,6 +1913,7 @@ public partial class ChatOverlay : Control
         title.AddThemeFontSizeOverride("font_size", 22);
         title.AddThemeColorOverride("font_color", new Color(0.45f, 0.45f, 0.5f));
         quickBar.AddChild(title);
+        quickBar.AddChild(BuildTimingPills());
 
         foreach (var q in replies)
         {
@@ -1925,6 +1952,70 @@ public partial class ChatOverlay : Control
         }
 
         quickBar.Visible = true;
+        var back = chatPage?.GetNodeOrNull<ColorRect>("QuickBarBack");
+        if (back != null)
+            back.Visible = true;
+        if (scroll != null)
+            scroll.OffsetBottom = -104 - 400;
+        ScrollToBottom();
+    }
+
+    private Control BuildTimingPills()
+    {
+        selectedReplyTiming = string.IsNullOrEmpty(NarrativeLedger.Timing.DefaultTiming)
+            ? "now"
+            : NarrativeLedger.Timing.DefaultTiming;
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 8);
+        var pills = NarrativeLedger.Timing.Pills;
+        if (pills == null || pills.Count == 0)
+        {
+            pills = new List<NarrativeLedger.TimingPill>
+            {
+                new() { Id = "now", Label = "马上回" },
+                new() { Id = "later", Label = "晚点回" },
+                new() { Id = "read", Label = "已读不回" },
+            };
+        }
+        var buttons = new List<Button>();
+        foreach (var pill in pills)
+        {
+            var captured = pill;
+            var btn = new Button
+            {
+                Text = pill.Label,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0, 40),
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+            };
+            buttons.Add(btn);
+            btn.Pressed += () =>
+            {
+                selectedReplyTiming = captured.Id;
+                foreach (var other in buttons)
+                    StyleTimingPill(other, other.Text == captured.Label);
+            };
+            StyleTimingPill(btn, pill.Id == selectedReplyTiming);
+            row.AddChild(btn);
+        }
+        return row;
+    }
+
+    private static void StyleTimingPill(Button btn, bool on)
+    {
+        var sb = new StyleBoxFlat
+        {
+            BgColor = on ? new Color(0.34f, 0.42f, 0.58f) : new Color(1, 1, 1, 0.92f),
+            BorderColor = new Color(0.34f, 0.42f, 0.58f, 0.45f),
+        };
+        sb.SetCornerRadiusAll(16);
+        sb.SetBorderWidthAll(1);
+        btn.AddThemeStyleboxOverride("normal", sb);
+        btn.AddThemeStyleboxOverride("hover", sb);
+        btn.AddThemeStyleboxOverride("pressed", sb);
+        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        btn.AddThemeFontSizeOverride("font_size", 18);
+        btn.AddThemeColorOverride("font_color", on ? Colors.White : new Color(0.34f, 0.42f, 0.58f));
     }
 
     private void HideQuickBar()
@@ -1932,6 +2023,11 @@ public partial class ChatOverlay : Control
         if (quickBar == null)
             return;
         quickBar.Visible = false;
+        var back = chatPage?.GetNodeOrNull<ColorRect>("QuickBarBack");
+        if (back != null)
+            back.Visible = false;
+        if (scroll != null)
+            scroll.OffsetBottom = -104;
         foreach (var child in quickBar.GetChildren())
             child.QueueFree();
     }
@@ -1946,38 +2042,72 @@ public partial class ChatOverlay : Control
         HideQuickBar();
         HidePlusPanel();
 
+        string timing = string.IsNullOrEmpty(selectedReplyTiming) ? "now" : selectedReplyTiming;
+        string chatFile = currentContact.ActiveChatFile ?? currentContact.Id;
+        NarrativeLedger.RecordTiming(chatFile, timing);
+        if (!string.IsNullOrEmpty(currentContact.Id) && currentContact.Id != chatFile)
+            NarrativeLedger.RecordTiming(currentContact.Id, timing);
+
         // 脚本回复也算"我发的消息"：连聊不重复演回复温度（新一轮判定用）
         ReplyEngine.NotePlayerMessage(currentContact.Id);
 
-        // 第十九轮（F14）：预设回复不再凭空弹出——
-        // 文字先逐字打进输入框，停半拍，再化成气泡飞出去。
-        // 消息是"我打出来的"，不是从天上掉下来的。
-        PlayInputTyping(q.Text, () =>
-        {
-            AppendMessage(new ChatMessageData { Sender = "me", Text = q.Text });
+        string follow = NarrativeLedger.ResolveFollowup(chatFile, q.Text, timing, q.Reply);
+        string divider = NarrativeLedger.TimingDivider(timing);
+        float replyWait = timing == "later" ? 1.8f : timing == "read" ? 1.4f : 0.9f;
 
+        void ApplyStats()
+        {
             if (q.Affection != 0) GameManager.Instance.AddAffection(q.Affection);
             if (q.Courage != 0) GameManager.Instance.AddCourage(q.Courage);
             if (q.Affection != 0 || q.Courage != 0)
                 DialogueManager.Instance?.ShowStatToast(q.Affection, q.Courage);
+        }
 
-            if (!string.IsNullOrEmpty(q.Reply))
+        void DeliverFollowup()
+        {
+            if (!string.IsNullOrEmpty(divider))
             {
-                GetTree().CreateTimer(0.9).Timeout += () =>
-                {
-                    var msg = new ChatMessageData
-                    {
-                        Sender = "other",
-                        Text = q.Reply,
-                        SenderName = q.ReplySender, // 群聊：谁接的话，昵称亮出来
-                    };
-                    StoreIncoming(currentContact.Id, msg); // 就算中途放下手机，回复也不丢
-                    if (!IsInsideTree() || closing || currentContact == null)
-                        return;
-                    rows.AddChild(MakeMessageRow(msg));
-                    ScrollToBottom();
-                };
+                var div = new ChatMessageData { Type = "divider", Text = divider };
+                AppendMessage(div);
             }
+            if (string.IsNullOrEmpty(follow))
+                return;
+            GetTree().CreateTimer(replyWait).Timeout += () =>
+            {
+                var msg = new ChatMessageData
+                {
+                    Sender = "other",
+                    Text = follow,
+                    SenderName = q.ReplySender,
+                };
+                StoreIncoming(currentContact.Id, msg);
+                if (!IsInsideTree() || closing || currentContact == null)
+                    return;
+                rows.AddChild(MakeMessageRow(msg));
+                ScrollToBottom();
+            };
+        }
+
+        if (timing == "read")
+        {
+            NarrativeLedger.KeepDraft(
+                $"draft_read_{chatFile}",
+                "已读未回",
+                q.Text,
+                "刚才",
+                "wechat_read");
+            ApplyStats();
+            DeliverFollowup();
+            return;
+        }
+
+        // 第十九轮（F14）：预设回复不再凭空弹出——
+        // 文字先逐字打进输入框，停半拍，再化成气泡飞出去。
+        PlayInputTyping(q.Text, () =>
+        {
+            AppendMessage(new ChatMessageData { Sender = "me", Text = q.Text });
+            ApplyStats();
+            DeliverFollowup();
         });
     }
 
