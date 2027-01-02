@@ -35,7 +35,6 @@ public partial class Ch17 : ChapterBase
         UiSounds.WireAll(this);
         StoryClock.ClearSegment();
         RememberDesk();
-        ApplyEndingHomeArt();
 
         if (TryResumeChapter())
             return;
@@ -58,7 +57,11 @@ public partial class Ch17 : ChapterBase
         if (ResumeShowsHome(resumeSequence) && home != null)
         {
             home.Modulate = Colors.White;
-            SetHomeFlavorVisible(true);
+            ArtAnchor.BindVisible(home);
+            if (ResumeShowsFinale(resumeSequence))
+                ApplyEndingHomeArt();
+            else
+                SetHomeFlavorVisible(true);
         }
         return true;
     }
@@ -75,7 +78,14 @@ public partial class Ch17 : ChapterBase
         return sequenceId == "home"
             || sequenceId.StartsWith("home_")
             || sequenceId.StartsWith("travel_")
-            || sequenceId.StartsWith("finale_")
+            || ResumeShowsFinale(sequenceId);
+    }
+
+    private static bool ResumeShowsFinale(string sequenceId)
+    {
+        if (string.IsNullOrEmpty(sequenceId))
+            return false;
+        return sequenceId.StartsWith("finale_")
             || sequenceId.StartsWith("card_")
             || sequenceId.StartsWith("tone_");
     }
@@ -184,11 +194,11 @@ public partial class Ch17 : ChapterBase
           .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         tw.TweenCallback(Callable.From(() =>
         {
+            ArtAnchor.BindVisible(home);
             SetHomeFlavorVisible(true);
             var dm = DialogueManager.Instance;
             // 阳台亮起来时轻提桌面回声，不挡结局分支
-            if (!endingHomeArtApplied)
-                dm.ShowMetaToast("后来 · 桌面", "耳机、便签、那一点光——屋里还有几处能点。");
+            dm.ShowMetaToast("后来 · 桌面", "吉他、绿植、那一点光——屋里还有几处能点。");
             dm.PlaySequence(ChapterId, "home", () =>
             {
                 dm.PlaySequence(ChapterId, DeskSequence(), () =>
@@ -238,11 +248,12 @@ public partial class Ch17 : ChapterBase
         {
             home.Texture = GD.Load<Texture2D>(path);
             endingHomeArtApplied = true;
+            ArtAnchor.BindVisible(home);
             SetHomeFlavorVisible(false);
         }
     }
 
-    /// <summary>结局 CG 构图和宿舍热点对不上，换图后关掉旧坐标。</summary>
+    /// <summary>小屋闲笔只在原来的阳台底图上开。结局 CG 构图对不上，换图后关掉。</summary>
     private void SetHomeFlavorVisible(bool visible)
     {
         if (flavor != null)
@@ -259,6 +270,7 @@ public partial class Ch17 : ChapterBase
 
     private void PlayFinale()
     {
+        ApplyEndingHomeArt();
         string key = EndingKey();
         TryPlayEndingVoice(key);
         DialogueManager.Instance.PlaySequence(ChapterId, $"finale_{key}_open", PlayKeepsakeEcho);

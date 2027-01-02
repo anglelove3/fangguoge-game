@@ -60,6 +60,10 @@ public partial class Ch04 : ChapterBase
 
         // "点万物有回应"：月亮、门楼上沿、路灯（data/flavor/ch04.json，坐标避开主线热点）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch04"));
+        fountainBtn.MoveToFront();
+        gateBtn.MoveToFront();
+        lampBtn.MoveToFront();
+        herBtn.MoveToFront();
 
 
         // 标题淡出

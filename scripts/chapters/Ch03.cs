@@ -75,8 +75,9 @@ public partial class Ch03 : ChapterBase
         // 第十五轮：热点按"美术图坐标"登记
         ArtAnchor.TrackFraction(rightPanBtn, new Rect2(0.599f, 0.37f, 0.13f, 0.186f));
 
-        // "点万物有回应"：头顶的雾、地上的光、左边的暗处（data/flavor/ch03.json）
+        // "点万物有回应"：左边台灯、窗台枯枝、烟灰缸，右边屏幕和扣着的手机（data/flavor/ch03.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch03"));
+        rightPanBtn.MoveToFront();
 
         // 记忆卡片压在台灯、窗户和可拖物件上面。点到纸就一定算放上去。
         // CardLayer 自己不吃点击，纸以外的地方仍然点得到下面的热点。

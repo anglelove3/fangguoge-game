@@ -52,8 +52,9 @@ public partial class Ch01 : ChapterBase
         ArtAnchor.TrackFraction(menuBtn, new Rect2(0.355f, 0.752f, 0.270f, 0.072f));
         ArtAnchor.TrackFraction(groupBtn, new Rect2(0.145f, 0.568f, 0.700f, 0.247f));
 
-        // "点万物有回应"：墙上的菜牌、门口的红灯笼、手边的茶碗（data/flavor/ch01.json）
+        // "点万物有回应"：墙上的水墨竹画、窗边的红灯笼、手边的茶碗（data/flavor/ch01.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch01"));
+        groupBtn.MoveToFront();
         menuBtn.MoveToFront();
 
         // 全场景按钮音效

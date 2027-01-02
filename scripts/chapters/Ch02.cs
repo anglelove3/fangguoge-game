@@ -65,8 +65,12 @@ public partial class Ch02 : ChapterBase
         ArtAnchor.TrackFraction(lighterBtn, new Rect2(0.62f, 0.50f, 0.04f, 0.05f));
         lighterPatch = null;
 
-        // "点万物有回应"：柜门上的照片、便利贴、货架上的泡面（data/flavor/ch02.json）
+        // "点万物有回应"：墙上的画、桌上的笔记本、上铺床沿（data/flavor/ch02.json）
         AddChild(FlavorSpots.Create(hotspotsRoot, "ch02"));
+        phoneBtn.MoveToFront();
+        windowBtn.MoveToFront();
+        ashtrayBtn.MoveToFront();
+        lighterBtn.MoveToFront();
 
         // "手机活起来"：手机热点右上角挂小红点（有未读消息时自己亮起来）
         LiveEvents.AttachPhoneDot(phoneBtn);
